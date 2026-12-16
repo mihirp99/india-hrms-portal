@@ -5,9 +5,8 @@ This is the agreed split between **Mihir** and **Vaibhav**. The machine-readable
 
 **The rule of the split**
 
-- **Mihir** owns the critical and complex parts: security, people data, anything that moves money or time,
-  and the engines other modules depend on.
-- **Vaibhav** owns the standard modules: mostly "list, create, edit, view" screens with simple rules.
+- **Mihir** owns the modules listed under his name below.
+- **Vaibhav** owns the modules listed under his name below.
 - **No overlap**: every module has exactly one owner. The owner builds it end to end (database tables,
   API, screen, tests). You do not edit the other person's module folders. If you need something from
   their module, ask for it in a GitHub issue (see "Working across the line" below).
@@ -17,7 +16,7 @@ responsibility an employee has (approving their team's requests), added later.
 
 ---
 
-## Mihir - 18 modules (critical / complex)
+## Mihir - 18 modules
 
 ### Phase 1
 
@@ -47,13 +46,9 @@ responsibility an employee has (approving their team's requests), added later.
 | 17 | Data security & backup (`security-backup`) | Field encryption, backups, restore drills | Admin |
 | 18 | Microsoft account & sign-in (`microsoft`) | Create the Microsoft work account for new joiners, optional Microsoft login (skipped for now) | Admin |
 
-**Why these are Mihir's:** login and permissions protect every other module; employee and onboarding data
-is the most sensitive in the system; leave, attendance and the approval engine have the trickiest business
-rules (balances, edge cases, audit); payroll and payslips are money.
-
 ---
 
-## Vaibhav - 10 modules (standard)
+## Vaibhav - 10 modules
 
 ### Phase 1
 
@@ -117,6 +112,8 @@ Some modules need another module's data first. Build in this order and nobody is
 3. `my-profile` and `directory` - **after** Mihir finishes `employees` (they read employee data).
 4. `wfh` - **after** Mihir finishes `approvals` (it plugs into the approval engine).
 5. Phase 2: `celebrations` - after `employees`.
+
+**Current scope: Phase 1 only.** Phase 2 modules stay listed for planning but are not started until every Phase 1 module is live and tested.
 
 **Mihir's order**
 

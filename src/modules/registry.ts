@@ -31,7 +31,7 @@ const ALL: readonly Role[] = ["ADMIN", "HR", "FINANCE", "STAFF"];
 const ADMIN_HR: readonly Role[] = ["ADMIN", "HR"];
 
 export const MODULES: readonly HrmsModule[] = [
-  // ------------------------------------------------------------------ Mihir: critical / complex
+  // ------------------------------------------------------------------ Mihir
   { key: "auth", name: "Authentication & sessions", description: "Login, logout, session cookie, lockout after failed attempts. Later: password reset, 2FA, Microsoft sign-in.", owner: "mihir", phase: 1, status: "live", roles: ALL, hasScreen: false },
   { key: "rbac", name: "Roles & permissions (RBAC)", description: "Role checks on every page and API. Later: manager scope (own team) and finer permissions.", owner: "mihir", phase: 1, status: "live", roles: ALL, hasScreen: false },
   { key: "users", name: "User & access management", description: "Admin creates users, assigns roles, locks/unlocks and deactivates accounts.", owner: "mihir", phase: 1, status: "live", roles: ["ADMIN"], hasScreen: true },
@@ -51,7 +51,7 @@ export const MODULES: readonly HrmsModule[] = [
   { key: "security-backup", name: "Data security & backup", description: "Encryption of sensitive fields, backups, restore drills.", owner: "mihir", phase: 2, status: "planned", roles: ["ADMIN"], hasScreen: false },
   { key: "microsoft", name: "Microsoft account & sign-in", description: "Create Microsoft work account for new joiners and optional Microsoft login. Skipped for now.", owner: "mihir", phase: 2, status: "planned", roles: ["ADMIN"], hasScreen: false },
 
-  // ------------------------------------------------------------------ Vaibhav: standard modules
+  // ------------------------------------------------------------------ Vaibhav
   { key: "org-masters", name: "Organisation masters", description: "Departments, designations and office locations (simple CRUD lists).", owner: "vaibhav", phase: 1, status: "planned", roles: ADMIN_HR, hasScreen: true },
   { key: "holidays", name: "Holiday calendar", description: "HR publishes company holidays; everyone views the calendar.", owner: "vaibhav", phase: 1, status: "planned", roles: ALL, hasScreen: true },
   { key: "policies", name: "Policies & acknowledgment", description: "HR uploads policies; staff read and acknowledge the latest version.", owner: "vaibhav", phase: 1, status: "planned", roles: ALL, hasScreen: true },
