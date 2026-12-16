@@ -327,6 +327,8 @@ Your assigned modules are listed in [docs/MODULES.md](docs/MODULES.md). To build
 | `npm run db:seed` | (Re)create the four test users and reset their passwords |
 | `npm run db:studio` | Open a visual database browser |
 | `npm run db:check` | Test the database connection |
+| `npm run build:webhosting` | Standalone build used by `deploy/webhosting/build-bundle.sh` for the Hetzner webhosting bundle |
+| `npm run users:remove-test [-- --yes]` | Lists (and with `--yes` deletes) the `@hrms.test` demo accounts; refuses unless a real active Admin exists |
 | `npm run admin:create -- --email X --name "Y" [--reset]` | Create the first (or a replacement) Admin and print a one-time temporary password; `--reset` re-enables an existing person. Used in production, see docs/DEPLOYMENT.md |
 
 ## Rules we follow
@@ -361,7 +363,12 @@ Your assigned modules are listed in [docs/MODULES.md](docs/MODULES.md). To build
 
 ## Deployment
 
-The production site is planned at **https://team.solidcam.in** on a small Linux VPS (Ubuntu 24.04, 2 GB RAM):
+**Primary option: the existing Hetzner Webhosting account.** The portal is built into a self-contained bundle
+(`npm run build:webhosting`, `bash deploy/webhosting/build-bundle.sh`), uploaded with `bash deploy/webhosting/deploy.sh`
+and run by the Node.js menu of konsoleH. The step-by-step guide, including the konsoleH and DNS clicks, updates,
+rollback and troubleshooting, is **[docs/DEPLOYMENT_HETZNER_WEBHOSTING.md](docs/DEPLOYMENT_HETZNER_WEBHOSTING.md)**.
+
+**Alternative: a small VPS.** The production site at **https://team.solidcam.in** can instead run on a small Linux VPS (Ubuntu 24.04, 2 GB RAM):
 Caddy (automatic HTTPS) in front of the Next.js app, run by systemd, with a local PostgreSQL and nightly backups.
 Everything is scripted in `deploy/` and explained step by step in **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**
 (server, DNS, GitHub token, `deploy/setup-server.sh`, updates, backups, recovery). Production starts with an empty

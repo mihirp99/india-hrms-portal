@@ -1,5 +1,11 @@
 # Deploying the India HRMS portal to https://team.solidcam.in
 
+> **Primary option: your existing Hetzner Webhosting.** No extra server is needed: the portal runs from the
+> Node.js menu of konsoleH on the account you already have. See
+> **[DEPLOYMENT_HETZNER_WEBHOSTING.md](DEPLOYMENT_HETZNER_WEBHOSTING.md)** (build here, upload with
+> `bash deploy/webhosting/deploy.sh`). This VPS guide stays as the **alternative** if the shared hosting turns out
+> not to be enough (memory, no Node.js menu).
+
 This guide is written for someone who has **never set up a server**. Follow the steps in order. Nothing here
 needs programming knowledge; you copy and paste commands. Plan for about 45 minutes the first time, most of it
 waiting (DNS, the build).
@@ -21,7 +27,7 @@ Browser --HTTPS--> Caddy (web server, free certificate) --> HRMS app (Next.js, p
 
 > **Important.** The shared Hetzner PostgreSQL database (`solidin_db0`) is for **development and testing
 > only**. It contains the four test users (`@hrms.test`). **Do not use it for production.** The setup script
-> installs a fresh, empty PostgreSQL on the new server.
+> installs a fresh, empty PostgreSQL on the new server. (On the Hetzner Webhosting route the database `solidin_db0` *is* used as the production database, after the test users are removed; see DEPLOYMENT_HETZNER_WEBHOSTING.md.)
 
 ---
 
