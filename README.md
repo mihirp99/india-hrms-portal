@@ -327,6 +327,7 @@ Your assigned modules are listed in [docs/MODULES.md](docs/MODULES.md). To build
 | `npm run db:seed` | (Re)create the four test users and reset their passwords |
 | `npm run db:studio` | Open a visual database browser |
 | `npm run db:check` | Test the database connection |
+| `npm run admin:create -- --email X --name "Y" [--reset]` | Create the first (or a replacement) Admin and print a one-time temporary password; `--reset` re-enables an existing person. Used in production, see docs/DEPLOYMENT.md |
 
 ## Rules we follow
 
@@ -358,9 +359,11 @@ Your assigned modules are listed in [docs/MODULES.md](docs/MODULES.md). To build
 | `git push` is rejected | Someone pushed first. `git fetch origin && git merge origin/main`, fix conflicts, push again. Never force-push. |
 | Anything else | Copy the **exact** error text (hide secrets) and message Mihir with what you were doing. |
 
-## Deployment (for later)
+## Deployment
 
-The production URL is planned as a company sub-domain of `solidcam.in` (`team.solidcam.in`).
-Deployment is handled by Mihir - developers do not need to deploy anything. The app is a standard
-Next.js server (`npm run build` then `npm start`) with a PostgreSQL database and the same environment variables as `.env`
-(with `SHOW_TEST_LOGINS` off, a fresh `AUTH_SECRET`, and `NODE_ENV=production`).
+The production site is planned at **https://team.solidcam.in** on a small Linux VPS (Ubuntu 24.04, 2 GB RAM):
+Caddy (automatic HTTPS) in front of the Next.js app, run by systemd, with a local PostgreSQL and nightly backups.
+Everything is scripted in `deploy/` and explained step by step in **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**
+(server, DNS, GitHub token, `deploy/setup-server.sh`, updates, backups, recovery). Production starts with an empty
+database and one real Admin created with `npm run admin:create`; the shared dev database and test users are never used there.
+Developers do not need to deploy anything.

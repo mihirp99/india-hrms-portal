@@ -1,0 +1,21 @@
+[Unit]
+Description=India HRMS portal
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=__APP_USER__
+WorkingDirectory=__APP_DIR__
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p __PORT__
+Environment=NODE_ENV=production
+Restart=always
+RestartSec=3
+# Hardening: the app only needs to read its own folder and talk to the database.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
