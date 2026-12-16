@@ -1,0 +1,87 @@
+import type { Role } from "@/lib/rbac/roles";
+
+/**
+ * THE MODULE REGISTRY - the single source of truth for "which module exists, who owns it,
+ * and which roles may open it". The sidebar, the dashboards, the access matrix and the
+ * route guards all read from this list.
+ *
+ * To add or change a module's access, edit it HERE (see docs/MODULES.md and docs/BUILDING_A_MODULE.md).
+ * Changing the `roles` of an existing module is a security change: ask Mihir to review the PR.
+ */
+
+export type ModuleOwner = "mihir" | "vaibhav";
+export type ModuleStatus = "live" | "in-progress" | "planned";
+export type ModulePhase = 1 | 2;
+
+export interface HrmsModule {
+  /** URL slug: the module page lives at /modules/<key>. Lowercase, hyphens only. */
+  key: string;
+  name: string;
+  description: string;
+  owner: ModuleOwner;
+  phase: ModulePhase;
+  status: ModuleStatus;
+  /** Roles allowed to open this module. */
+  roles: readonly Role[];
+  /** false = backend engine / foundation piece with no screen of its own (not shown in the menu). */
+  hasScreen: boolean;
+}
+
+const ALL: readonly Role[] = ["ADMIN", "HR", "FINANCE", "STAFF"];
+const ADMIN_HR: readonly Role[] = ["ADMIN", "HR"];
+
+export const MODULES: readonly HrmsModule[] = [
+  // ------------------------------------------------------------------ Mihir: critical / complex
+  { key: "auth", name: "Authentication & sessions", description: "Login, logout, session cookie, lockout after failed attempts. Later: password reset, 2FA, Microsoft sign-in.", owner: "mihir", phase: 1, status: "live", roles: ALL, hasScreen: false },
+  { key: "rbac", name: "Roles & permissions (RBAC)", description: "Role checks on every page and API. Later: manager scope (own team) and finer permissions.", owner: "mihir", phase: 1, status: "live", roles: ALL, hasScreen: false },
+  { key: "users", name: "User & access management", description: "Admin creates users, assigns roles, locks/unlocks and deactivates accounts.", owner: "mihir", phase: 1, status: "planned", roles: ["ADMIN"], hasScreen: true },
+  { key: "audit", name: "Audit trail", description: "Who changed what and when, for sensitive actions. Admin-only viewer.", owner: "mihir", phase: 1, status: "planned", roles: ["ADMIN"], hasScreen: true },
+  { key: "employees", name: "Employee master", description: "Employee records: personal, job, reporting manager, leave eligibility. Sensitive fields protected.", owner: "mihir", phase: 1, status: "planned", roles: ADMIN_HR, hasScreen: true },
+  { key: "onboarding", name: "New joiner & Day-1 onboarding", description: "Create employee, Day-1 checklist, welcome email. Microsoft account creation is added later.", owner: "mihir", phase: 1, status: "planned", roles: ADMIN_HR, hasScreen: true },
+  { key: "attendance", name: "Attendance", description: "Check-in / check-out with server time, breaks, working-hours calculation.", owner: "mihir", phase: 1, status: "planned", roles: ALL, hasScreen: true },
+  { key: "regularisation", name: "Attendance regularisation", description: "Request a correction for a wrong punch; approver reviews.", owner: "mihir", phase: 1, status: "planned", roles: ALL, hasScreen: true },
+  { key: "leave", name: "Leave management", description: "Leave types, apply, approve, cancel, balance ledger.", owner: "mihir", phase: 1, status: "planned", roles: ALL, hasScreen: true },
+  { key: "approvals", name: "Approval workflow engine", description: "Shared approve/reject chain used by leave, WFH, regularisation and (Phase 2) expenses.", owner: "mihir", phase: 1, status: "planned", roles: ADMIN_HR, hasScreen: false },
+  { key: "notifications", name: "Notifications & email", description: "In-portal alerts and transactional email (welcome mail, approvals).", owner: "mihir", phase: 1, status: "planned", roles: ALL, hasScreen: false },
+  { key: "reports", name: "Reports & Excel export", description: "Attendance, leave and people reports with role-restricted downloads.", owner: "mihir", phase: 2, status: "planned", roles: ["ADMIN", "HR", "FINANCE"], hasScreen: true },
+  { key: "expenses", name: "Expense claims & reimbursement", description: "Employee claim, approver confirms, Finance pays or returns.", owner: "mihir", phase: 2, status: "planned", roles: ALL, hasScreen: true },
+  { key: "payroll", name: "Payroll", description: "Payroll period, inputs from attendance/leave/claims, calculate, review, lock.", owner: "mihir", phase: 2, status: "planned", roles: ["ADMIN", "FINANCE"], hasScreen: true },
+  { key: "payslips", name: "Salary slips", description: "PDF slip after payroll lock; employees see only their own.", owner: "mihir", phase: 2, status: "planned", roles: ALL, hasScreen: true },
+  { key: "exit", name: "Resignation & exit", description: "Resignation, clearance checklist, last payslip path, access removal.", owner: "mihir", phase: 2, status: "planned", roles: ALL, hasScreen: true },
+  { key: "security-backup", name: "Data security & backup", description: "Encryption of sensitive fields, backups, restore drills.", owner: "mihir", phase: 2, status: "planned", roles: ["ADMIN"], hasScreen: false },
+  { key: "microsoft", name: "Microsoft account & sign-in", description: "Create Microsoft work account for new joiners and optional Microsoft login. Skipped for now.", owner: "mihir", phase: 2, status: "planned", roles: ["ADMIN"], hasScreen: false },
+
+  // ------------------------------------------------------------------ Vaibhav: standard modules
+  { key: "org-masters", name: "Organisation masters", description: "Departments, designations and office locations (simple CRUD lists).", owner: "vaibhav", phase: 1, status: "planned", roles: ADMIN_HR, hasScreen: true },
+  { key: "holidays", name: "Holiday calendar", description: "HR publishes company holidays; everyone views the calendar.", owner: "vaibhav", phase: 1, status: "planned", roles: ALL, hasScreen: true },
+  { key: "policies", name: "Policies & acknowledgment", description: "HR uploads policies; staff read and acknowledge the latest version.", owner: "vaibhav", phase: 1, status: "planned", roles: ALL, hasScreen: true },
+  { key: "documents", name: "HR document library", description: "Upload and download HR documents and forms with simple access rules.", owner: "vaibhav", phase: 1, status: "planned", roles: ALL, hasScreen: true },
+  { key: "wfh", name: "Work-from-home requests", description: "Employee requests WFH days; approval uses the approvals engine.", owner: "vaibhav", phase: 1, status: "planned", roles: ALL, hasScreen: true },
+  { key: "my-profile", name: "My profile", description: "Employee views own details and edits allowed fields.", owner: "vaibhav", phase: 1, status: "planned", roles: ALL, hasScreen: true },
+  { key: "directory", name: "Employee directory", description: "Searchable read-only list of colleagues (name, department, work contact).", owner: "vaibhav", phase: 1, status: "planned", roles: ALL, hasScreen: true },
+  { key: "announcements", name: "Announcements", description: "HR posts company notices; everyone reads them.", owner: "vaibhav", phase: 1, status: "planned", roles: ALL, hasScreen: true },
+  { key: "settings", name: "Company settings", description: "Company profile and basic configuration (working days, time zone, logo).", owner: "vaibhav", phase: 1, status: "planned", roles: ["ADMIN"], hasScreen: true },
+  { key: "celebrations", name: "Birthdays & anniversaries", description: "Friendly automatic wishes and a small celebrations widget.", owner: "vaibhav", phase: 2, status: "planned", roles: ALL, hasScreen: true },
+] as const;
+
+export const OWNER_LABELS: Record<ModuleOwner, string> = { mihir: "Mihir", vaibhav: "Vaibhav" };
+
+export function getModule(key: string): HrmsModule | undefined {
+  return MODULES.find((m) => m.key === key);
+}
+
+/** The ONE place that answers "may this role open this module?". Unknown modules are denied. */
+export function canAccessModule(role: Role, key: string): boolean {
+  const mod = getModule(key);
+  return !!mod && mod.roles.includes(role);
+}
+
+/** Modules a role may open, optionally only those that have a screen. */
+export function modulesForRole(role: Role, opts: { hasScreen?: boolean; phase?: ModulePhase } = {}): HrmsModule[] {
+  return MODULES.filter(
+    (m) =>
+      m.roles.includes(role) &&
+      (opts.hasScreen === undefined || m.hasScreen === opts.hasScreen) &&
+      (opts.phase === undefined || m.phase === opts.phase),
+  );
+}

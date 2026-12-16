@@ -1,2 +1,365 @@
-# india-hrms-portal
-India HRMS Portal - SolidCAM India internal HR portal (Next.js, MUI, Prisma, PostgreSQL)
+# India HRMS Portal
+
+The internal HR portal for **SolidCAM India**: attendance, leave, onboarding, policies, payroll and more,
+for four kinds of people - **Admin, HR, Finance and Staff**.
+
+This README is written so that you can set the project up and start working **without asking anyone**.
+If any step does not work, jump to [Troubleshooting](#troubleshooting).
+
+> **Status: foundation only.** Login, roles and role-based access, the database, and an empty dashboard
+> per role are done. The real HR modules are built one by one - see [docs/MODULES.md](docs/MODULES.md)
+> for who builds what.
+
+## Contents
+
+1. [Tech stack](#1-tech-stack)
+2. [What you need installed](#2-what-you-need-installed)
+3. [Get the code](#3-get-the-code)
+4. [Install dependencies](#4-install-dependencies)
+5. [Configure environment variables](#5-configure-environment-variables)
+6. [Set up the database](#6-set-up-the-database)
+7. [Run the app](#7-run-the-app)
+8. [Test logins](#8-test-logins)
+9. [Project structure](#9-project-structure)
+10. [Git workflow (every day)](#git-workflow-every-day)
+11. [Building your module](#building-your-module)
+12. [Useful commands](#useful-commands)
+13. [Rules we follow](#rules-we-follow)
+14. [Troubleshooting](#troubleshooting)
+
+---
+
+## 1. Tech stack
+
+| Part | Technology | Notes |
+|---|---|---|
+| Frontend **and** backend | **Next.js 16** (App Router) + **React 19** + **TypeScript** | One project does both. Pages are in `src/app`, API routes are in `src/app/api`. You do **not** install a separate frontend or backend. |
+| UI | **Material UI (MUI) 9** | Buttons, tables, forms, dialogs. Theme in `src/theme.ts` (SolidCAM red / black). |
+| Database | **PostgreSQL 15+** | Same engine locally and on the server. |
+| Database access | **Prisma 7** | Tables are described in `prisma/schema/*.prisma`; Prisma generates a typed client. |
+| Login | Signed session cookie (`jose`), passwords hashed with `bcryptjs` | Built already. Microsoft sign-in comes later. |
+| Validation | **zod** | Validate every input on the server. |
+
+Everything is TypeScript, so your editor will tell you about mistakes before you run anything.
+
+## 2. What you need installed
+
+| Tool | Version | Check with | Get it |
+|---|---|---|---|
+| **Git** | any recent | `git --version` | https://git-scm.com/downloads |
+| **Node.js** | **20.19 or newer** (22 LTS recommended) | `node -v` | https://nodejs.org (choose LTS). This also installs `npm`. |
+| **Cursor** | latest | - | https://cursor.com |
+| **PostgreSQL** | 15 or newer | see step 6 | Easiest: **Docker Desktop** (https://www.docker.com/products/docker-desktop). Or the normal PostgreSQL installer. |
+| **GitHub account** | - | - | Accept the invitation to the `solidcam-web/india-hrms-portal` repository (check your email `vaibhav.saxena@solidcam.com`). |
+
+You do **not** need `openssl`, `psql` or any global npm packages.
+
+## 3. Get the code
+
+1. Open a terminal (on Windows: **PowerShell** or **Git Bash**) in the folder where you keep projects.
+2. Clone the repository (log in to GitHub when asked; use your GitHub username and a
+   [personal access token](https://github.com/settings/tokens) as the password, or sign in through the browser):
+
+   ```bash
+   git clone https://github.com/solidcam-web/india-hrms-portal.git
+   cd india-hrms-portal
+   ```
+
+3. Open it in **Cursor**: `File > Open Folder...` and pick the `india-hrms-portal` folder
+   (or run `cursor .` in the terminal if the `cursor` command is installed).
+4. Open Cursor's built-in terminal with **Ctrl + `** (the key above Tab). All commands below are typed there.
+
+## 4. Install dependencies
+
+```bash
+npm install
+```
+
+This installs the frontend and backend libraries together and also generates the Prisma database client
+(you will see `Generated Prisma Client`). It takes a minute or two. Run it again whenever `package.json` changes
+after you pull new code.
+
+## 5. Configure environment variables
+
+Environment variables are settings and secrets that must **not** be in Git. They live in a file called `.env`.
+
+1. Copy the template:
+
+   - Mac / Linux / Git Bash: `cp .env.example .env`
+   - Windows PowerShell: `Copy-Item .env.example .env`
+
+2. Generate a secret for login cookies and copy the output:
+
+   ```bash
+   npm run secret
+   ```
+
+3. Open `.env` in Cursor and fill in:
+
+| Variable | What to put | Example |
+|---|---|---|
+| `DATABASE_URL` | Connection to PostgreSQL (see step 6) | `postgresql://hrms:hrms@localhost:5432/hrms` |
+| `AUTH_SECRET` | The long random text from `npm run secret` (**required**, the app refuses to start with the placeholder) | `kJ3...` |
+| `SESSION_HOURS` | How long a login lasts | `8` |
+| `APP_URL` | Address of the app | `http://localhost:3000` |
+| `SHOW_TEST_LOGINS` | `true` shows one-click test-login buttons on the login page (development only) | `true` |
+| `SHADOW_DATABASE_URL` | Leave empty for local work | |
+
+> `.env` is already in `.gitignore`. **Never commit it, never paste its contents in chat or issues.**
+> `.env.example` is the template that *is* committed - it must only ever contain placeholders.
+
+## 6. Set up the database
+
+You need a PostgreSQL database that **only you** use for development. Pick **one** option.
+
+### Option A - Docker (easiest)
+
+Start Docker Desktop, then in the project folder:
+
+```bash
+docker compose up -d
+```
+
+This starts PostgreSQL on port 5432 with user `hrms`, password `hrms`, database `hrms`.
+That is exactly the default `DATABASE_URL` in `.env.example`, so there is nothing more to configure.
+Stop it later with `docker compose down` (your data is kept; `docker compose down -v` erases it).
+
+### Option B - PostgreSQL installed normally
+
+1. Install PostgreSQL 15+ from https://www.postgresql.org/download/ (remember the `postgres` password you choose).
+2. Open **SQL Shell (psql)** (or run `psql -U postgres`) and paste:
+
+   ```sql
+   CREATE USER hrms WITH PASSWORD 'hrms' CREATEDB;
+   CREATE DATABASE hrms OWNER hrms;
+   ```
+
+   (`CREATEDB` lets Prisma create the temporary "shadow" database it needs when you create migrations.)
+3. Keep `DATABASE_URL="postgresql://hrms:hrms@localhost:5432/hrms"` in `.env`.
+
+### Option C - the shared server database (Mihir only, not for development)
+
+The company database on the server is for the real, shared environment. Mihir applies merged database changes
+there. **Do not point your day-to-day work at it** and do not run `db:migrate:dev` against it. If you ever need access,
+Mihir gives you the connection string privately - and if a password contains special characters such as `@ % $ * ^ ( ) ]`,
+they must be URL-encoded in `DATABASE_URL` (`@` becomes `%40`, `%` becomes `%25`, `$` becomes `%24`, `*` becomes `%2A`).
+
+### Create the tables and test users
+
+Whichever option you chose, run this once (and again after pulling a PR that adds a migration):
+
+```bash
+npm run db:setup
+```
+
+It does two things: creates all tables (`prisma migrate deploy`) and adds the four test users (`prisma/seed.ts`).
+Then verify the connection:
+
+```bash
+npm run db:check
+```
+
+Expected: `Connected: PostgreSQL ...` and `Users in database: 4`.
+
+## 7. Run the app
+
+```bash
+npm run dev
+```
+
+Open **http://localhost:3000**. The same command runs the frontend and the backend.
+Press **Ctrl + C** in the terminal to stop it. Code changes appear in the browser automatically.
+
+Quick health check (the app and database are both fine if this says `ok`): http://localhost:3000/api/health
+
+### Check that access control works
+
+With the app running, open a **second** terminal and run:
+
+```bash
+npm run test:rbac
+```
+
+It logs in as every role and checks that each can open only what they should (about 130 checks).
+Expected last line: `RBAC smoke test: ... checks passed, 0 failed.` On Windows PowerShell the app's address is the default
+`http://localhost:3000`; if you run on another port set `BASE_URL` first (for example `$env:BASE_URL="http://localhost:3100"`).
+
+## 8. Test logins
+
+Created by `npm run db:setup`. Password for **all** of them: `Test@12345`
+
+| Role | Email | Home page | What this role can open |
+|---|---|---|---|
+| **Admin** | `admin@hrms.test` | `/admin` | Everything operational: users, audit, company settings, plus the HR modules |
+| **HR** | `hr@hrms.test` | `/hr` | People records, onboarding, holidays, policies, org masters, documents |
+| **Finance** | `finance@hrms.test` | `/finance` | Reports, payroll, expenses (Phase 2) plus the staff self-service modules |
+| **Staff** | `staff@hrms.test` | `/staff` | Self-service: attendance, leave, profile, holidays, policies, directory |
+
+On the login page, with `SHOW_TEST_LOGINS=true`, click a role chip to fill the form, then press **Sign in**.
+Each dashboard shows the modules that role can open and an **access matrix** (generated from the registry).
+Try opening a page your role should not see (for example log in as HR and visit `/finance`) - you land on
+"You do not have access", and the attempt is recorded in the audit log.
+
+**Security notes**
+
+- Test users exist for development and demos. They must be **deactivated or deleted before real employees use the portal.**
+- 5 wrong passwords lock an account for 15 minutes. If you lock a test user, run `npm run db:seed` to reset it.
+
+## 9. Project structure
+
+```
+india-hrms-portal/
+├─ docs/
+│  ├─ MODULES.md               who builds which module, order, dependencies
+│  └─ BUILDING_A_MODULE.md     step-by-step guide with code examples
+├─ prisma/
+│  ├─ schema/
+│  │  ├─ _base.prisma          database connection + generator (do not edit)
+│  │  ├─ identity.prisma       users + audit log (Mihir)
+│  │  └─ <module>.prisma       ONE file per module (you add yours)
+│  ├─ migrations/              generated database changes (committed, never hand-edited)
+│  └─ seed.ts                  creates the 4 test users
+├─ scripts/                    check-db.ts, rbac-smoke.ts
+├─ public/                     static files (logo)
+├─ src/
+│  ├─ app/
+│  │  ├─ login/                login page
+│  │  ├─ (portal)/             everything after login, wrapped in the sidebar layout
+│  │  │  ├─ admin/ hr/ finance/ staff/    role dashboards
+│  │  │  ├─ modules/<key>/     <- MODULE SCREENS GO HERE
+│  │  │  └─ forbidden/         "no access" page
+│  │  └─ api/                  backend endpoints (auth, health, ...) - add yours in api/<key>/
+│  ├─ components/              shared UI (AppShell, dashboards, LinkButton)
+│  ├─ lib/                     shared foundation: db, auth, RBAC guards, audit (Mihir)
+│  ├─ modules/
+│  │  ├─ registry.ts           THE list of modules, owners and allowed roles
+│  │  └─ <key>/                <- MODULE LOGIC GOES HERE (queries, actions, validation)
+│  ├─ proxy.ts                 first-line login/role gate for every request
+│  └─ theme.ts                 MUI theme
+├─ .env.example                template for .env (placeholders only)
+├─ docker-compose.yml          optional local PostgreSQL
+└─ package.json
+```
+
+Backend and frontend live side by side: a screen in `src/app/(portal)/modules/<key>/page.tsx` calls code in
+`src/modules/<key>/`, which uses the database through `src/lib/db.ts`.
+
+## Git workflow (every day)
+
+**Golden rules:** never work directly on `main`; one small branch per piece of work; pull before you start;
+never commit `.env`.
+
+```bash
+# 1. Start the day: get the latest code
+git checkout main
+git pull origin main
+npm install                      # only needed if package.json changed
+npm run db:setup                 # only needed if someone added a migration
+
+# 2. Make a branch for your task (name = feature/<module>-<what>)
+git checkout -b feature/holidays-calendar
+
+# 3. ...write code, test it in the browser...
+
+# 4. Save your work in small commits
+git status                       # see what changed
+git add .
+git commit -m "holidays: add list page and HR add form"
+
+# 5. Check before you share
+npm run lint && npm run typecheck && npm test && npm run build
+
+# 6. Push your branch (first push of a branch)
+git push -u origin feature/holidays-calendar
+#    later pushes of the same branch:  git push
+
+# 7. Open a Pull Request on GitHub: base = main, compare = your branch. Fill in the template.
+#    Mihir reviews, you fix any comments (commit + push again), then it is merged.
+```
+
+**Commit messages:** start with the module, say what changed, present tense:
+`leave: show balance on dashboard`, `org-masters: add department delete with confirmation`.
+
+**Staying up to date while you work** (do this at least daily):
+
+```bash
+git fetch origin
+git merge origin/main            # brings the latest main into your branch
+```
+
+If Git reports a **conflict**, open the marked files in Cursor (it highlights `<<<<<<<` sections), choose the right lines,
+save, then `git add .` and `git commit`. In `prisma/migrations`, see the tip in
+[docs/BUILDING_A_MODULE.md](docs/BUILDING_A_MODULE.md#common-problems). Ask if you are unsure - a quick question is cheaper than lost work.
+
+**After your PR is merged:** `git checkout main && git pull origin main`, then delete the branch
+(`git branch -d feature/holidays-calendar`) and start the next one.
+
+## Building your module
+
+Your assigned modules are listed in [docs/MODULES.md](docs/MODULES.md). To build one:
+
+1. Read **[docs/BUILDING_A_MODULE.md](docs/BUILDING_A_MODULE.md)** - a worked example (Holiday calendar) covering the
+   database table, validation, page, saving data, security checklist, tests and finishing.
+2. Look at the module's entry in `src/modules/registry.ts`: its `roles` say who may open it.
+3. Work only in your module's folders and follow the ownership rules in MODULES.md. If you need something from the other
+   developer's module, open a GitHub issue instead of editing their files.
+4. Every page and API must check access on the server (`requireModule(...)`, `withModule(...)`). The login-protected shell
+   already exists; access to **your** module is checked by you, in your page.
+5. Test your screens as **every** role, on desktop and on a phone-sized window.
+6. Finish with the commands in [Git workflow](#git-workflow-every-day) and open a pull request.
+
+## Useful commands
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the app (frontend + backend) on http://localhost:3000 |
+| `npm run build` / `npm start` | Production build / run it (use only to test a release build) |
+| `npm run lint` | Check code style problems |
+| `npm run typecheck` | Check TypeScript errors |
+| `npm test` | Unit tests |
+| `npm run test:rbac` | Role access test against the running app |
+| `npm run secret` | Print a random secret for `AUTH_SECRET` |
+| `npm run db:setup` | Apply all migrations, regenerate the Prisma client, and seed the test users |
+| `npm run db:migrate:deploy` | Apply existing migrations only |
+| `npm run db:migrate:dev -- --name <what>` | Create a **new** migration after editing a `.prisma` file (local DB only) |
+| `npm run db:generate` | Regenerate the Prisma client. Runs on `npm install`, but **you must run it yourself after `db:migrate:dev`** or after pulling someone's schema change |
+| `npm run db:seed` | (Re)create the four test users and reset their passwords |
+| `npm run db:studio` | Open a visual database browser |
+| `npm run db:check` | Test the database connection |
+
+## Rules we follow
+
+- **No secrets in Git.** Not in code, not in `.env.example`, not in README or issues. Passwords, keys and server details go
+  in `.env` or are shared privately.
+- **Access is checked on the server**, always. Hiding a menu item or button is only cosmetic.
+- **Validate input** on the server with zod. Never trust the browser.
+- **Personal data is sensitive** (salary, ID numbers, bank details, documents). Show it only to roles that need it, and never print
+  it to logs.
+- **Audit sensitive actions** with `logAudit(...)`.
+- **MUI only** for the UI. Keep screens responsive.
+- **Small pull requests** (one module or one feature) are reviewed quickly.
+
+## Troubleshooting
+
+| Symptom | What to do |
+|---|---|
+| `AUTH_SECRET is missing, too short, or still the placeholder` | Do step 5: run `npm run secret` and paste the result into `.env`. Restart `npm run dev`. |
+| `DATABASE_URL is not set` | You have no `.env` file. Do step 5. |
+| `P1001 Can't reach database server` / `ECONNREFUSED` | PostgreSQL is not running. Option A: start Docker Desktop and run `docker compose up -d`. Option B: start the PostgreSQL service. |
+| `password authentication failed` | The user/password in `DATABASE_URL` is wrong, or a special character is not URL-encoded. |
+| `Cannot find module '@/generated/prisma/client'` | Run `npm run db:generate`. |
+| `The table ... does not exist` | Run `npm run db:setup`. |
+| `Property '<model>' does not exist on type 'PrismaClient'` | The Prisma client is out of date: run `npm run db:generate`. |
+| `Port 3000 is already in use` | Stop the other program, or run `npx next dev -p 3100` and open http://localhost:3100 (update `APP_URL`). |
+| Login says "Invalid email or password" for a test user | Run `npm run db:seed` (it resets test users and unlocks them). |
+| Page changes not showing | Hard-refresh the browser (Ctrl + Shift + R); if still stuck stop the app, delete the `.next` folder, run `npm run dev`. |
+| `Prisma Migrate could not create the shadow database` | Your DB user needs `CREATEDB` (Option B, step 2), or you are pointed at the shared server DB - switch `DATABASE_URL` back to your local one. |
+| `git push` is rejected | Someone pushed first. `git fetch origin && git merge origin/main`, fix conflicts, push again. Never force-push. |
+| Anything else | Copy the **exact** error text (hide secrets) and message Mihir with what you were doing. |
+
+## Deployment (for later)
+
+The production URL is planned as a company sub-domain of `solidcam.in` (`team.solidcam.in`).
+Deployment is handled by Mihir - developers do not need to deploy anything. The app is a standard
+Next.js server (`npm run build` then `npm start`) with a PostgreSQL database and the same environment variables as `.env`
+(with `SHOW_TEST_LOGINS` off, a fresh `AUTH_SECRET`, and `NODE_ENV=production`).

@@ -1,0 +1,21 @@
+# Optional: a private PostgreSQL for local development.
+#   docker compose up -d        start it
+#   docker compose down         stop it (data is kept)
+#   docker compose down -v      stop it AND delete all local data
+# Matches the default DATABASE_URL in .env.example:
+#   postgresql://hrms:hrms@localhost:5432/hrms
+services:
+  db:
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hrms
+      POSTGRES_PASSWORD: hrms
+      POSTGRES_DB: hrms
+    ports:
+      - "5432:5432"
+    volumes:
+      - hrms_pgdata:/var/lib/postgresql/data
+
+volumes:
+  hrms_pgdata:

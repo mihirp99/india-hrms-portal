@@ -1,0 +1,26 @@
+# GitHub asks these owners to review every PR touching these paths.
+# Replace @mihirp99 with Mihir's GitHub username if it differs.
+
+# Security, shared foundation and the module registry (access rules)
+/src/lib/                       @mihirp99
+/src/proxy.ts                   @mihirp99
+/src/modules/registry.ts        @mihirp99
+/src/components/AppShell.tsx    @mihirp99
+/src/theme.ts                   @mihirp99
+/prisma/schema/identity.prisma  @mihirp99
+/prisma/seed.ts                 @mihirp99
+/scripts/                       @mihirp99
+/.github/                       @mihirp99
+/docs/MODULES.md                @mihirp99
+
+# Mihir's modules
+/src/modules/auth/              @mihirp99
+/src/modules/users/             @mihirp99
+/src/modules/audit/             @mihirp99
+/src/modules/employees/         @mihirp99
+/src/modules/onboarding/        @mihirp99
+/src/modules/attendance/        @mihirp99
+/src/modules/regularisation/    @mihirp99
+/src/modules/leave/             @mihirp99
+/src/modules/approvals/         @mihirp99
+/src/modules/notifications/     @mihirp99

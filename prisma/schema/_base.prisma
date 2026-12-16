@@ -1,0 +1,13 @@
+// Base Prisma file: generator + datasource only.
+// Every module keeps its own models in its own file inside this folder
+// (for example `identity.prisma`, `leave.prisma`, `holidays.prisma`) so two developers
+// rarely edit the same file. Prisma merges all *.prisma files in this folder.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}

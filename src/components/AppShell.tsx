@@ -1,0 +1,189 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import AppBar from "@mui/material/AppBar";
+import Avatar from "@mui/material/Avatar";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Chip from "@mui/material/Chip";
+import Divider from "@mui/material/Divider";
+import Drawer from "@mui/material/Drawer";
+import IconButton from "@mui/material/IconButton";
+import List from "@mui/material/List";
+import ListItemButton from "@mui/material/ListItemButton";
+import ListItemIcon from "@mui/material/ListItemIcon";
+import ListItemText from "@mui/material/ListItemText";
+import Toolbar from "@mui/material/Toolbar";
+import Typography from "@mui/material/Typography";
+import AccessTime from "@mui/icons-material/AccessTime";
+import AccountCircle from "@mui/icons-material/AccountCircle";
+import Apartment from "@mui/icons-material/Apartment";
+import Apps from "@mui/icons-material/Apps";
+import Assessment from "@mui/icons-material/Assessment";
+import Badge from "@mui/icons-material/Badge";
+import BeachAccess from "@mui/icons-material/BeachAccess";
+import Cake from "@mui/icons-material/Cake";
+import Campaign from "@mui/icons-material/Campaign";
+import Contacts from "@mui/icons-material/Contacts";
+import Dashboard from "@mui/icons-material/Dashboard";
+import EditCalendar from "@mui/icons-material/EditCalendar";
+import Event from "@mui/icons-material/Event";
+import ExitToApp from "@mui/icons-material/ExitToApp";
+import Folder from "@mui/icons-material/Folder";
+import History from "@mui/icons-material/History";
+import HomeWork from "@mui/icons-material/HomeWork";
+import ManageAccounts from "@mui/icons-material/ManageAccounts";
+import Menu from "@mui/icons-material/Menu";
+import Payments from "@mui/icons-material/Payments";
+import PersonAdd from "@mui/icons-material/PersonAdd";
+import Policy from "@mui/icons-material/Policy";
+import ReceiptLong from "@mui/icons-material/ReceiptLong";
+import RequestQuote from "@mui/icons-material/RequestQuote";
+import Settings from "@mui/icons-material/Settings";
+import type { SvgIconComponent } from "@mui/icons-material";
+
+const ICONS: Record<string, SvgIconComponent> = {
+  dashboard: Dashboard,
+  users: ManageAccounts,
+  audit: History,
+  employees: Badge,
+  onboarding: PersonAdd,
+  attendance: AccessTime,
+  regularisation: EditCalendar,
+  leave: BeachAccess,
+  reports: Assessment,
+  expenses: ReceiptLong,
+  payroll: Payments,
+  payslips: RequestQuote,
+  exit: ExitToApp,
+  "org-masters": Apartment,
+  holidays: Event,
+  policies: Policy,
+  documents: Folder,
+  wfh: HomeWork,
+  "my-profile": AccountCircle,
+  directory: Contacts,
+  announcements: Campaign,
+  settings: Settings,
+  celebrations: Cake,
+};
+
+export interface NavItem {
+  key: string;
+  label: string;
+  href: string;
+  status: "live" | "in-progress" | "planned";
+}
+
+interface Props {
+  user: { name: string; email: string; roleLabel: string };
+  nav: NavItem[];
+  logoutAction: () => Promise<void>;
+  children: ReactNode;
+}
+
+const DRAWER_WIDTH = 272;
+
+export default function AppShell({ user, nav, logoutAction, children }: Props) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const pathname = usePathname();
+
+  const drawer = (
+    <Box sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
+      <Toolbar sx={{ gap: 1 }}>
+        <Typography variant="overline" color="text.secondary" sx={{ letterSpacing: "0.12em", fontWeight: 700 }}>
+          Menu
+        </Typography>
+      </Toolbar>
+      <Divider />
+      <List sx={{ px: 1, py: 1, overflowY: "auto", flex: 1 }} component="nav" aria-label="Main menu">
+        {nav.map((item) => {
+          const Icon = ICONS[item.key] ?? Apps;
+          const selected = pathname === item.href || pathname.startsWith(`${item.href}/`);
+          return (
+            <ListItemButton
+              key={item.key}
+              component={Link}
+              href={item.href}
+              selected={selected}
+              onClick={() => setMobileOpen(false)}
+              sx={{ borderRadius: 2, mb: 0.25 }}
+            >
+              <ListItemIcon sx={{ minWidth: 40, color: selected ? "primary.main" : "text.secondary" }}>
+                <Icon fontSize="small" />
+              </ListItemIcon>
+              <ListItemText primary={item.label} slotProps={{ primary: { variant: "body2", sx: { fontWeight: selected ? 700 : 500 } } }} />
+              {item.status !== "live" && <Chip label="Soon" size="small" variant="outlined" sx={{ height: 20, fontSize: 11 }} />}
+            </ListItemButton>
+          );
+        })}
+      </List>
+    </Box>
+  );
+
+  return (
+    <Box sx={{ display: "flex", minHeight: "100vh" }}>
+      <AppBar
+        position="fixed"
+        color="inherit"
+        elevation={0}
+        sx={{ zIndex: (t) => t.zIndex.drawer + 1, borderBottom: "3px solid", borderColor: "primary.main", bgcolor: "#fff" }}
+      >
+        <Toolbar sx={{ gap: { xs: 1, sm: 1.5 }, px: { xs: 1.5, sm: 3 } }}>
+          <IconButton edge="start" onClick={() => setMobileOpen(true)} sx={{ display: { md: "none" } }} aria-label="Open menu">
+            <Menu />
+          </IconButton>
+          <Link href="/" aria-label="SolidCAM India HRMS home" style={{ display: "flex", alignItems: "center" }}>
+            <Image src="/solidcam-logo.svg" alt="SolidCAM" width={150} height={32} priority style={{ height: 28, width: "auto" }} />
+          </Link>
+          <Typography variant="subtitle2" color="text.secondary" sx={{ display: { xs: "none", sm: "block" }, fontWeight: 700, letterSpacing: "0.08em" }}>
+            INDIA HRMS
+          </Typography>
+          <Box sx={{ flex: 1 }} />
+          <Box sx={{ display: { xs: "none", sm: "flex" }, flexDirection: "column", alignItems: "flex-end", lineHeight: 1.2 }}>
+            <Typography variant="body2" sx={{ fontWeight: 700 }}>
+              {user.name}
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              {user.email}
+            </Typography>
+          </Box>
+          <Chip label={user.roleLabel} color="primary" size="small" />
+          <Avatar sx={{ display: { xs: "none", sm: "flex" }, width: 32, height: 32, bgcolor: "secondary.main", fontSize: 14 }}>{user.name.charAt(0).toUpperCase()}</Avatar>
+          <Box component="form" action={logoutAction}>
+            <Button type="submit" variant="outlined" color="secondary" size="small">
+              Sign out
+            </Button>
+          </Box>
+        </Toolbar>
+      </AppBar>
+
+      <Box component="aside" sx={{ width: { md: DRAWER_WIDTH }, flexShrink: { md: 0 } }}>
+        <Drawer
+          variant="temporary"
+          open={mobileOpen}
+          onClose={() => setMobileOpen(false)}
+          ModalProps={{ keepMounted: true }}
+          sx={{ display: { xs: "block", md: "none" }, "& .MuiDrawer-paper": { width: DRAWER_WIDTH } }}
+        >
+          {drawer}
+        </Drawer>
+        <Drawer
+          variant="permanent"
+          open
+          sx={{ display: { xs: "none", md: "block" }, "& .MuiDrawer-paper": { width: DRAWER_WIDTH, boxSizing: "border-box", bgcolor: "#fcfbf8" } }}
+        >
+          {drawer}
+        </Drawer>
+      </Box>
+
+      <Box component="main" sx={{ flex: 1, minWidth: 0, p: { xs: 2, md: 4 } }}>
+        <Toolbar />
+        {children}
+      </Box>
+    </Box>
+  );
+}
