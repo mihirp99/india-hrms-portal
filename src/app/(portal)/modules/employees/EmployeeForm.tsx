@@ -57,11 +57,14 @@ interface Props {
   /** Edit only: which sensitive fields already have a stored value (never the value). */
   storedSensitive?: SensitiveField[];
   cancelHref: string;
+  /** Other modules (the New joiner wizard) can change the button text and add their own fields before the buttons. */
+  submitLabel?: string;
+  extraSections?: ReactNode;
 }
 
 const emptyState: EmployeeActionResult = {};
 
-function Section({ id, step, title, description, children }: { id: string; step: number; title: string; description: string; children: ReactNode }) {
+export function Section({ id, step, title, description, children }: { id: string; step: number; title: string; description: string; children: ReactNode }) {
   return (
     <Paper variant="outlined" component="section" aria-labelledby={`${id}-title`} id={id} sx={{ p: { xs: 2, sm: 3 }, scrollMarginTop: 88 }}>
       <Box sx={{ display: "flex", gap: 1.5, alignItems: "flex-start", mb: 2.5 }}>
@@ -82,7 +85,7 @@ function Section({ id, step, title, description, children }: { id: string; step:
   );
 }
 
-export default function EmployeeForm({ mode, action, initial = {}, departments, designations, locations, managers, encryptionConfigured, storedSensitive = [], cancelHref }: Props) {
+export default function EmployeeForm({ mode, action, initial = {}, departments, designations, locations, managers, encryptionConfigured, storedSensitive = [], cancelHref, submitLabel, extraSections }: Props) {
   const [state, formAction, pending] = useActionState(action, emptyState);
   const formRef = useRef<HTMLFormElement>(null);
   const errors = state.fieldErrors ?? {};
@@ -212,9 +215,11 @@ export default function EmployeeForm({ mode, action, initial = {}, departments, 
           )}
         </Section>
 
+        {extraSections}
+
         <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap", position: "sticky", bottom: 0, py: 1.5, bgcolor: "background.default", zIndex: 1 }}>
           <Button type="submit" variant="contained" size="large" disabled={pending}>
-            {pending ? "Saving..." : mode === "create" ? "Add employee" : "Save changes"}
+            {pending ? "Saving..." : (submitLabel ?? (mode === "create" ? "Add employee" : "Save changes"))}
           </Button>
           <LinkButton href={cancelHref} variant="outlined" color="secondary" size="large">
             Cancel

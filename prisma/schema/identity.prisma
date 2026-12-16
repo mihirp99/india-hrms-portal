@@ -41,6 +41,12 @@ model User {
   employeesCreated         Employee[]          @relation("EmployeeCreatedBy")
   employeeSensitiveUpdated EmployeeSensitive[] @relation("EmployeeSensitiveUpdatedBy")
 
+  // Back-links for onboarding.
+  onboardingTemplatesCreated OnboardingTemplate[] @relation("OnboardingTemplateCreatedBy")
+  onboardingsCreated         Onboarding[]         @relation("OnboardingCreatedBy")
+  onboardingTasksAssigned    OnboardingTask[]     @relation("OnboardingTaskAssignee")
+  onboardingTasksCompleted   OnboardingTask[]     @relation("OnboardingTaskCompletedBy")
+
   @@map("users")
 }
 

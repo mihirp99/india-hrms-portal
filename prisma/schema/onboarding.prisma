@@ -1,0 +1,114 @@
+// Module owner: Mihir. New joiner & Day-1 onboarding: reusable checklist templates, one onboarding per employee,
+// and the tasks generated from a template (copied, so editing a template never changes onboardings already running).
+
+/// Who is responsible for a task. MANAGER means the employee's reporting manager (their portal login).
+enum OnboardingOwnerRole {
+  ADMIN
+  HR
+  FINANCE
+  MANAGER
+}
+
+enum OnboardingStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum OnboardingTaskStatus {
+  PENDING
+  DONE
+  SKIPPED
+}
+
+model OnboardingTemplate {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique
+  description String?
+  /// The template that is pre-selected in the New joiner wizard. At most one is the default.
+  isDefault   Boolean  @default(false) @map("is_default")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdById String?  @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy   User?                    @relation("OnboardingTemplateCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  items       OnboardingTemplateItem[]
+  onboardings Onboarding[]
+
+  @@map("onboarding_templates")
+}
+
+model OnboardingTemplateItem {
+  id            String              @id @default(uuid()) @db.Uuid
+  templateId    String              @map("template_id") @db.Uuid
+  sortOrder     Int                 @map("sort_order")
+  title         String
+  description   String?
+  ownerRole     OnboardingOwnerRole @map("owner_role")
+  /// Days relative to the joining date: 0 = joining day, negative = before, positive = after. Weekends are not adjusted.
+  dueOffsetDays Int                 @map("due_offset_days")
+  isRequired    Boolean             @default(true) @map("is_required")
+
+  template OnboardingTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@index([templateId, sortOrder])
+  @@map("onboarding_template_items")
+}
+
+model Onboarding {
+  id           String           @id @default(uuid()) @db.Uuid
+  /// One onboarding per employee, ever.
+  employeeId   String           @unique @map("employee_id") @db.Uuid
+  /// The template it was generated from (kept for information; tasks are copies).
+  templateId   String?          @map("template_id") @db.Uuid
+  status       OnboardingStatus @default(NOT_STARTED)
+  /// Set when the first task is resolved.
+  startedAt    DateTime?        @map("started_at") @db.Timestamptz(6)
+  completedAt  DateTime?        @map("completed_at") @db.Timestamptz(6)
+  cancelledAt  DateTime?        @map("cancelled_at") @db.Timestamptz(6)
+  cancelReason String?          @map("cancel_reason")
+  createdById  String?          @map("created_by_id") @db.Uuid
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  employee  Employee            @relation("EmployeeOnboarding", fields: [employeeId], references: [id], onDelete: Cascade)
+  template  OnboardingTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  createdBy User?               @relation("OnboardingCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  tasks     OnboardingTask[]
+
+  @@index([status])
+  @@map("onboardings")
+}
+
+model OnboardingTask {
+  id             String               @id @default(uuid()) @db.Uuid
+  onboardingId   String               @map("onboarding_id") @db.Uuid
+  sortOrder      Int                  @map("sort_order")
+  title          String
+  description    String?
+  /// The role that owns the task now. A MANAGER task whose manager has no usable login is stored as HR.
+  ownerRole      OnboardingOwnerRole  @map("owner_role")
+  /// Set for MANAGER tasks: the reporting manager's portal login.
+  assigneeUserId String?              @map("assignee_user_id") @db.Uuid
+  /// Calendar day (joining date + offset), no time zone.
+  dueDate        DateTime             @map("due_date") @db.Date
+  /// Required tasks cannot be skipped and must all be done before the onboarding can be completed.
+  isRequired     Boolean              @default(true) @map("is_required")
+  status         OnboardingTaskStatus @default(PENDING)
+  completedById  String?              @map("completed_by_id") @db.Uuid
+  completedAt    DateTime?            @map("completed_at") @db.Timestamptz(6)
+  note           String?
+  /// When the "due today" reminder was sent (or the task was announced on its due day), so it is sent once.
+  dueNotifiedAt  DateTime?            @map("due_notified_at") @db.Timestamptz(6)
+
+  onboarding  Onboarding @relation(fields: [onboardingId], references: [id], onDelete: Cascade)
+  assignee    User?      @relation("OnboardingTaskAssignee", fields: [assigneeUserId], references: [id], onDelete: SetNull)
+  completedBy User?      @relation("OnboardingTaskCompletedBy", fields: [completedById], references: [id], onDelete: SetNull)
+
+  @@index([onboardingId, sortOrder])
+  @@index([status, dueDate])
+  @@index([assigneeUserId, status])
+  @@map("onboarding_tasks")
+}

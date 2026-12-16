@@ -22,6 +22,7 @@ import AccessTime from "@mui/icons-material/AccessTime";
 import AccountCircle from "@mui/icons-material/AccountCircle";
 import Apartment from "@mui/icons-material/Apartment";
 import Apps from "@mui/icons-material/Apps";
+import AssignmentTurnedIn from "@mui/icons-material/AssignmentTurnedIn";
 import Assessment from "@mui/icons-material/Assessment";
 import Badge from "@mui/icons-material/Badge";
 import BeachAccess from "@mui/icons-material/BeachAccess";
@@ -55,6 +56,7 @@ const ICONS: Record<string, SvgIconComponent> = {
   notifications: NotificationsNone,
   employees: Badge,
   onboarding: PersonAdd,
+  "onboarding-tasks": AssignmentTurnedIn,
   attendance: AccessTime,
   regularisation: EditCalendar,
   leave: BeachAccess,

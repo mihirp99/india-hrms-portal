@@ -102,6 +102,11 @@ export default async function EmployeeDetailPage({ params, searchParams }: PageP
               <Edit fontSize="small" sx={{ mr: 1 }} />
               Edit
             </LinkButton>
+            {employee.onboarding && (
+              <LinkButton href={`/modules/onboarding/${employee.onboarding.id}`} variant="outlined" color="secondary">
+                Onboarding
+              </LinkButton>
+            )}
             <StatusChangeButton employeeId={employee.id} name={name} status={employee.status} hasActiveLogin={employee.user?.status === "ACTIVE"} />
           </Stack>
         </Box>

@@ -26,6 +26,14 @@ erDiagram
     locations ||--o{ employees : "based at (location_id, restrict)"
     employees |o--o{ employees : "reports to (reporting_manager_id, set null)"
     employees ||--o| employee_sensitive : "has (employee_id, cascade)"
+    employees ||--o| onboardings : "is onboarded by (employee_id, unique, cascade)"
+    onboarding_templates ||--o{ onboarding_template_items : "has tasks (template_id, cascade)"
+    onboarding_templates |o--o{ onboardings : "generated from (template_id, set null)"
+    onboardings ||--o{ onboarding_tasks : "has tasks (onboarding_id, cascade)"
+    users |o--o{ onboarding_templates : "created (created_by_id, set null)"
+    users |o--o{ onboardings : "started (created_by_id, set null)"
+    users |o--o{ onboarding_tasks : "manager assigned (assignee_user_id, set null)"
+    users |o--o{ onboarding_tasks : "completed by (completed_by_id, set null)"
 
     users {
         uuid id PK
@@ -165,6 +173,55 @@ erDiagram
         timestamptz created_at
         timestamptz updated_at
     }
+    onboarding_templates {
+        uuid id PK
+        text name UK
+        text description
+        boolean is_default
+        boolean is_active
+        uuid created_by_id FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    onboarding_template_items {
+        uuid id PK
+        uuid template_id FK
+        int sort_order
+        text title
+        text description
+        OnboardingOwnerRole owner_role
+        int due_offset_days
+        boolean is_required
+    }
+    onboardings {
+        uuid id PK
+        uuid employee_id FK "unique"
+        uuid template_id FK
+        OnboardingStatus status
+        timestamptz started_at
+        timestamptz completed_at
+        timestamptz cancelled_at
+        text cancel_reason
+        uuid created_by_id FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    onboarding_tasks {
+        uuid id PK
+        uuid onboarding_id FK
+        int sort_order
+        text title
+        text description
+        OnboardingOwnerRole owner_role
+        uuid assignee_user_id FK
+        date due_date
+        boolean is_required
+        OnboardingTaskStatus status
+        uuid completed_by_id FK
+        timestamptz completed_at
+        text note
+        timestamptz due_notified_at
+    }
 ```
 
 ## Enums
@@ -180,6 +237,9 @@ erDiagram
 | `EmployeeStatus` | `ACTIVE`, `ON_NOTICE`, `EXITED` | `employees.status` |
 | `Gender` | `FEMALE`, `MALE`, `OTHER`, `PREFER_NOT_TO_SAY` | `employees.gender` |
 | `WorkMode` | `OFFICE`, `HYBRID`, `REMOTE` | `employees.work_mode` |
+| `OnboardingOwnerRole` | `ADMIN`, `HR`, `FINANCE`, `MANAGER` | `onboarding_template_items.owner_role`, `onboarding_tasks.owner_role` |
+| `OnboardingStatus` | `NOT_STARTED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED` | `onboardings.status` |
+| `OnboardingTaskStatus` | `PENDING`, `DONE`, `SKIPPED` | `onboarding_tasks.status` |
 
 ---
 
@@ -387,6 +447,73 @@ employee id and the field name are bound into each token, so a value copied to a
 | `created_at` / `updated_at` | timestamptz | no | now | |
 
 Revealing a value writes an `employee.sensitive_viewed` audit row (field name only, never the value).
+
+---
+
+## Onboarding (`prisma/schema/onboarding.prisma`, owner Mihir)
+
+Reusable Day-1 checklists and the checklists generated for each joiner. Tasks are **copied** from the template when the onboarding is created,
+so editing a template never changes an onboarding that already started. Due dates are calendar days (no time zone): joining date + `due_offset_days`,
+weekends and holidays are not adjusted.
+
+### `onboarding_templates`
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | uuid | no | generated | Primary key |
+| `name` | text | no | | Unique. The built-in one is "Standard Day-1 onboarding" |
+| `description` | text | yes | | |
+| `is_default` | boolean | no | `false` | Pre-selected in the New joiner wizard. At most one template is the default |
+| `is_active` | boolean | no | `true` | Only active templates can be chosen for a joiner. A template with no tasks cannot be active |
+| `created_by_id` | uuid | yes | | FK `users.id`, set null on delete |
+| `created_at` / `updated_at` | timestamptz | no | now | |
+
+A template that was ever used cannot be deleted, only deactivated (`onboardings.template_id` keeps the history).
+
+### `onboarding_template_items`
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | uuid | no | generated | Primary key |
+| `template_id` | uuid | no | | FK `onboarding_templates.id`, cascade on delete |
+| `sort_order` | int | no | | 1, 2, 3 ... renumbered after every move or delete |
+| `title` | text | no | | |
+| `description` | text | yes | | Instructions for whoever does the task |
+| `owner_role` | `OnboardingOwnerRole` | no | | `MANAGER` = the joiner's reporting manager (HR when there is none with a login) |
+| `due_offset_days` | int | no | | 0 = joining day, negative = before, positive = after |
+| `is_required` | boolean | no | `true` | Required tasks cannot be skipped and must be done before the onboarding can be completed |
+
+### `onboardings`
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | uuid | no | generated | Primary key |
+| `employee_id` | uuid | no | | Unique (one onboarding per employee). FK `employees.id`, cascade on delete |
+| `template_id` | uuid | yes | | FK `onboarding_templates.id`, set null. Information only |
+| `status` | `OnboardingStatus` | no | `NOT_STARTED` | `NOT_STARTED` -> `IN_PROGRESS` (first task resolved) -> `COMPLETED` (all required tasks done). `CANCELLED` needs a reason and can be reopened |
+| `started_at` / `completed_at` / `cancelled_at` | timestamptz | yes | | |
+| `cancel_reason` | text | yes | | |
+| `created_by_id` | uuid | yes | | FK `users.id`, set null |
+| `created_at` / `updated_at` | timestamptz | no | now | |
+
+### `onboarding_tasks`
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | uuid | no | generated | Primary key |
+| `onboarding_id` | uuid | no | | FK `onboardings.id`, cascade on delete |
+| `sort_order` | int | no | | |
+| `title` / `description` | text | no / yes | | Copied from the template item |
+| `owner_role` | `OnboardingOwnerRole` | no | | The role that owns it now. A manager task with no usable manager is stored as `HR` |
+| `assignee_user_id` | uuid | yes | | For manager tasks: the reporting manager's portal login. FK `users.id`, set null |
+| `due_date` | date | no | | Joining date + offset |
+| `is_required` | boolean | no | `true` | |
+| `status` | `OnboardingTaskStatus` | no | `PENDING` | `DONE`, or `SKIPPED` (optional tasks only, with a note). Either can be reopened while the onboarding is open |
+| `completed_by_id` / `completed_at` | uuid / timestamptz | yes | | Who closed it and when |
+| `note` | text | yes | | Free text from the person who closed the task. **Never written to the audit log** |
+| `due_notified_at` | timestamptz | yes | | Set when the task was announced on its due day, so the reminder goes out once |
+
+Indexes: `(onboarding_id, sort_order)`, `(status, due_date)` for the dashboard and reminders, `(assignee_user_id, status)` for My tasks.
 
 ---
 

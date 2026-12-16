@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
+import { after } from "next/server";
 import AppShell, { type NavItem } from "@/components/AppShell";
 import NotificationBell from "@/components/NotificationBell";
 import { requireUser } from "@/lib/auth/dal";
 import { ROLE_HOME, ROLE_LABELS } from "@/lib/rbac/roles";
 import { countPendingFor } from "@/modules/approvals/service";
 import { countUnread } from "@/modules/notifications/service";
+import { countMyOpenTasks } from "@/modules/onboarding/queries";
+import { maybeSendDueReminders } from "@/modules/onboarding/service";
 import { modulesForRole } from "@/modules/registry";
 import { logoutAction } from "../login/actions";
 
@@ -21,7 +24,13 @@ async function safeCount(count: () => Promise<number>): Promise<number> {
 /** Every page inside (portal) requires a signed-in user and gets the menu + top bar. */
 export default async function PortalLayout({ children }: { children: ReactNode }) {
   const user = await requireUser();
-  const [unread, pendingApprovals] = await Promise.all([safeCount(() => countUnread(user.id)), safeCount(() => countPendingFor(user))]);
+  const [unread, pendingApprovals, myOnboardingTasks] = await Promise.all([
+    safeCount(() => countUnread(user.id)),
+    safeCount(() => countPendingFor(user)),
+    safeCount(() => countMyOpenTasks(user)),
+  ]);
+  // Nothing runs on a schedule, so "task is due today" reminders are sent by whoever opens a page first (at most every 10 minutes).
+  after(() => maybeSendDueReminders());
 
   const nav: NavItem[] = [
     { key: "dashboard", label: "My dashboard", href: ROLE_HOME[user.role], status: "live" },
@@ -33,6 +42,10 @@ export default async function PortalLayout({ children }: { children: ReactNode }
       ...(m.key === "approvals" && pendingApprovals > 0 ? { badge: pendingApprovals } : {}),
       ...(m.key === "notifications" && unread > 0 ? { badge: unread } : {}),
     })),
+    // People outside the Admin/HR onboarding module (a reporting manager, Finance) still reach their own onboarding tasks.
+    ...(user.role !== "ADMIN" && user.role !== "HR" && myOnboardingTasks > 0
+      ? [{ key: "onboarding-tasks", label: "My onboarding tasks", href: "/modules/onboarding/my-tasks", status: "live" as const, badge: myOnboardingTasks }]
+      : []),
   ];
 
   return (

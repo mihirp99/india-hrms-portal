@@ -35,6 +35,11 @@ async function get(path: string, cookie?: string) {
   return { status: res.status, location: res.headers.get("location") ?? "" };
 }
 
+async function getBody(path: string, cookie?: string) {
+  const res = await fetch(`${BASE}${path}`, { redirect: "manual", headers: cookie ? { cookie } : {} });
+  return { status: res.status, text: await res.text() };
+}
+
 const isRedirectTo = (r: { status: number; location: string }, target: string) =>
   r.status >= 300 && r.status < 400 && new URL(r.location, BASE).pathname === target;
 
@@ -50,6 +55,10 @@ async function main() {
   check("anonymous /modules/notifications/outbox redirects to /login", isRedirectTo(await get("/modules/notifications/outbox"), "/login"));
   check("anonymous /modules/approvals redirects to /login", isRedirectTo(await get("/modules/approvals"), "/login"));
   for (const path of ["/modules/employees", "/modules/employees/new", "/modules/employees/00000000-0000-4000-8000-000000000000", "/modules/employees/00000000-0000-4000-8000-000000000000/edit", "/modules/org-masters"]) {
+    check(`anonymous ${path} redirects to /login`, isRedirectTo(await get(path), "/login"));
+  }
+
+  for (const path of ["/modules/onboarding", "/modules/onboarding/new", "/modules/onboarding/templates", "/modules/onboarding/my-tasks", "/modules/onboarding/00000000-0000-4000-8000-000000000000", "/modules/onboarding/templates/00000000-0000-4000-8000-000000000000"]) {
     check(`anonymous ${path} redirects to /login`, isRedirectTo(await get(path), "/login"));
   }
 
@@ -116,6 +125,29 @@ async function main() {
       if (staffBlocked) check(`${role}: ${path} is blocked`, isRedirectTo(res, "/forbidden"), `status ${res.status} ${res.location}`);
       else check(`${role}: ${path} is ${allowedStatus}`, res.status === allowedStatus, `status ${res.status}`);
     }
+
+    // Onboarding: the module (dashboard, wizard, joiner page, templates) is Admin and HR only. "My onboarding tasks" is the
+    // one page every signed-in role can open, so a reporting manager with the Staff role can finish their own tasks; it
+    // lists only the tasks assigned to that person (the filter is in the database query, see scripts/onboarding-integration.ts).
+    const onboardingPages: Array<[string, number]> = [
+      ["/modules/onboarding?status=COMPLETED&when=week", 200],
+      ["/modules/onboarding?status=%3Cscript%3E&when=zzz", 200],
+      ["/modules/onboarding/new", 200],
+      ["/modules/onboarding/templates", 200],
+      [`/modules/onboarding/${unknownEmployee}`, 404],
+      ["/modules/onboarding/not-an-id", 404],
+      [`/modules/onboarding/templates/${unknownEmployee}`, 404],
+      ["/modules/onboarding/templates/not-an-id", 404],
+    ];
+    for (const [path, allowedStatus] of onboardingPages) {
+      const res = await get(path, cookie);
+      if (staffBlocked) check(`${role}: ${path} is blocked`, isRedirectTo(res, "/forbidden"), `status ${res.status} ${res.location}`);
+      else check(`${role}: ${path} is ${allowedStatus}`, res.status === allowedStatus, `status ${res.status}`);
+    }
+    const myTasks = await getBody("/modules/onboarding/my-tasks", cookie);
+    check(`${role}: /modules/onboarding/my-tasks is 200`, myTasks.status === 200, `status ${myTasks.status}`);
+    check(`${role}: my-tasks shows its heading and no template controls`, myTasks.text.includes("My onboarding tasks") && !myTasks.text.includes("Create default Day-1 template"));
+    if (staffBlocked) check(`${role}: the sidebar has no link to the Admin/HR onboarding module`, !myTasks.text.includes('href="/modules/onboarding"'));
 
     check(`${role}: /modules/does-not-exist is 404`, (await get("/modules/does-not-exist", cookie)).status === 404);
     check(`${role}: /login redirects to own dashboard`, isRedirectTo(await get("/login", cookie), ROLE_HOME[role]));

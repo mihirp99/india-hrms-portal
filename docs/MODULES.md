@@ -27,7 +27,7 @@ responsibility an employee has (approving their team's requests), added later.
 | 3 | User & access management (`users`) | Admin creates users, assigns roles, locks/unlocks, deactivates, resets passwords | Admin | **Live** |
 | 4 | Audit trail (`audit`) | Viewer for "who did what and when" (the log itself is already written) | Admin | **Live** |
 | 5 | Employee master (`employees`) | Employee records, reporting manager, sensitive fields protected (encrypted, masked, audited reveal). Also resolves "reporting manager, then HR" for approvals. See [ENGINES.md](ENGINES.md) | Admin, HR | **Live** |
-| 6 | New joiner & Day-1 onboarding (`onboarding`) | Create employee, Day-1 checklist, welcome email | Admin, HR | Planned |
+| 6 | New joiner & Day-1 onboarding (`onboarding`) | Register a joiner (or pick an existing employee), Day-1 checklist with due dates and owners, optional portal login, welcome message, "My onboarding tasks" for managers. See [Onboarding](#onboarding-how-it-works) below | Admin, HR (My tasks: every signed-in role, own tasks only) | **Live** |
 | 7 | Attendance (`attendance`) | Check-in / check-out on server time, breaks, working hours | all | Planned |
 | 8 | Attendance regularisation (`regularisation`) | Correct a wrong punch with approval | all | Planned |
 | 9 | Leave management (`leave`) | Leave types, apply, approve, cancel, balance ledger | all | Planned |
@@ -118,8 +118,8 @@ Some modules need another module's data first. Build in this order and nobody is
 
 **Mihir's order**
 
-1. `users` and `audit` (viewer) -> 2. `employees` (**done**, uses the org masters) -> 3. `onboarding`
-   -> 4. `notifications` -> 5. `approvals` -> 6. `leave` -> 7. `attendance` -> 8. `regularisation`.
+1. `users` and `audit` (viewer) -> 2. `employees` (**done**, uses the org masters) -> 3. `onboarding` (**done**)
+   -> 4. `notifications` (**done**) -> 5. `approvals` (**done**) -> 6. `leave` -> 7. `attendance` -> 8. `regularisation`.
 2. Phase 2 after Phase 1 is live and tested: `reports`, `expenses`, `payroll`, `payslips`, `exit`,
    `security-backup`, `microsoft`.
 
@@ -132,3 +132,32 @@ When a dependency is finished, the owner says so in the team chat and sets that 
 - Found a bug in the other person's module? Open an issue with steps to reproduce.
 - Found a bug in a shared file? Tell Mihir before changing it.
 - Disagree on a boundary? Decide together, then update this file and the registry in the same PR.
+
+## Onboarding: how it works
+
+Screens (all under `/modules/onboarding`): the dashboard (joiners this week and in the next 30 days, overdue tasks, progress bars, status filters),
+`/new` (the wizard), `/<id>` (a joiner's checklist), `/templates` and `/templates/<id>` (template management, Admin only to edit) and `/my-tasks`.
+
+- **Access.** The module is Admin and HR only (registry roles). `/modules/onboarding/my-tasks` is the exception: it only needs a signed-in user and
+  the query filters on the current user, so a reporting manager with the Staff role can finish their own tasks without seeing anything else. The
+  sidebar shows a "My onboarding tasks" link, with the number of open tasks, only to people who have at least one.
+- **Task owners.** Each template item is owned by a role: `ADMIN`, `HR`, `FINANCE` or `MANAGER`. Admin, HR and the task owner role may close a task.
+  A `MANAGER` task is assigned to the joiner's reporting manager's linked portal user; if there is no manager, or the manager has no active login, it is
+  owned by HR and the joiner's page says so.
+- **Due dates** are the joining date plus the item's offset in calendar days (weekends and holidays are not adjusted). The joining date can be in the past.
+- **Notifications.** On creation the owner roles and the manager get one in-portal notification each (not one per task). On the day a task becomes due the
+  owner is notified again, once (`onboarding_tasks.due_notified_at`). HR is notified when every required task is done ("ready to complete") and when an
+  onboarding is completed. The welcome message goes to the joiner (portal and work/personal email) and **never contains a password**: HR shares the temporary
+  password separately from the one-time dialog.
+- **Reminders without a cron job.** The portal layout triggers `sendDueReminders()` after rendering, at most once every 10 minutes per server process.
+  If you also want them on days when nobody signs in early, schedule `npm run onboarding:reminders` daily (for example 08:00 IST); it is safe to run
+  repeatedly because every task is announced once.
+- **Default template.** "Standard Day-1 onboarding" (nine tasks) is created by an idempotent function, not seed data, when an Admin or HR opens the wizard or the
+  templates page with no template, or presses "Create default Day-1 template". Concurrent calls create it once.
+- **Completion.** An onboarding can be completed only when every required task is done (optional tasks may be skipped with a reason). Cancelling needs a
+  reason; a cancelled onboarding can be reopened. Completed and cancelled onboardings are read-only.
+- **Employee creation** in the wizard reuses `src/modules/employees/service.ts` (`createEmployeeRecord`, `createLoginForEmployee`), the same functions the Employee master uses.
+- **Audit.** Every change writes `onboarding.*` audit rows with names and flags only; task notes, cancel reasons and passwords are never put in the audit log.
+
+Not built yet (next steps): creating the Microsoft / work email account automatically, e-signature of the offer letter and policies, document upload
+for the joining documents. Today these are manual checklist tasks.

@@ -1,28 +1,15 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireModule } from "@/lib/auth/dal";
 import { logAudit, logAuditStrict } from "@/lib/audit";
 import { FieldEncryptionError } from "@/lib/crypto/field-encryption";
 import { db } from "@/lib/db";
-import { ROLES, ROLE_LABELS, type Role } from "@/lib/rbac/roles";
 import { notify } from "@/modules/notifications/service";
-import { prepareNewUser } from "@/modules/users/provision";
 import { checkUserChange } from "@/modules/users/rules";
 import { loadManagerMap } from "./queries";
-import {
-  assignableLoginRoles,
-  canManageEmployees,
-  changedFieldNames,
-  checkManagerEligible,
-  checkStatusChange,
-  findManagerProblem,
-  fullName,
-  nextEmployeeCode,
-  EMPLOYEE_CODE_PREFIX,
-} from "./rules";
+import { canManageEmployees, changedFieldNames, checkManagerEligible, checkStatusChange, findManagerProblem, fullName } from "./rules";
 import {
   BANK_IFSC_REQUIRED,
   EMPLOYEE_FIELDS,
@@ -35,12 +22,11 @@ import {
   istToday,
   providedSensitiveFields,
   sensitiveBaseSchema,
-  sensitiveSchema,
   statusChangeSchema,
-  type EmployeeInput,
   type FieldErrors,
 } from "./schema";
-import { encryptSensitive, getKeyring, readSensitiveValue, storedFields } from "./sensitive";
+import { checkOrgReferences, createEmployeeRecord, createLoginForEmployee, isUniqueViolation, keyringOrMessage, scalarData, workEmailTaken } from "./service";
+import { encryptSensitive, readSensitiveValue, storedFields } from "./sensitive";
 import { SENSITIVE_LABELS, isSensitiveField, type SensitiveField } from "./sensitive-fields";
 
 /**
@@ -71,130 +57,19 @@ async function guard() {
   return user;
 }
 
-function isUniqueViolation(error: unknown): boolean {
-  return typeof error === "object" && error !== null && (error as { code?: string }).code === "P2002";
-}
-
 function refresh(employeeId?: string) {
   revalidatePath(PAGE);
   if (employeeId) revalidatePath(`${PAGE}/${employeeId}`);
-}
-
-const ENCRYPTION_OFF = "Sensitive details cannot be saved or shown because the encryption key is not configured on the server. Ask the administrator to set FIELD_ENCRYPTION_KEY (see .env.example).";
-
-function keyringOrMessage(): { ok: true; keyring: ReturnType<typeof getKeyring> } | { ok: false; error: string } {
-  try {
-    return { ok: true, keyring: getKeyring() };
-  } catch (error) {
-    console.error("[employees] encryption key problem:", error instanceof FieldEncryptionError ? error.message : "unknown");
-    return { ok: false, error: ENCRYPTION_OFF };
-  }
-}
-
-function scalarData(input: EmployeeInput) {
-  return {
-    firstName: input.firstName,
-    lastName: input.lastName,
-    workEmail: input.workEmail,
-    personalEmail: input.personalEmail ?? null,
-    phone: input.phone ?? null,
-    dateOfBirth: input.dateOfBirth ? isoToDbDate(input.dateOfBirth) : null,
-    gender: input.gender ?? null,
-    dateOfJoining: isoToDbDate(input.dateOfJoining),
-    employmentType: input.employmentType,
-    workMode: input.workMode ?? null,
-    departmentId: input.departmentId,
-    designationId: input.designationId,
-    locationId: input.locationId,
-    emergencyContactName: input.emergencyContactName ?? null,
-    emergencyContactPhone: input.emergencyContactPhone ?? null,
-    address: input.address ?? null,
-  };
-}
-
-/** The org-master choices must exist and be active (an inactive value is fine when the employee already has it). */
-async function checkOrgReferences(input: EmployeeInput, current?: { departmentId: string; designationId: string; locationId: string }): Promise<FieldErrors> {
-  const errors: FieldErrors = {};
-  const [department, designation, location] = await Promise.all([
-    db.department.findUnique({ where: { id: input.departmentId }, select: { isActive: true } }),
-    db.designation.findUnique({ where: { id: input.designationId }, select: { isActive: true } }),
-    db.location.findUnique({ where: { id: input.locationId }, select: { isActive: true } }),
-  ]);
-  if (!department || (!department.isActive && current?.departmentId !== input.departmentId)) errors.departmentId = "Choose an active department.";
-  if (!designation || (!designation.isActive && current?.designationId !== input.designationId)) errors.designationId = "Choose an active designation.";
-  if (!location || (!location.isActive && current?.locationId !== input.locationId)) errors.locationId = "Choose an active location.";
-  return errors;
-}
-
-async function workEmailTaken(email: string, exceptId?: string): Promise<boolean> {
-  const found = await db.employee.findFirst({ where: { workEmail: { equals: email, mode: "insensitive" }, ...(exceptId ? { id: { not: exceptId } } : {}) }, select: { id: true } });
-  return found !== null;
 }
 
 // ------------------------------------------------------------------ create
 
 export async function createEmployeeAction(_prev: EmployeeActionResult, formData: FormData): Promise<EmployeeActionResult> {
   const user = await guard();
-  const values = formValues(formData);
-
-  const parsed = buildEmployeeSchema(istToday()).safeParse(values);
-  const sensitive = sensitiveSchema.safeParse(values);
-  const fieldErrors: FieldErrors = {
-    ...(parsed.success ? {} : fieldErrorsOf(parsed.error.issues)),
-    ...(sensitive.success ? {} : fieldErrorsOf(sensitive.error.issues)),
-  };
-  if (Object.keys(fieldErrors).length > 0) return { error: "Some details need your attention. Check the highlighted fields.", fieldErrors };
-  if (!parsed.success || !sensitive.success) return { error: "Check the details and try again." };
-
-  const input = parsed.data;
-  const provided = providedSensitiveFields(sensitive.data);
-  const keyring = provided.length > 0 ? keyringOrMessage() : null;
-  if (keyring && !keyring.ok) return { error: keyring.error };
-
-  const referenceErrors = await checkOrgReferences(input);
-  if (input.reportingManagerId) {
-    const manager = await db.employee.findUnique({ where: { id: input.reportingManagerId }, select: { status: true } });
-    const problem = checkManagerEligible(manager);
-    if (problem) referenceErrors.reportingManagerId = problem;
-  }
-  if (await workEmailTaken(input.workEmail)) referenceErrors.workEmail = "An employee with this work email already exists.";
-  if (Object.keys(referenceErrors).length > 0) return { error: "Some details need your attention. Check the highlighted fields.", fieldErrors: referenceErrors };
-
-  const id = randomUUID();
-  let created: { id: string; employeeCode: string } | null = null;
-  for (let attempt = 0; attempt < 4 && !created; attempt++) {
-    try {
-      created = await db.$transaction(async (tx) => {
-        const codes = await tx.employee.findMany({ where: { employeeCode: { startsWith: EMPLOYEE_CODE_PREFIX } }, select: { employeeCode: true } });
-        return tx.employee.create({
-          data: {
-            id,
-            employeeCode: nextEmployeeCode(codes.map((c) => c.employeeCode)),
-            ...scalarData(input),
-            reportingManagerId: input.reportingManagerId ?? null,
-            createdById: user.id,
-            ...(keyring?.ok ? { sensitive: { create: { ...encryptSensitive(id, sensitive.data, keyring.keyring), updatedById: user.id } } } : {}),
-          },
-          select: { id: true, employeeCode: true },
-        });
-      });
-    } catch (error) {
-      if (!isUniqueViolation(error)) throw error;
-      if (await workEmailTaken(input.workEmail)) return { error: "An employee with this work email already exists.", fieldErrors: { workEmail: "An employee with this work email already exists." } };
-      // Otherwise two people were added at the same moment and picked the same code: try again with the next one.
-    }
-  }
-  if (!created) return { error: "The employee could not be saved because several people were adding employees at the same moment. Please try again." };
-
-  await logAudit({
-    userId: user.id,
-    action: "employee.created",
-    entity: "employee",
-    entityId: created.id,
-    detail: { employeeCode: created.employeeCode, ...(provided.length ? { sensitiveFields: provided } : {}), ...(input.reportingManagerId ? { reportingManagerSet: true } : {}) },
-  });
+  const result = await createEmployeeRecord(user, formValues(formData));
+  if (!result.ok) return { error: result.error, ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}) };
   refresh();
-  redirect(`${PAGE}/${created.id}?created=1`);
+  redirect(`${PAGE}/${result.id}?created=1`);
 }
 
 // ------------------------------------------------------------------ update
@@ -430,34 +305,10 @@ export async function createPortalLoginAction(employeeId: string, roleInput: str
   const id = idSchema.safeParse(employeeId);
   if (!id.success) return { error: "Unknown employee." };
 
-  const allowed = assignableLoginRoles(actor.role);
-  const role = (ROLES as readonly string[]).includes(roleInput) ? (roleInput as Role) : null;
-  if (!role) return { error: "Choose a role." };
-  if (!allowed.includes(role)) return { error: `You can only create ${allowed.map((r) => ROLE_LABELS[r]).join(" or ")} logins.` };
-
-  const employee = await db.employee.findUnique({ where: { id: id.data }, select: { id: true, employeeCode: true, firstName: true, lastName: true, workEmail: true, status: true, userId: true } });
-  if (!employee) return { error: "This employee no longer exists." };
-  if (employee.userId) return { error: "This employee already has a portal login." };
-  if (employee.status === "EXITED") return { error: "A portal login cannot be created for an employee who has exited." };
-
-  const name = fullName(employee);
-  const { data, tempPassword } = await prepareNewUser({ name, email: employee.workEmail.toLowerCase(), role });
-  try {
-    const created = await db.$transaction(async (tx) => {
-      const newUser = await tx.user.create({ data, select: { id: true, email: true, role: true } });
-      const linked = await tx.employee.updateMany({ where: { id: employee.id, userId: null }, data: { userId: newUser.id } });
-      if (linked.count !== 1) throw new Error("ALREADY_LINKED");
-      return newUser;
-    });
-    await logAudit({ userId: actor.id, action: "user.created", entity: "user", entityId: created.id, detail: { email: created.email, role: created.role, via: "employee_master" } });
-    await logAudit({ userId: actor.id, action: "employee.login_created", entity: "employee", entityId: employee.id, detail: { employeeCode: employee.employeeCode, createdUserId: created.id, role: created.role } });
-    refresh(employee.id);
-    return { ok: true, message: `A portal login was created for ${name}.`, tempPassword, userName: name, userEmail: created.email };
-  } catch (error) {
-    if (isUniqueViolation(error)) return { error: "A portal account with this email already exists. Use \"Link existing login\" to connect it to this employee." };
-    if (error instanceof Error && error.message === "ALREADY_LINKED") return { error: "This employee already has a portal login." };
-    throw error;
-  }
+  const result = await createLoginForEmployee(actor, id.data, roleInput);
+  if (!result.ok) return { error: result.error };
+  refresh(id.data);
+  return { ok: true, message: result.message, tempPassword: result.tempPassword, userName: result.userName, userEmail: result.userEmail };
 }
 
 // ------------------------------------------------------------------ sensitive details

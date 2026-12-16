@@ -6,11 +6,13 @@ for four kinds of people - **Admin, HR, Finance and Staff**.
 This README is written so that you can set the project up and start working **without asking anyone**.
 If any step does not work, jump to [Troubleshooting](#troubleshooting).
 
-> **Status: foundation, shared engines and the Employee master.** Login, roles and role-based access, the database, an empty
+> **Status: foundation, shared engines, the Employee master and New joiner onboarding.** Login, roles and role-based access, the database, an empty
 > dashboard per role, User management, the Audit trail, the two engines other modules plug into -
 > **Notifications & email** (the bell, `/modules/notifications`) and **Approvals** (`/modules/approvals`) - and the
 > **Employee master** (`/modules/employees`, Admin and HR only: employee records, reporting manager, encrypted and masked
 > PAN / Aadhaar / bank details with an audited "Reveal", portal logins, and "reporting manager, then HR" approvals) are done.
+> **New joiner & Day-1 onboarding** (`/modules/onboarding`, Admin and HR: a wizard that registers the joiner, a Day-1 checklist with due dates and owners,
+> an optional portal login with a one-time temporary password, a welcome message, and "My onboarding tasks" for reporting managers) is live too.
 > It comes with an interim **Organisation masters** screen (`/modules/org-masters`: departments, designations, locations),
 > which Vaibhav takes over - see [docs/HANDOFF_ORG_MASTERS.md](docs/HANDOFF_ORG_MASTERS.md).
 > The remaining HR modules are built one by one - see [docs/MODULES.md](docs/MODULES.md) for who builds what, and
@@ -203,7 +205,7 @@ With the app running, open a **second** terminal and run:
 npm run test:rbac
 ```
 
-It logs in as every role and checks that each can open only what they should (about 210 checks, including the notifications, approvals, Employee master and Organisation masters pages).
+It logs in as every role and checks that each can open only what they should (about 260 checks, including the notifications, approvals, Employee master, Organisation masters and onboarding pages).
 Expected last line: `RBAC smoke test: ... checks passed, 0 failed.` On Windows PowerShell the app's address is the default
 `http://localhost:3000`; if you run on another port set `BASE_URL` first (for example `$env:BASE_URL="http://localhost:3100"`).
 
@@ -247,10 +249,11 @@ india-hrms-portal/
 │  │  ├─ approvals.prisma      approval requests + steps (Mihir)
 │  │  ├─ org-masters.prisma    departments, designations, locations (Vaibhav; interim version by Mihir)
 │  │  ├─ employees.prisma      employees + encrypted sensitive details (Mihir)
+│  │  ├─ onboarding.prisma     onboarding templates, onboardings and their tasks (Mihir)
 │  │  └─ <module>.prisma       ONE file per module (you add yours)
 │  ├─ migrations/              generated database changes (committed, never hand-edited)
 │  └─ seed.ts                  creates the 4 test users
-├─ scripts/                    check-db.ts, rbac-smoke.ts, engines-integration.ts, employees-integration.ts
+├─ scripts/                    check-db.ts, rbac-smoke.ts, engines-integration.ts, employees-integration.ts, onboarding-integration.ts
 ├─ public/                     static files (logo)
 ├─ src/
 │  ├─ app/
@@ -351,6 +354,8 @@ Your assigned modules are listed in [docs/MODULES.md](docs/MODULES.md). To build
 | `npm run test:rbac` | Role access test against the running app |
 | `npm run test:engines` | Integration test of the approvals and notifications engines against your **local** database (refuses any non-local `DATABASE_URL`) |
 | `npm run test:employees` | Integration test of the Employee master (encryption at rest, masks, tamper checks, approval resolver) against your **local** database (refuses any non-local `DATABASE_URL`; uses a throw-away key) |
+| `npm run test:onboarding` | Integration test of onboarding (templates, due dates, owners, notifications, My tasks scoping, completion rules, reminders) against your **local** database (refuses any non-local `DATABASE_URL`) |
+| `npm run onboarding:reminders` | Announce onboarding tasks that are due today (each task once). Optional: the portal also does this by itself while people use it |
 | `npm run secret` | Print a random secret for `AUTH_SECRET` |
 | `npm run secret:field` | Print a new random `FIELD_ENCRYPTION_KEY` (see above) |
 | `npm run db:setup` | Apply all migrations, regenerate the Prisma client, and seed the test users |

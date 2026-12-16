@@ -114,6 +114,7 @@ export async function getEmployee(id: string) {
       },
       user: { select: { id: true, name: true, email: true, role: true, status: true, mustChangePassword: true, lastLoginAt: true } },
       createdBy: { select: { name: true } },
+      onboarding: { select: { id: true, status: true } },
       sensitive: {
         select: { panNumberEnc: true, aadhaarLast4Enc: true, bankAccountNumberEnc: true, bankIfscEnc: true, bankNameEnc: true, uanNumberEnc: true, updatedAt: true },
       },

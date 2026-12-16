@@ -25,7 +25,9 @@
     "test": "tsx --test \"src/**/*.test.ts\"",
     "test:rbac": "tsx scripts/rbac-smoke.ts",
     "test:engines": "tsx --conditions=react-server scripts/engines-integration.ts",
-    "test:employees": "tsx --conditions=react-server scripts/employees-integration.ts"
+    "test:employees": "tsx --conditions=react-server scripts/employees-integration.ts",
+    "test:onboarding": "tsx --conditions=react-server scripts/onboarding-integration.ts",
+    "onboarding:reminders": "tsx --conditions=react-server scripts/onboarding-reminders.ts"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
