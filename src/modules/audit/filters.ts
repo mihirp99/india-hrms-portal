@@ -9,6 +9,8 @@ export const AUDIT_CATEGORIES = [
   { value: "password", label: "Password changes", prefixes: ["auth.password", "user.password_reset"] },
   { value: "denied", label: "Access denied", prefixes: ["access.denied"] },
   { value: "users", label: "User management", prefixes: ["user."] },
+  { value: "approvals", label: "Approvals", prefixes: ["approval."] },
+  { value: "email", label: "Email", prefixes: ["email."] },
 ] as const;
 
 export type AuditCategory = (typeof AUDIT_CATEGORIES)[number]["value"];

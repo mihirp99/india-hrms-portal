@@ -38,6 +38,15 @@ describe("module registry", () => {
     }
   });
 
+  it("opens the shared engines (notifications and approvals) to every role, with a screen", () => {
+    for (const key of ["notifications", "approvals"]) {
+      const mod = MODULES.find((m) => m.key === key);
+      assert.equal(mod?.status, "live", `${key} should be live`);
+      assert.equal(mod?.hasScreen, true, `${key} should have a screen`);
+      for (const r of ROLES) assert.equal(canAccessModule(r, key), true, `${key} must be open to ${r}`);
+    }
+  });
+
   it("lists modules per role", () => {
     assert.ok(modulesForRole("STAFF", { hasScreen: true }).some((m) => m.key === "attendance"));
     assert.ok(!modulesForRole("STAFF", { hasScreen: true }).some((m) => m.key === "users"));

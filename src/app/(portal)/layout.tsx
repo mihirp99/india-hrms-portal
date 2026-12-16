@@ -1,13 +1,27 @@
 import type { ReactNode } from "react";
 import AppShell, { type NavItem } from "@/components/AppShell";
+import NotificationBell from "@/components/NotificationBell";
 import { requireUser } from "@/lib/auth/dal";
 import { ROLE_HOME, ROLE_LABELS } from "@/lib/rbac/roles";
+import { countPendingFor } from "@/modules/approvals/service";
+import { countUnread } from "@/modules/notifications/service";
 import { modulesForRole } from "@/modules/registry";
 import { logoutAction } from "../login/actions";
+
+/** A failing counter must never take the whole portal down: show zero and carry on. */
+async function safeCount(count: () => Promise<number>): Promise<number> {
+  try {
+    return await count();
+  } catch (error) {
+    console.error("[portal layout] count failed:", error instanceof Error ? error.message : "unknown error");
+    return 0;
+  }
+}
 
 /** Every page inside (portal) requires a signed-in user and gets the menu + top bar. */
 export default async function PortalLayout({ children }: { children: ReactNode }) {
   const user = await requireUser();
+  const [unread, pendingApprovals] = await Promise.all([safeCount(() => countUnread(user.id)), safeCount(() => countPendingFor(user))]);
 
   const nav: NavItem[] = [
     { key: "dashboard", label: "My dashboard", href: ROLE_HOME[user.role], status: "live" },
@@ -16,11 +30,18 @@ export default async function PortalLayout({ children }: { children: ReactNode }
       label: m.name,
       href: `/modules/${m.key}`,
       status: m.status,
+      ...(m.key === "approvals" && pendingApprovals > 0 ? { badge: pendingApprovals } : {}),
+      ...(m.key === "notifications" && unread > 0 ? { badge: unread } : {}),
     })),
   ];
 
   return (
-    <AppShell user={{ name: user.name, email: user.email, roleLabel: ROLE_LABELS[user.role] }} nav={nav} logoutAction={logoutAction}>
+    <AppShell
+      user={{ name: user.name, email: user.email, roleLabel: ROLE_LABELS[user.role] }}
+      nav={nav}
+      logoutAction={logoutAction}
+      topBarExtra={<NotificationBell initialUnread={unread} />}
+    >
       {children}
     </AppShell>
   );

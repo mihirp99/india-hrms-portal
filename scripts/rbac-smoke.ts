@@ -45,6 +45,10 @@ async function main() {
   check("anonymous /api/admin/users is 401", (await get("/api/admin/users")).status === 401);
   check("anonymous /change-password redirects to /login", isRedirectTo(await get("/change-password"), "/login"));
   check("health endpoint is public", (await get("/api/health")).status === 200);
+  check("anonymous /api/notifications is 401", (await get("/api/notifications")).status === 401);
+  check("anonymous /modules/notifications redirects to /login", isRedirectTo(await get("/modules/notifications"), "/login"));
+  check("anonymous /modules/notifications/outbox redirects to /login", isRedirectTo(await get("/modules/notifications/outbox"), "/login"));
+  check("anonymous /modules/approvals redirects to /login", isRedirectTo(await get("/modules/approvals"), "/login"));
 
   // ---- bad logins
   check("unknown email is rejected", (await login("nobody@hrms.test", "whatever")).status === 401);
@@ -75,6 +79,20 @@ async function main() {
       if (m.roles.includes(role)) check(`${role}: /modules/${m.key} is 200`, res.status === 200, `status ${res.status}`);
       else check(`${role}: /modules/${m.key} is blocked`, isRedirectTo(res, "/forbidden"), `status ${res.status} ${res.location}`);
     }
+
+    // Notifications: everybody has their own; the email outbox is Admin-only.
+    check(`${role}: /api/notifications is 200`, (await get("/api/notifications", cookie)).status === 200);
+    const outbox = await get("/modules/notifications/outbox", cookie);
+    if (role === "ADMIN") check("ADMIN: /modules/notifications/outbox is 200", outbox.status === 200, `status ${outbox.status}`);
+    else check(`${role}: /modules/notifications/outbox is blocked`, isRedirectTo(outbox, "/forbidden"), `status ${outbox.status} ${outbox.location}`);
+
+    // Approvals: everybody has the page; the "All requests" tab silently falls back for roles that may not see it;
+    // an unknown request id is a 404 for everyone (the same answer as "not yours to see").
+    for (const tab of ["todo", "mine", "all"]) {
+      check(`${role}: /modules/approvals?tab=${tab} is 200`, (await get(`/modules/approvals?tab=${tab}`, cookie)).status === 200);
+    }
+    check(`${role}: unknown approval request is 404`, (await get("/modules/approvals/00000000-0000-4000-8000-000000000000", cookie)).status === 404);
+    check(`${role}: malformed approval id is 404`, (await get("/modules/approvals/not-an-id", cookie)).status === 404);
 
     check(`${role}: /modules/does-not-exist is 404`, (await get("/modules/does-not-exist", cookie)).status === 404);
     check(`${role}: /login redirects to own dashboard`, isRedirectTo(await get("/login", cookie), ROLE_HOME[role]));

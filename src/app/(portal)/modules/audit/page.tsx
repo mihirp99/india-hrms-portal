@@ -58,7 +58,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/modules/au
           Audit trail
         </Typography>
         <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 680 }}>
-          A permanent record of sign-ins, password changes, access that was denied, and every change Admins make to accounts. Newest first. Times are in India Standard Time.
+          A permanent record of sign-ins, password changes, access that was denied, every change Admins make to accounts, and approval decisions. Newest first. Times are in India Standard Time.
         </Typography>
       </Box>
 

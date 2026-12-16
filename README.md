@@ -6,9 +6,12 @@ for four kinds of people - **Admin, HR, Finance and Staff**.
 This README is written so that you can set the project up and start working **without asking anyone**.
 If any step does not work, jump to [Troubleshooting](#troubleshooting).
 
-> **Status: foundation only.** Login, roles and role-based access, the database, and an empty dashboard
-> per role are done. The real HR modules are built one by one - see [docs/MODULES.md](docs/MODULES.md)
-> for who builds what.
+> **Status: foundation plus the shared engines.** Login, roles and role-based access, the database, an empty
+> dashboard per role, User management, the Audit trail, and the two engines other modules plug into -
+> **Notifications & email** (the bell, `/modules/notifications`) and **Approvals** (`/modules/approvals`) - are done.
+> The remaining HR modules are built one by one - see [docs/MODULES.md](docs/MODULES.md) for who builds what, and
+> [docs/ENGINES.md](docs/ENGINES.md) for how leave, WFH and attendance corrections use the two engines.
+> Every table is described in [docs/DATABASE.md](docs/DATABASE.md).
 
 ## Contents
 
@@ -39,6 +42,7 @@ If any step does not work, jump to [Troubleshooting](#troubleshooting).
 | Database access | **Prisma 7** | Tables are described in `prisma/schema/*.prisma`; Prisma generates a typed client. |
 | Login | Signed session cookie (`jose`), passwords hashed with `bcryptjs` | Built already. Microsoft sign-in comes later. |
 | Validation | **zod** | Validate every input on the server. |
+| Email | **nodemailer** (SMTP) | Optional. Without SMTP settings emails are recorded as "Skipped" and nothing breaks. |
 
 Everything is TypeScript, so your editor will tell you about mistakes before you run anything.
 
@@ -104,6 +108,7 @@ Environment variables are settings and secrets that must **not** be in Git. They
 | `APP_URL` | Address of the app | `http://localhost:3000` |
 | `SHOW_TEST_LOGINS` | `true` shows one-click test-login buttons on the login page (development only) | `true` |
 | `SHADOW_DATABASE_URL` | Leave empty for local work | |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_SECURE` | **Optional.** Mail account used for notification emails. Leave empty in development: emails are then recorded as "Skipped" (Admin > Notifications > Email outbox) and nothing is sent | |
 
 > `.env` is already in `.gitignore`. **Never commit it, never paste its contents in chat or issues.**
 > `.env.example` is the template that *is* committed - it must only ever contain placeholders.
@@ -180,7 +185,7 @@ With the app running, open a **second** terminal and run:
 npm run test:rbac
 ```
 
-It logs in as every role and checks that each can open only what they should (about 130 checks).
+It logs in as every role and checks that each can open only what they should (about 175 checks, including the notifications and approvals pages).
 Expected last line: `RBAC smoke test: ... checks passed, 0 failed.` On Windows PowerShell the app's address is the default
 `http://localhost:3000`; if you run on another port set `BASE_URL` first (for example `$env:BASE_URL="http://localhost:3100"`).
 
@@ -212,15 +217,19 @@ Try opening a page your role should not see (for example log in as HR and visit 
 india-hrms-portal/
 ├─ docs/
 │  ├─ MODULES.md               who builds which module, order, dependencies
-│  └─ BUILDING_A_MODULE.md     step-by-step guide with code examples
+│  ├─ BUILDING_A_MODULE.md     step-by-step guide with code examples
+│  ├─ ENGINES.md               how to use notify() and the approvals engine from your module
+│  └─ DATABASE.md              every table, column and relation (with an ER diagram)
 ├─ prisma/
 │  ├─ schema/
 │  │  ├─ _base.prisma          database connection + generator (do not edit)
 │  │  ├─ identity.prisma       users + audit log (Mihir)
+│  │  ├─ notifications.prisma  notifications + email outbox (Mihir)
+│  │  ├─ approvals.prisma      approval requests + steps (Mihir)
 │  │  └─ <module>.prisma       ONE file per module (you add yours)
 │  ├─ migrations/              generated database changes (committed, never hand-edited)
 │  └─ seed.ts                  creates the 4 test users
-├─ scripts/                    check-db.ts, rbac-smoke.ts
+├─ scripts/                    check-db.ts, rbac-smoke.ts, engines-integration.ts
 ├─ public/                     static files (logo)
 ├─ src/
 │  ├─ app/
@@ -319,6 +328,7 @@ Your assigned modules are listed in [docs/MODULES.md](docs/MODULES.md). To build
 | `npm run typecheck` | Check TypeScript errors |
 | `npm test` | Unit tests |
 | `npm run test:rbac` | Role access test against the running app |
+| `npm run test:engines` | Integration test of the approvals and notifications engines against your **local** database (refuses any non-local `DATABASE_URL`) |
 | `npm run secret` | Print a random secret for `AUTH_SECRET` |
 | `npm run db:setup` | Apply all migrations, regenerate the Prisma client, and seed the test users |
 | `npm run db:migrate:deploy` | Apply existing migrations only |

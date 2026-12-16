@@ -31,6 +31,8 @@ describe("istDayRange", () => {
 describe("categoryPrefixes", () => {
   it("maps a category to action prefixes", () => {
     assert.deepEqual(categoryPrefixes("denied"), ["access.denied"]);
+    assert.deepEqual(categoryPrefixes("approvals"), ["approval."]);
+    assert.deepEqual(categoryPrefixes("email"), ["email."]);
     assert.deepEqual(categoryPrefixes(""), []);
   });
 });

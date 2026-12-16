@@ -1,0 +1,70 @@
+// Module owner: Mihir. Approval workflow engine: one request, one or more sequential approval steps.
+// Business modules (leave, wfh, regularisation, ...) create requests through src/modules/approvals/service.ts.
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum ApprovalStepStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SKIPPED
+}
+
+model ApprovalRequest {
+  id          String         @id @default(uuid()) @db.Uuid
+  /// Which kind of request this is, e.g. "leave", "wfh", "regularisation", "sample".
+  typeKey     String         @map("type_key")
+  /// What the request is about in the owning module, e.g. subjectType "leave_request", subjectId = its id.
+  subjectType String         @map("subject_type")
+  subjectId   String         @map("subject_id")
+  requesterId String         @map("requester_id") @db.Uuid
+  title       String
+  summary     String
+  /// Type-specific data for the owning module's handler. Never put secrets in here.
+  payload     Json?
+  status      ApprovalStatus @default(PENDING)
+  /// stepOrder of the step that is waiting for a decision (stays on the last step once decided).
+  currentStep Int            @default(1) @map("current_step")
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  decidedAt   DateTime?      @map("decided_at") @db.Timestamptz(6)
+
+  requester User           @relation("ApprovalRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  steps     ApprovalStep[]
+
+  @@index([requesterId, createdAt])
+  @@index([status, createdAt])
+  @@index([typeKey, status])
+  @@index([subjectType, subjectId])
+  @@map("approval_requests")
+}
+
+model ApprovalStep {
+  id             String             @id @default(uuid()) @db.Uuid
+  requestId      String             @map("request_id") @db.Uuid
+  /// 1-based position in the chain. Steps are decided strictly in this order.
+  stepOrder      Int                @map("step_order")
+  /// Either one named approver ...
+  approverUserId String?            @map("approver_user_id") @db.Uuid
+  /// ... or anyone holding this role (never both).
+  approverRole   Role?              @map("approver_role")
+  status         ApprovalStepStatus @default(PENDING)
+  decidedById    String?            @map("decided_by_id") @db.Uuid
+  decidedAt      DateTime?          @map("decided_at") @db.Timestamptz(6)
+  comment        String?
+  /// True when an Admin decided a step that was not assigned to them.
+  isOverride     Boolean            @default(false) @map("is_override")
+
+  request      ApprovalRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  approverUser User?           @relation("ApprovalStepApprover", fields: [approverUserId], references: [id], onDelete: SetNull)
+  decidedBy    User?           @relation("ApprovalStepDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@unique([requestId, stepOrder])
+  @@index([approverUserId, status])
+  @@index([approverRole, status])
+  @@map("approval_steps")
+}

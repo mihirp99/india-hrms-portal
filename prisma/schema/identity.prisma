@@ -29,6 +29,13 @@ model User {
 
   auditLogs AuditLog[]
 
+  // Back-links for the notifications and approvals modules.
+  notifications         Notification[]
+  emailsReceived        EmailOutbox[]
+  approvalRequests      ApprovalRequest[] @relation("ApprovalRequester")
+  approvalStepsAssigned ApprovalStep[]    @relation("ApprovalStepApprover")
+  approvalStepsDecided  ApprovalStep[]    @relation("ApprovalStepDecider")
+
   @@map("users")
 }
 

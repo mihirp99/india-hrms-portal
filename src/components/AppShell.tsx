@@ -36,7 +36,9 @@ import Folder from "@mui/icons-material/Folder";
 import History from "@mui/icons-material/History";
 import HomeWork from "@mui/icons-material/HomeWork";
 import ManageAccounts from "@mui/icons-material/ManageAccounts";
+import FactCheck from "@mui/icons-material/FactCheck";
 import Menu from "@mui/icons-material/Menu";
+import NotificationsNone from "@mui/icons-material/NotificationsNone";
 import Payments from "@mui/icons-material/Payments";
 import PersonAdd from "@mui/icons-material/PersonAdd";
 import Policy from "@mui/icons-material/Policy";
@@ -49,6 +51,8 @@ const ICONS: Record<string, SvgIconComponent> = {
   dashboard: Dashboard,
   users: ManageAccounts,
   audit: History,
+  approvals: FactCheck,
+  notifications: NotificationsNone,
   employees: Badge,
   onboarding: PersonAdd,
   attendance: AccessTime,
@@ -76,18 +80,22 @@ export interface NavItem {
   label: string;
   href: string;
   status: "live" | "in-progress" | "planned";
+  /** Small count shown next to the label (for example requests waiting for you). */
+  badge?: number;
 }
 
 interface Props {
   user: { name: string; email: string; roleLabel: string };
   nav: NavItem[];
   logoutAction: () => Promise<void>;
+  /** Extra controls in the top bar before the role chip (the notification bell). */
+  topBarExtra?: ReactNode;
   children: ReactNode;
 }
 
 const DRAWER_WIDTH = 272;
 
-export default function AppShell({ user, nav, logoutAction, children }: Props) {
+export default function AppShell({ user, nav, logoutAction, topBarExtra, children }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
 
@@ -117,6 +125,7 @@ export default function AppShell({ user, nav, logoutAction, children }: Props) {
               </ListItemIcon>
               <ListItemText primary={item.label} slotProps={{ primary: { variant: "body2", sx: { fontWeight: selected ? 700 : 500 } } }} />
               {item.status !== "live" && <Chip label="Soon" size="small" variant="outlined" sx={{ height: 20, fontSize: 11 }} />}
+              {item.badge ? <Chip label={item.badge > 99 ? "99+" : item.badge} color="primary" size="small" aria-label={`${item.badge} waiting`} sx={{ height: 20, minWidth: 24, fontSize: 11 }} /> : null}
             </ListItemButton>
           );
         })}
@@ -151,10 +160,11 @@ export default function AppShell({ user, nav, logoutAction, children }: Props) {
               {user.email}
             </Typography>
           </Box>
+          {topBarExtra}
           <Chip label={user.roleLabel} color="primary" size="small" />
           <Avatar sx={{ display: { xs: "none", sm: "flex" }, width: 32, height: 32, bgcolor: "secondary.main", fontSize: 14 }}>{user.name.charAt(0).toUpperCase()}</Avatar>
           <Box component="form" action={logoutAction}>
-            <Button type="submit" variant="outlined" color="secondary" size="small">
+            <Button type="submit" variant="outlined" color="secondary" size="small" sx={{ whiteSpace: "nowrap", flexShrink: 0 }}>
               Sign out
             </Button>
           </Box>

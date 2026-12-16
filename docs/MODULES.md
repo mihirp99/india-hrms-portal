@@ -31,8 +31,8 @@ responsibility an employee has (approving their team's requests), added later.
 | 7 | Attendance (`attendance`) | Check-in / check-out on server time, breaks, working hours | all | Planned |
 | 8 | Attendance regularisation (`regularisation`) | Correct a wrong punch with approval | all | Planned |
 | 9 | Leave management (`leave`) | Leave types, apply, approve, cancel, balance ledger | all | Planned |
-| 10 | Approval workflow engine (`approvals`) | Shared approve/reject chain used by leave, WFH, regularisation | engine | Planned |
-| 11 | Notifications & email (`notifications`) | In-portal alerts and transactional email | engine | Planned |
+| 10 | Approval workflow engine (`approvals`) | Shared approve/reject chain used by leave, WFH, regularisation. Screens: To approve, My requests, All requests (Admin, HR). See [ENGINES.md](ENGINES.md) | all (engine + screens) | **Live** |
+| 11 | Notifications & email (`notifications`) | In-portal alerts (the bell) and transactional email. Admin sees the email outbox. See [ENGINES.md](ENGINES.md) | all (engine + screens) | **Live** |
 
 ### Phase 2
 
@@ -110,7 +110,7 @@ Some modules need another module's data first. Build in this order and nobody is
 2. `holidays` -> 3. `announcements` -> 4. `policies` -> 5. `documents` -> 6. `settings`
    (independent of everything else; only need the login that is already live).
 3. `my-profile` and `directory` - **after** Mihir finishes `employees` (they read employee data).
-4. `wfh` - **after** Mihir finishes `approvals` (it plugs into the approval engine).
+4. `wfh` - **unblocked**: `approvals` and `notifications` are live. Read [ENGINES.md](ENGINES.md) for how to plug in.
 5. Phase 2: `celebrations` - after `employees`.
 
 **Current scope: Phase 1 only.** Phase 2 modules stay listed for planning but are not started until every Phase 1 module is live and tested.

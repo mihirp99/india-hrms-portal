@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
   partialPrefetching: false,
   outputFileTracingRoot: path.join(__dirname),
   poweredByHeader: false,
-  serverExternalPackages: ["pg", "bcryptjs"],
+  serverExternalPackages: ["pg", "bcryptjs", "nodemailer"],
   // Only for the shared-webhosting bundle (deploy/webhosting/build-bundle.sh): produces a self-contained
   // server folder. The normal `npm run build` + `next start` path (VPS, local) is not affected.
   ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const } : {}),

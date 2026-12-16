@@ -1,0 +1,239 @@
+# Database reference
+
+PostgreSQL, accessed with Prisma. The tables are defined in `prisma/schema/*.prisma` (one file per module) and created by the
+migrations in `prisma/migrations/`. This page describes every table that exists today. It is updated whenever a module adds tables
+(see the checklist at the end).
+
+Conventions: table names are plural snake_case; ids are `uuid`; times are `timestamptz` (stored in UTC, shown in India Standard Time by the app);
+columns that point at users are `uuid` foreign keys; passwords are never stored, only a bcrypt hash.
+
+## Entity relationship diagram
+
+```mermaid
+erDiagram
+    users ||--o{ audit_logs : "writes (user_id, set null on delete)"
+    users ||--o{ notifications : "receives (user_id, cascade)"
+    users |o--o{ email_outbox : "addressed to (to_user_id, set null)"
+    users ||--o{ approval_requests : "requests (requester_id, cascade)"
+    users |o--o{ approval_steps : "named approver (approver_user_id, set null)"
+    users |o--o{ approval_steps : "decided by (decided_by_id, set null)"
+    approval_requests ||--|{ approval_steps : "has steps (request_id, cascade)"
+
+    users {
+        uuid id PK
+        text email UK
+        text name
+        text password_hash
+        boolean must_change_password
+        Role role
+        UserStatus status
+        int failed_login_count
+        timestamptz locked_until
+        timestamptz last_login_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    audit_logs {
+        uuid id PK
+        uuid user_id FK
+        text action
+        text entity
+        text entity_id
+        jsonb detail
+        text ip
+        text user_agent
+        timestamptz created_at
+    }
+    notifications {
+        uuid id PK
+        uuid user_id FK
+        text type
+        text title
+        text body
+        text link_path
+        timestamptz read_at
+        timestamptz created_at
+    }
+    email_outbox {
+        uuid id PK
+        uuid to_user_id FK
+        text to_email
+        text subject
+        text body_text
+        text body_html
+        EmailStatus status
+        int attempts
+        text last_error
+        timestamptz created_at
+        timestamptz sent_at
+    }
+    approval_requests {
+        uuid id PK
+        text type_key
+        text subject_type
+        text subject_id
+        uuid requester_id FK
+        text title
+        text summary
+        jsonb payload
+        ApprovalStatus status
+        int current_step
+        timestamptz created_at
+        timestamptz decided_at
+    }
+    approval_steps {
+        uuid id PK
+        uuid request_id FK
+        int step_order
+        uuid approver_user_id FK
+        Role approver_role
+        ApprovalStepStatus status
+        uuid decided_by_id FK
+        timestamptz decided_at
+        text comment
+        boolean is_override
+    }
+```
+
+## Enums
+
+| Enum | Values | Used by |
+|---|---|---|
+| `Role` | `ADMIN`, `HR`, `FINANCE`, `STAFF` | `users.role`, `approval_steps.approver_role` |
+| `UserStatus` | `ACTIVE`, `LOCKED`, `DEACTIVATED` | `users.status` |
+| `EmailStatus` | `QUEUED`, `SENT`, `FAILED`, `SKIPPED` | `email_outbox.status` |
+| `ApprovalStatus` | `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED` | `approval_requests.status` |
+| `ApprovalStepStatus` | `PENDING`, `APPROVED`, `REJECTED`, `SKIPPED` | `approval_steps.status` |
+
+---
+
+## Identity (`prisma/schema/identity.prisma`, owner Mihir)
+
+### `users`
+
+Everybody who can sign in. The only table other modules link to for "a person" until the Employee master exists.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | uuid | no | generated | Primary key |
+| `email` | text | no | | Unique, stored lower case |
+| `name` | text | no | | |
+| `password_hash` | text | no | | bcrypt hash. Never returned by any query or API |
+| `must_change_password` | boolean | no | `false` | True after an Admin creates the account or resets the password |
+| `role` | `Role` | no | `STAFF` | |
+| `status` | `UserStatus` | no | `ACTIVE` | |
+| `failed_login_count` | int | no | `0` | 5 wrong passwords lock the account for 15 minutes |
+| `locked_until` | timestamptz | yes | | |
+| `last_login_at` | timestamptz | yes | | |
+| `created_at` / `updated_at` | timestamptz | no | now | |
+
+### `audit_logs`
+
+Append-only record of sensitive actions. Never contains passwords, tokens or comment text.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | uuid | no | Primary key |
+| `user_id` | uuid | yes | Who did it. FK `users.id`, **set null** if that user is deleted. Null for anonymous events (failed sign-in) |
+| `action` | text | no | Dotted name, for example `auth.login.success`, `user.created`, `approval.approved`, `email.test_sent` |
+| `entity` | text | yes | What it is about (`user`, `approval`, `email`, `module`, `api`) |
+| `entity_id` | text | yes | Id of that thing |
+| `detail` | jsonb | yes | Small structured facts (no secrets, no personal data) |
+| `ip`, `user_agent` | text | yes | From the request, when there is one |
+| `created_at` | timestamptz | no | |
+
+Indexes: `user_id`, `action`, `created_at`.
+
+---
+
+## Notifications (`prisma/schema/notifications.prisma`, owner Mihir)
+
+### `notifications`
+
+One row per person per alert (the bell and `/modules/notifications`). A user can only ever read and mark read their own rows.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | uuid | no | Primary key |
+| `user_id` | uuid | no | Recipient. FK `users.id`, **cascade** on delete |
+| `type` | text | no | Machine key such as `approval.requested`, `approval.approved` |
+| `title` | text | no | Max 160 characters (enforced by the API) |
+| `body` | text | no | Plain text, max 2000 |
+| `link_path` | text | yes | Internal portal path only (validated: starts with one `/`, no scheme or host) |
+| `read_at` | timestamptz | yes | Null = unread |
+| `created_at` | timestamptz | no | |
+
+Indexes: `(user_id, read_at)` for the unread badge, `(user_id, created_at)` for the list.
+
+### `email_outbox`
+
+Every email the portal sent or tried to send, with its outcome. Visible to Admin at `/modules/notifications/outbox`.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | uuid | no | Primary key |
+| `to_user_id` | uuid | yes | Recipient when it is a portal user. FK `users.id`, **set null** on delete |
+| `to_email` | text | no | Address the mail goes to |
+| `subject` | text | no | One line, max 200 |
+| `body_text` | text | no | Plain-text version |
+| `body_html` | text | yes | Branded HTML version |
+| `status` | `EmailStatus` | no | `QUEUED` (waiting), `SENT`, `FAILED`, `SKIPPED` (SMTP not configured or invalid address) |
+| `attempts` | int | no | Number of send attempts |
+| `last_error` | text | yes | Short error text, never contains credentials |
+| `created_at` | timestamptz | no | |
+| `sent_at` | timestamptz | yes | Set when `SENT` |
+
+Indexes: `(status, created_at)`, `created_at`, `to_user_id`.
+
+---
+
+## Approvals (`prisma/schema/approvals.prisma`, owner Mihir)
+
+### `approval_requests`
+
+One request to be approved (a leave application, a WFH day, ...). The owning module keeps its own record and points at it with `subject_type` + `subject_id`.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | uuid | no | Primary key |
+| `type_key` | text | no | Which handler applies: `leave`, `wfh`, `regularisation`, `sample`, ... |
+| `subject_type` | text | no | Kind of the owning record, for example `leave_request` |
+| `subject_id` | text | no | Id of the owning record (text so any module's id fits) |
+| `requester_id` | uuid | no | FK `users.id`, **cascade** on delete. The requester can never approve their own request |
+| `title` | text | no | Shown in lists and notifications |
+| `summary` | text | no | One-paragraph description |
+| `payload` | jsonb | yes | Type-specific data for the handler. No secrets |
+| `status` | `ApprovalStatus` | no | `PENDING` until finally approved, rejected or cancelled. Immutable afterwards |
+| `current_step` | int | no | `step_order` of the step waiting for a decision (stays on the last step once decided) |
+| `created_at` | timestamptz | no | |
+| `decided_at` | timestamptz | yes | When the request reached its final status |
+
+Indexes: `(requester_id, created_at)`, `(status, created_at)`, `(type_key, status)`, `(subject_type, subject_id)`.
+At most one `PENDING` request per `(type_key, subject_type, subject_id)` is allowed (enforced by the engine).
+
+### `approval_steps`
+
+The chain of approvers of a request, decided in `step_order`.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | uuid | no | Primary key |
+| `request_id` | uuid | no | FK `approval_requests.id`, **cascade** on delete |
+| `step_order` | int | no | 1, 2, 3 ... Unique together with `request_id` |
+| `approver_user_id` | uuid | yes | A named approver. FK `users.id`, set null on delete |
+| `approver_role` | `Role` | yes | Or anyone holding this role. Exactly one of the two is set |
+| `status` | `ApprovalStepStatus` | no | `PENDING`, `APPROVED`, `REJECTED`, `SKIPPED` (not needed any more after a rejection or cancel) |
+| `decided_by_id` | uuid | yes | Who actually decided. FK `users.id`, set null on delete |
+| `decided_at` | timestamptz | yes | |
+| `comment` | text | yes | Required when rejecting |
+| `is_override` | boolean | no | `true` when an Admin decided a step that was not assigned to them |
+
+Constraints and indexes: unique `(request_id, step_order)`; indexes on `(approver_user_id, status)` and `(approver_role, status)` for the "To approve" list.
+
+---
+
+## Rules for changing the schema
+
+- Each module keeps its tables in its own `prisma/schema/<module>.prisma`. The only shared edit is one back-link line per table on `User` in `identity.prisma`.
+- Migrations are **additive** (new tables, new nullable or defaulted columns). Never edit a migration that was already applied; create a new one. Never run `migrate dev` against the shared or live database.
+- When you add or change tables, update this page (the table section **and** the Mermaid diagram) in the same pull request.

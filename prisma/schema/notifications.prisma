@@ -1,0 +1,49 @@
+// Module owner: Mihir. Notifications & email: in-portal alerts and the outbox of transactional emails.
+
+enum EmailStatus {
+  QUEUED
+  SENT
+  FAILED
+  SKIPPED
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  /// Machine-readable kind, e.g. "approval.requested".
+  type      String
+  title     String
+  body      String
+  /// Internal portal path only (starts with a single "/"), validated before it is stored.
+  linkPath  String?   @map("link_path")
+  readAt    DateTime? @map("read_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+model EmailOutbox {
+  id        String      @id @default(uuid()) @db.Uuid
+  toUserId  String?     @map("to_user_id") @db.Uuid
+  toEmail   String      @map("to_email")
+  subject   String
+  bodyText  String      @map("body_text")
+  bodyHtml  String?     @map("body_html")
+  status    EmailStatus @default(QUEUED)
+  attempts  Int         @default(0)
+  /// Short error text for a failed send. Never contains credentials.
+  lastError String?     @map("last_error")
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  sentAt    DateTime?   @map("sent_at") @db.Timestamptz(6)
+
+  toUser User? @relation(fields: [toUserId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@index([toUserId])
+  @@map("email_outbox")
+}
