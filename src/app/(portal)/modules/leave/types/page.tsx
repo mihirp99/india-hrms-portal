@@ -20,7 +20,7 @@ export default async function LeaveTypesPage() {
           Leave
         </Typography>
         <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 720 }}>
-          The kinds of leave your company offers and their rules. The full yearly quota is granted to each employee at the start of the leave year (1 January); someone who joins mid-year gets a pro-rated share.
+          The kinds of leave your company offers and their rules, in plain English. Some leave is given upfront on 1 January (Casual Leave), some is earned every month (Annual Leave), and some is per event with no yearly balance (marriage, maternity, bereavement). Use &ldquo;Load SolidCAM policy leave types&rdquo; to create the types of the Leave and Attendance Policy.
         </Typography>
       </Box>
       <LeaveTabs showManage />

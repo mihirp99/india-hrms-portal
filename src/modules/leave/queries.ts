@@ -2,8 +2,8 @@ import "server-only";
 import { db } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
 import { LEAVE_PAGE_SIZE, type LeaveFilters } from "./filters";
-import { balancesForYear, parseDaysByYear } from "./ledger";
-import { dbDateToIso, isoToDbDate, round1, summariseLedger, type BalanceSummary, type EntryKind, type GenderValue, type LeaveHalf, type LeaveStatus } from "./rules";
+import { balancesForYear, parseDaysByYear, typeAppliesTo } from "./ledger";
+import { dbDateToIso, isoToDbDate, roundDays, summariseLedger, type AccrualMode, type BalanceSummary, type EmploymentTypeValue, type EntryKind, type GenderValue, type LeaveHalf, type LeaveStatus, type RequestFact } from "./rules";
 
 /** Reads for the Leave screens. Everything returned is plain data (numbers, strings) so it can be passed to client components. */
 
@@ -14,17 +14,28 @@ export interface LinkedEmployee {
   id: string;
   employeeCode: string;
   name: string;
-  userId: string;
+  userId: string | null;
   dateOfJoining: string;
   dateOfLeaving: string | null;
   gender: GenderValue | null;
   status: "ACTIVE" | "ON_NOTICE" | "EXITED";
+  employmentType: EmploymentTypeValue;
   reportingManagerName: string | null;
 }
 
 export async function getEmployeeByUser(userId: string): Promise<LinkedEmployee | null> {
+  const found = await loadEmployee({ userId });
+  return found && found.userId ? found : null;
+}
+
+/** Any employee by id (Admin / HR applying on their behalf); `userId` is null when the person has no portal login yet. */
+export async function getEmployeeById(id: string): Promise<LinkedEmployee | null> {
+  return loadEmployee({ id });
+}
+
+async function loadEmployee(where: { userId: string } | { id: string }): Promise<LinkedEmployee | null> {
   const e = await db.employee.findUnique({
-    where: { userId },
+    where,
     select: {
       id: true,
       employeeCode: true,
@@ -35,10 +46,11 @@ export async function getEmployeeByUser(userId: string): Promise<LinkedEmployee 
       dateOfLeaving: true,
       gender: true,
       status: true,
+      employmentType: true,
       reportingManager: { select: { firstName: true, lastName: true } },
     },
   });
-  if (!e || !e.userId) return null;
+  if (!e) return null;
   return {
     id: e.id,
     employeeCode: e.employeeCode,
@@ -48,6 +60,7 @@ export async function getEmployeeByUser(userId: string): Promise<LinkedEmployee 
     dateOfLeaving: e.dateOfLeaving ? dbDateToIso(e.dateOfLeaving) : null,
     gender: e.gender,
     status: e.status,
+    employmentType: e.employmentType,
     reportingManagerName: e.reportingManager ? `${e.reportingManager.firstName} ${e.reportingManager.lastName}`.trim() : null,
   };
 }
@@ -71,6 +84,22 @@ export interface LeaveTypeRow {
   applicableGender: GenderValue | null;
   isActive: boolean;
   sortOrder: number;
+  accrualMode: AccrualMode;
+  accrualPerMonth: number;
+  maxAccumulation: number | null;
+  advanceDaysAllowed: number;
+  allowClubbing: boolean;
+  lifetimeLimitCount: number | null;
+  applicableEmploymentTypes: EmploymentTypeValue[];
+  allowBackdated: boolean;
+  requiredFields: string[];
+  entitlementDaysPerEvent: number | null;
+  validWithinDaysOfEvent: number | null;
+  earliestStartDaysBeforeEvent: number | null;
+  proofNote: string | null;
+  blockedDuringNotice: boolean;
+  prerequisiteTypeCode: string | null;
+  proRataFirstYear: boolean;
   /** Requests plus ledger rows: a type with any use can be deactivated but never deleted. */
   usage: number;
 }
@@ -95,6 +124,22 @@ function toTypeRow(t: TypeRecord): LeaveTypeRow {
     applicableGender: t.applicableGender,
     isActive: t.isActive,
     sortOrder: t.sortOrder,
+    accrualMode: t.accrualMode,
+    accrualPerMonth: Number(t.accrualPerMonth),
+    maxAccumulation: t.maxAccumulation === null ? null : Number(t.maxAccumulation),
+    advanceDaysAllowed: Number(t.advanceDaysAllowed),
+    allowClubbing: t.allowClubbing,
+    lifetimeLimitCount: t.lifetimeLimitCount,
+    applicableEmploymentTypes: t.applicableEmploymentTypes,
+    allowBackdated: t.allowBackdated,
+    requiredFields: t.requiredFields,
+    entitlementDaysPerEvent: t.entitlementDaysPerEvent === null ? null : Number(t.entitlementDaysPerEvent),
+    validWithinDaysOfEvent: t.validWithinDaysOfEvent,
+    earliestStartDaysBeforeEvent: t.earliestStartDaysBeforeEvent,
+    proofNote: t.proofNote,
+    blockedDuringNotice: t.blockedDuringNotice,
+    prerequisiteTypeCode: t.prerequisiteTypeCode,
+    proRataFirstYear: t.proRataFirstYear,
     usage: t._count.requests + t._count.entries,
   };
 }
@@ -118,6 +163,14 @@ export interface BalanceCard {
   isActive: boolean;
   annualQuota: number;
   allowNegativeBalance: boolean;
+  accrualMode: AccrualMode;
+  accrualPerMonth: number;
+  advanceDaysAllowed: number;
+  maxAccumulation: number | null;
+  entitlementDaysPerEvent: number | null;
+  /** Event types: how many requests (events) and days are pending or approved over the whole career. */
+  eventsUsed: number;
+  eventDaysUsed: number;
   summary: BalanceSummary;
   /** Days of requests waiting for approval in this year. */
   pending: number;
@@ -135,21 +188,23 @@ export async function pendingDaysByKey(year: number, where: { employeeId?: strin
     const part = parseDaysByYear(r.daysByYear).find((p) => p.year === year);
     if (!part) continue;
     const key = `${r.employeeId}:${r.leaveTypeId}`;
-    map.set(key, round1((map.get(key) ?? 0) + part.days));
+    map.set(key, roundDays((map.get(key) ?? 0) + part.days));
   }
   return map;
 }
 
-export async function getBalanceCards(employeeId: string, year: number): Promise<BalanceCard[]> {
-  const [types, entries, pending] = await Promise.all([
+export async function getBalanceCards(employeeId: string, year: number, employee?: Pick<LinkedEmployee, "gender" | "employmentType">): Promise<BalanceCard[]> {
+  const [types, entries, pending, eventRows] = await Promise.all([
     db.leaveType.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
     db.leaveBalanceEntry.findMany({ where: { employeeId, year }, select: { leaveTypeId: true, kind: true, days: true } }),
     pendingDaysByKey(year, { employeeId }),
+    db.leaveRequest.groupBy({ by: ["leaveTypeId"], where: { employeeId, status: { in: ["PENDING", "APPROVED"] }, leaveType: { accrualMode: "EVENT" } }, _count: { _all: true }, _sum: { days: true } }),
   ]);
+  const events = new Map(eventRows.map((r) => [r.leaveTypeId, { count: r._count._all, days: Number(r._sum.days ?? 0) }]));
   const byType = new Map<string, Array<{ kind: EntryKind; days: number }>>();
   for (const e of entries) byType.set(e.leaveTypeId, [...(byType.get(e.leaveTypeId) ?? []), { kind: e.kind, days: Number(e.days) }]);
   return types
-    .filter((t) => t.isActive || byType.has(t.id))
+    .filter((t) => (t.isActive || byType.has(t.id) || events.has(t.id)) && (!employee || typeAppliesTo(t, employee)))
     .map((t) => {
       const summary = summariseLedger(byType.get(t.id) ?? []);
       const waiting = pending.get(`${employeeId}:${t.id}`) ?? 0;
@@ -161,9 +216,16 @@ export async function getBalanceCards(employeeId: string, year: number): Promise
         isActive: t.isActive,
         annualQuota: Number(t.annualQuota),
         allowNegativeBalance: t.allowNegativeBalance,
+        accrualMode: t.accrualMode,
+        accrualPerMonth: Number(t.accrualPerMonth),
+        advanceDaysAllowed: Number(t.advanceDaysAllowed),
+        maxAccumulation: t.maxAccumulation === null ? null : Number(t.maxAccumulation),
+        entitlementDaysPerEvent: t.entitlementDaysPerEvent === null ? null : Number(t.entitlementDaysPerEvent),
+        eventsUsed: events.get(t.id)?.count ?? 0,
+        eventDaysUsed: events.get(t.id)?.days ?? 0,
         summary,
         pending: waiting,
-        available: round1(summary.balance - waiting),
+        available: roundDays(summary.balance - waiting),
       };
     });
 }
@@ -241,6 +303,40 @@ export async function listRequestsForEmployee(employeeId: string, limit = 100): 
   return rows.map(toRequestRow);
 }
 
+/** Every pending or approved request of the employee, with what the policy checks need (type rules, event key). */
+export async function listRequestFacts(employeeId: string): Promise<RequestFact[]> {
+  const rows = await db.leaveRequest.findMany({
+    where: { employeeId, status: { in: ["PENDING", "APPROVED"] } },
+    select: {
+      leaveTypeId: true,
+      startDate: true,
+      endDate: true,
+      startHalf: true,
+      endHalf: true,
+      days: true,
+      status: true,
+      eventDate: true,
+      expectedDeliveryDate: true,
+      leaveType: { select: { code: true, name: true, allowClubbing: true } },
+    },
+    orderBy: { startDate: "asc" },
+    take: 2000,
+  });
+  return rows.map((r) => ({
+    leaveTypeId: r.leaveTypeId,
+    typeCode: r.leaveType.code,
+    typeName: r.leaveType.name,
+    allowClubbing: r.leaveType.allowClubbing,
+    startDate: dbDateToIso(r.startDate),
+    endDate: dbDateToIso(r.endDate),
+    startHalf: r.startHalf,
+    endHalf: r.endHalf,
+    days: Number(r.days),
+    status: r.status as "PENDING" | "APPROVED",
+    eventKey: r.expectedDeliveryDate ? dbDateToIso(r.expectedDeliveryDate) : r.eventDate ? dbDateToIso(r.eventDate) : null,
+  }));
+}
+
 export async function listAllRequests(filters: LeaveFilters) {
   const terms = filters.q.split(" ").filter(Boolean).slice(0, 6);
   const where: Prisma.LeaveRequestWhereInput = {
@@ -275,6 +371,13 @@ export async function listAllRequests(filters: LeaveFilters) {
 
 export interface LeaveRequestDetail extends LeaveRequestRow {
   ownerUserId: string | null;
+  eventDate: string | null;
+  expectedDeliveryDate: string | null;
+  relationship: string | null;
+  proofDeclared: boolean;
+  overrideReason: string | null;
+  appliedByName: string | null;
+  appliedByOther: boolean;
   daysByYear: Array<{ year: number; days: number }>;
   entries: Array<{ id: string; kind: EntryKind; year: number; days: number; note: string | null; createdAt: Date }>;
 }
@@ -282,12 +385,19 @@ export interface LeaveRequestDetail extends LeaveRequestRow {
 export async function getRequestDetail(id: string): Promise<LeaveRequestDetail | null> {
   const r = await db.leaveRequest.findUnique({
     where: { id },
-    include: { ...requestInclude, entries: { orderBy: { createdAt: "asc" }, select: { id: true, kind: true, year: true, days: true, note: true, createdAt: true } } },
+    include: { ...requestInclude, appliedBy: { select: { id: true, name: true } }, entries: { orderBy: { createdAt: "asc" }, select: { id: true, kind: true, year: true, days: true, note: true, createdAt: true } } },
   });
   if (!r) return null;
   return {
     ...toRequestRow(r),
     ownerUserId: r.employee.userId,
+    eventDate: r.eventDate ? dbDateToIso(r.eventDate) : null,
+    expectedDeliveryDate: r.expectedDeliveryDate ? dbDateToIso(r.expectedDeliveryDate) : null,
+    relationship: r.relationship,
+    proofDeclared: r.proofDeclared,
+    overrideReason: r.overrideReason,
+    appliedByName: r.appliedBy?.name ?? null,
+    appliedByOther: r.appliedById !== null && r.appliedById !== r.employee.userId,
     daysByYear: parseDaysByYear(r.daysByYear),
     entries: r.entries.map((e) => ({ ...e, days: Number(e.days) })),
   };
@@ -340,7 +450,9 @@ export interface BalanceOverview {
     name: string;
     employeeCode: string;
     status: "ACTIVE" | "ON_NOTICE" | "EXITED";
-    cells: Record<string, { balance: number; pending: number }>;
+    cells: Record<string, { balance: number; pending: number; applies: boolean }>;
+    gender: GenderValue | null;
+    employmentType: EmploymentTypeValue;
   }>;
   total: number;
   pages: number;
@@ -365,7 +477,7 @@ export async function getBalanceOverview(year: number, q: string, page: number):
       : {}),
   };
   const [types, total] = await Promise.all([
-    db.leaveType.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }], select: { id: true, name: true, code: true, allowNegativeBalance: true, annualQuota: true } }),
+    db.leaveType.findMany({ where: { isActive: true, accrualMode: { not: "EVENT" } }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }], select: { id: true, name: true, code: true, allowNegativeBalance: true, annualQuota: true, accrualMode: true, applicableGender: true, applicableEmploymentTypes: true } }),
     db.employee.count({ where }),
   ]);
   const employees = await db.employee.findMany({
@@ -373,13 +485,13 @@ export async function getBalanceOverview(year: number, q: string, page: number):
     orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
     skip: (page - 1) * BALANCE_PAGE_SIZE,
     take: BALANCE_PAGE_SIZE,
-    select: { id: true, firstName: true, lastName: true, employeeCode: true, status: true },
+    select: { id: true, firstName: true, lastName: true, employeeCode: true, status: true, gender: true, employmentType: true },
   });
   const ids = employees.map((e) => e.id);
   const [balances, pending] = await Promise.all([balancesForYear(db, year, { employeeIds: ids }), pendingDaysByKey(year, { employeeIds: ids })]);
 
   let ungranted = 0;
-  if (types.some((t) => Number(t.annualQuota) > 0)) {
+  if (types.some((t) => t.accrualMode === "UPFRONT" && Number(t.annualQuota) > 0)) {
     ungranted = await db.employee.count({
       where: { status: { not: "EXITED" }, dateOfJoining: { lt: new Date(`${year + 1}-01-01T00:00:00Z`) }, leaveEntries: { none: { year, kind: "GRANT" } } },
     });
@@ -392,7 +504,9 @@ export async function getBalanceOverview(year: number, q: string, page: number):
       name: `${e.firstName} ${e.lastName}`.trim(),
       employeeCode: e.employeeCode,
       status: e.status,
-      cells: Object.fromEntries(types.map((t) => [t.id, { balance: balances.get(`${e.id}:${t.id}`) ?? 0, pending: pending.get(`${e.id}:${t.id}`) ?? 0 }])),
+      gender: e.gender,
+      employmentType: e.employmentType,
+      cells: Object.fromEntries(types.map((t) => [t.id, { balance: balances.get(`${e.id}:${t.id}`) ?? 0, pending: pending.get(`${e.id}:${t.id}`) ?? 0, applies: typeAppliesTo(t, e) }])),
     })),
     total,
     pages: Math.max(1, Math.ceil(total / BALANCE_PAGE_SIZE)),

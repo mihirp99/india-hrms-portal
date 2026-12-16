@@ -6,7 +6,7 @@ import { logAudit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { canManageLeave } from "./rules";
 import { idSchema, leaveTypeSchema } from "./schema";
-import { adjustBalance, applyForLeave, cancelLeave, createExampleTypes, runCarryForward, runYearlyGrant, type LeaveResult } from "./service";
+import { adjustBalance, applyForLeave, cancelLeave, loadPolicyLeaveTypes, runCarryForward, runMonthlyAccrual, runYearlyGrant, type LeaveResult } from "./service";
 
 /**
  * Screen actions for Leave management. Every one starts with requireModule("leave") (all signed-in roles may open the
@@ -69,9 +69,16 @@ export async function adjustBalanceAction(input: unknown): Promise<LeaveActionRe
   return toResult(result);
 }
 
-export async function createExampleTypesAction(): Promise<LeaveActionResult> {
+export async function loadPolicyLeaveTypesAction(): Promise<LeaveActionResult> {
   const user = await requireModule("leave");
-  const result = await createExampleTypes(user);
+  const result = await loadPolicyLeaveTypes(user);
+  if (result.ok) refresh();
+  return toResult(result);
+}
+
+export async function runMonthlyAccrualAction(fromYear?: number): Promise<LeaveActionResult> {
+  const user = await requireModule("leave");
+  const result = await runMonthlyAccrual(user, fromYear);
   if (result.ok) refresh();
   return toResult(result);
 }

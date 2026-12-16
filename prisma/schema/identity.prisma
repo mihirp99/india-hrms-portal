@@ -49,6 +49,7 @@ model User {
 
   // Back-link for leave management.
   leaveEntriesCreated LeaveBalanceEntry[] @relation("LeaveEntryCreatedBy")
+  leaveAppliedBy      LeaveRequest[]      @relation("LeaveAppliedBy")
 
   @@map("users")
 }

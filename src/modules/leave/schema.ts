@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_ADJUSTMENT_DAYS, MAX_REASON_LENGTH, isIsoDate } from "./rules";
+import { MAX_ADJUSTMENT_DAYS, MAX_REASON_LENGTH, REQUIRED_FIELD_KEYS, RELATIONSHIP_KEYS, isIsoDate } from "./rules";
 
 /** Input validation for Leave management (pure, no database). Every server action parses with these. */
 
@@ -42,7 +42,24 @@ export const leaveTypeSchema = z.object({
   countWeekendsAndHolidays: z.boolean(),
   applicableGender: z.enum(["FEMALE", "MALE", "OTHER", "PREFER_NOT_TO_SAY"]).nullable(),
   sortOrder: z.number().int().min(0).max(9999),
-});
+  accrualMode: z.enum(["UPFRONT", "MONTHLY", "EVENT"]),
+  accrualPerMonth: z.number({ error: "Enter the monthly accrual as a number." }).min(0, "The monthly accrual cannot be negative.").max(31, "The monthly accrual can be at most 31.").refine((n) => Math.round(n * 1000) === n * 1000, "Use at most three decimals."),
+  maxAccumulation: z.number({ error: "Enter the maximum balance as a number, or leave it empty." }).min(0).max(1000).refine((n) => Math.round(n * 2) === n * 2, "Use whole or half days.").nullable(),
+  advanceDaysAllowed: halfDays("The advance days", 365),
+  allowClubbing: z.boolean(),
+  lifetimeLimitCount: optionalWhole("The lifetime limit", 50),
+  applicableEmploymentTypes: z.array(z.enum(["FULL_TIME", "PART_TIME", "CONTRACT", "INTERN"])).max(4),
+  allowBackdated: z.boolean(),
+  requiredFields: z.array(z.enum(REQUIRED_FIELD_KEYS)).max(REQUIRED_FIELD_KEYS.length),
+  entitlementDaysPerEvent: z.number({ error: "Enter the days per event as a number, or leave it empty." }).min(0.5).max(730).refine((n) => Math.round(n * 2) === n * 2, "Use whole or half days.").nullable(),
+  validWithinDaysOfEvent: optionalWhole("The days after the event", 730),
+  earliestStartDaysBeforeEvent: optionalWhole("The days before the event", 730),
+  proofNote: z.string().transform(collapse).pipe(z.string().max(120, "The proof description is too long (120 characters at most).")).nullable(),
+  blockedDuringNotice: z.boolean(),
+  prerequisiteTypeCode: z.string().trim().toUpperCase().pipe(z.string().regex(/^[A-Z0-9][A-Z0-9_-]{0,9}$/, "Enter the code of another leave type.")).nullable(),
+  proRataFirstYear: z.boolean(),
+}).refine((t) => t.accrualMode !== "MONTHLY" || t.accrualPerMonth > 0, { message: "A monthly leave type needs a monthly accrual above zero.", path: ["accrualPerMonth"] })
+  .refine((t) => t.accrualMode !== "EVENT" || t.entitlementDaysPerEvent !== null, { message: "An event leave type needs the days it gives per event.", path: ["entitlementDaysPerEvent"] });
 export type LeaveTypeInput = z.infer<typeof leaveTypeSchema>;
 
 export const idSchema = z.uuid("Unknown record.");
@@ -58,6 +75,14 @@ export const applySchema = z.object({
   startHalf: halfSchema,
   endHalf: halfSchema,
   reason: z.string().transform((v) => v.trim()).pipe(z.string().max(MAX_REASON_LENGTH, `The reason can be at most ${MAX_REASON_LENGTH} characters.`)),
+  eventDate: z.string().refine(isIsoDate, "Choose a valid event date.").nullish(),
+  expectedDeliveryDate: z.string().refine(isIsoDate, "Choose a valid expected delivery date.").nullish(),
+  relationship: z.enum(RELATIONSHIP_KEYS as [string, ...string[]], { error: "Choose the relationship." }).nullish(),
+  proofDeclared: z.boolean().optional(),
+  /** HR / Admin only: apply for this employee instead of yourself. */
+  employeeId: z.uuid("Choose an employee.").nullish(),
+  /** HR / Admin only, with employeeId: the mandatory reason of an exception to the policy. */
+  overrideReason: z.string().transform((v) => v.trim()).pipe(z.string().max(MAX_REASON_LENGTH)).nullish(),
 });
 export type ApplyInput = z.infer<typeof applySchema>;
 

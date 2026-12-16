@@ -1,6 +1,6 @@
 import { HandlerRefusal, registerApprovalHandler } from "@/modules/approvals/handlers";
 import { debitRequest } from "./ledger";
-import { formatDateRange, formatDays, istToday, HALF_LABELS, type LeaveHalf } from "./rules";
+import { formatDateRange, formatDays, formatIsoDate, istToday, HALF_LABELS, RELATIONSHIPS, type LeaveHalf, type RelationshipKey } from "./rules";
 
 /**
  * How the approvals engine finishes a leave request (see docs/ENGINES.md). The engine runs these callbacks INSIDE the
@@ -19,12 +19,18 @@ interface LeavePayload {
   startHalf?: LeaveHalf;
   endHalf?: LeaveHalf;
   reason?: string;
+  eventDate?: string;
+  expectedDeliveryDate?: string;
+  relationship?: string;
+  proofDeclared?: boolean;
+  exception?: string;
+  appliedBy?: string;
 }
 
 registerApprovalHandler("leave", {
   label: "Leave",
   async onApproved({ request, tx, actorId }) {
-    const leave = await tx.leaveRequest.findUnique({ where: { id: request.subjectId }, include: { leaveType: { select: { name: true, allowNegativeBalance: true } } } });
+    const leave = await tx.leaveRequest.findUnique({ where: { id: request.subjectId }, include: { leaveType: { select: { name: true, allowNegativeBalance: true, accrualMode: true, advanceDaysAllowed: true } } } });
     if (!leave) throw new HandlerRefusal("The leave request behind this approval no longer exists.");
     if (leave.status !== "PENDING") throw new HandlerRefusal(`This leave request is already ${leave.status.toLowerCase()}.`);
     await debitRequest(tx, leave, leave.leaveType, actorId, istToday());
@@ -49,6 +55,12 @@ registerApprovalHandler("leave", {
       if (p.endHalf && p.endHalf !== "FULL") details.push({ label: "Last day", value: HALF_LABELS[p.endHalf] });
     }
     if (p.reason) details.push({ label: "Reason", value: p.reason });
+    if (p.eventDate) details.push({ label: "Event date", value: formatIsoDate(p.eventDate) });
+    if (p.expectedDeliveryDate) details.push({ label: "Expected delivery date", value: formatIsoDate(p.expectedDeliveryDate) });
+    if (p.relationship) details.push({ label: "Relationship", value: RELATIONSHIPS[p.relationship as RelationshipKey] ?? p.relationship });
+    if (p.proofDeclared) details.push({ label: "Proof", value: "The employee declares they hold it. HR verifies." });
+    if (p.exception) details.push({ label: "HR exception", value: p.exception });
+    if (p.appliedBy) details.push({ label: "Applied by", value: `${p.appliedBy} on behalf of the employee` });
     return { details, linkPath: `/modules/leave/${request.subjectId}` };
   },
 });

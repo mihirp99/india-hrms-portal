@@ -9,7 +9,7 @@ import { LinkButton } from "@/components/LinkButton";
 import { getHolidays } from "@/modules/leave/calendar";
 import { requireLeaveManager } from "@/modules/leave/access";
 import { listCalendarEntries, type CalendarEntry } from "@/modules/leave/queries";
-import { dayShare, formatIsoDate, formatIsoWeekday, istToday, monthGrid, monthKey, monthRange, parseMonth, shiftMonth, yearOf } from "@/modules/leave/rules";
+import { dayShare, formatIsoDate, isWeeklyOff, formatIsoWeekday, istToday, monthGrid, monthKey, monthRange, parseMonth, shiftMonth, yearOf } from "@/modules/leave/rules";
 import LeaveTabs from "../LeaveTabs";
 
 export const metadata: Metadata = { title: "Team calendar - Leave" };
@@ -96,7 +96,7 @@ export default async function TeamCalendarPage({ searchParams }: PageProps<"/mod
             {week.map((cell) => {
               const holiday = holidayByDate.get(cell.date);
               const people = onDay(cell.date);
-              const weekend = cell.weekday === 0 || cell.weekday === 6;
+              const weekend = isWeeklyOff(cell.date);
               return (
                 <Box
                   key={cell.date}
@@ -175,7 +175,7 @@ export default async function TeamCalendarPage({ searchParams }: PageProps<"/mod
       </Box>
 
       <Typography variant="caption" color="text.secondary">
-        Showing {formatIsoDate(first)} to {formatIsoDate(last)}. Weekly offs are Saturday and Sunday. Holidays come from the <Link href="/modules/holidays">holiday calendar</Link>.
+        Showing {formatIsoDate(first)} to {formatIsoDate(last)}. Weekly offs are every Sunday and the 2nd and 4th Saturday (shaded); the 1st, 3rd and 5th Saturdays are working days. Holidays come from the <Link href="/modules/holidays">holiday calendar</Link>.
       </Typography>
     </Stack>
   );

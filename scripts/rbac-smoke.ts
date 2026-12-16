@@ -177,6 +177,12 @@ async function main() {
     const leaveHome = await getBody("/modules/leave", cookie);
     check(`${role}: /modules/leave shows the My leave tab`, leaveHome.status === 200 && leaveHome.text.includes("My leave"));
     check(`${role}: management tabs are ${staffBlocked ? "hidden" : "shown"}`, staffBlocked ? !leaveHome.text.includes("/modules/leave/types") : leaveHome.text.includes("/modules/leave/types"));
+    if (!staffBlocked) {
+      const typesPage = await getBody("/modules/leave/types", cookie);
+      check(`${role}: the leave types screen offers the policy loader and the rules in plain English`, typesPage.text.includes("Load SolidCAM policy leave types"), "button missing");
+      const balancesPage = await getBody("/modules/leave/balances?year=2026", cookie);
+      check(`${role}: the balances screen offers Run monthly accrual`, balancesPage.text.includes("Run monthly accrual"), "button missing");
+    }
     // Holidays: everyone may read the calendar; only Admin and HR see the editing controls.
     const holidays = await getBody("/modules/holidays", cookie);
     check(`${role}: /modules/holidays is 200`, holidays.status === 200, `status ${holidays.status}`);

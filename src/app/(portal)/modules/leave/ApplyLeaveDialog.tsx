@@ -5,45 +5,42 @@ import { useRouter } from "next/navigation";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import Checkbox from "@mui/material/Checkbox";
 import Chip from "@mui/material/Chip";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
+import FormControlLabel from "@mui/material/FormControlLabel";
 import Snackbar from "@mui/material/Snackbar";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import Add from "@mui/icons-material/Add";
 import { applyLeaveAction } from "@/modules/leave/actions";
+import type { ApplyContext } from "@/modules/leave/apply-context";
 import {
   HALF_LABELS,
   MAX_BACKDATE_DAYS,
   MAX_REASON_LENGTH,
+  MIN_OVERRIDE_REASON,
+  RELATIONSHIPS,
+  RELATIONSHIP_KEYS,
   addDays,
+  deriveEvaluationContext,
+  describeTypeRules,
   evaluateLeaveRequest,
   formatDays,
   formatIsoDate,
   isIsoDate,
-  type EmployeeFacts,
   type LeaveHalf,
-  type LeaveTypeRules,
-  type RangeLike,
 } from "@/modules/leave/rules";
 
-export interface ApplyType extends LeaveTypeRules {
-  id: string;
-}
-
 interface Props {
-  types: ApplyType[];
-  /** typeId -> year -> balance and waiting days */
-  balances: Record<string, Record<string, { balance: number; pending: number }>>;
-  holidays: string[];
-  existing: RangeLike[];
-  employee: EmployeeFacts;
-  today: string;
+  context: ApplyContext;
   disabledReason?: string;
+  /** HR / Admin applying for somebody else: shows the exception box and sends the employee id. */
+  onBehalf?: { employeeId: string; name: string } | null;
 }
 
 const selectProps = { select: { native: true }, inputLabel: { shrink: true } } as const;
@@ -52,7 +49,8 @@ const selectProps = { select: { native: true }, inputLabel: { shrink: true } } a
  * The Apply leave dialog. It runs the same pure rules as the server (evaluateLeaveRequest) on every change to show
  * "this will use N days / balance after" live; the server checks everything again when you press Send.
  */
-export default function ApplyLeaveDialog({ types, balances, holidays, existing, employee, today, disabledReason }: Props) {
+export default function ApplyLeaveDialog({ context, disabledReason, onBehalf = null }: Props) {
+  const { types, balances, holidays, facts, employee, today } = context;
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [typeId, setTypeId] = useState(types[0]?.id ?? "");
@@ -61,6 +59,12 @@ export default function ApplyLeaveDialog({ types, balances, holidays, existing, 
   const [startHalf, setStartHalf] = useState<LeaveHalf>("FULL");
   const [endHalf, setEndHalf] = useState<LeaveHalf>("FULL");
   const [reason, setReason] = useState("");
+  const [eventDate, setEventDate] = useState("");
+  const [expectedDeliveryDate, setExpectedDeliveryDate] = useState("");
+  const [relationship, setRelationship] = useState("");
+  const [proofDeclared, setProofDeclared] = useState(false);
+  const [exception, setException] = useState(false);
+  const [exceptionReason, setExceptionReason] = useState("");
   const [serverError, setServerError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
@@ -76,6 +80,7 @@ export default function ApplyLeaveDialog({ types, balances, holidays, existing, 
 
   const evaluation = useMemo(() => {
     if (!type || !haveDates) return null;
+    const derived = deriveEvaluationContext(type, facts);
     return evaluateLeaveRequest({
       today,
       employee,
@@ -86,10 +91,17 @@ export default function ApplyLeaveDialog({ types, balances, holidays, existing, 
       endHalf: effEnd,
       reason,
       holidays: holidaySet,
-      existing,
+      existing: derived.existing,
+      history: derived.history,
+      prerequisite: derived.prerequisite,
       balances: balances[type.id] ?? {},
+      details: { eventDate: eventDate || null, expectedDeliveryDate: expectedDeliveryDate || null, relationship: relationship || null, proofDeclared },
+      override: onBehalf && exception ? { reason: exceptionReason } : null,
     });
-  }, [type, haveDates, today, employee, startDate, endDate, effStart, effEnd, reason, holidaySet, existing, balances]);
+  }, [type, haveDates, today, employee, startDate, endDate, effStart, effEnd, reason, holidaySet, facts, balances, eventDate, expectedDeliveryDate, relationship, proofDeclared, onBehalf, exception, exceptionReason]);
+  const rules = useMemo(() => (type ? describeTypeRules(type) : []), [type]);
+  const wants = (field: string) => Boolean(type?.requiredFields?.includes(field));
+  const showProof = Boolean(type && (wants("proofDeclaration") || (type.attachmentRequiredAfterDays !== null && (evaluation?.days ?? 0) > type.attachmentRequiredAfterDays)));
 
   function reset() {
     setStartDate("");
@@ -97,6 +109,12 @@ export default function ApplyLeaveDialog({ types, balances, holidays, existing, 
     setStartHalf("FULL");
     setEndHalf("FULL");
     setReason("");
+    setEventDate("");
+    setExpectedDeliveryDate("");
+    setRelationship("");
+    setProofDeclared(false);
+    setException(false);
+    setExceptionReason("");
     setServerError(null);
   }
 
@@ -106,7 +124,19 @@ export default function ApplyLeaveDialog({ types, balances, holidays, existing, 
     setServerError(null);
     startTransition(async () => {
       try {
-        const result = await applyLeaveAction({ leaveTypeId: type.id, startDate, endDate, startHalf: effStart, endHalf: effEnd, reason });
+        const result = await applyLeaveAction({
+          leaveTypeId: type.id,
+          startDate,
+          endDate,
+          startHalf: effStart,
+          endHalf: effEnd,
+          reason,
+          eventDate: wants("eventDate") && eventDate ? eventDate : null,
+          expectedDeliveryDate: wants("expectedDeliveryDate") && expectedDeliveryDate ? expectedDeliveryDate : null,
+          relationship: wants("relationship") && relationship ? relationship : null,
+          proofDeclared: showProof ? proofDeclared : false,
+          ...(onBehalf ? { employeeId: onBehalf.employeeId, overrideReason: exception ? exceptionReason : null } : {}),
+        });
         if (result.error) {
           setServerError(result.errors?.length ? result.errors.join(" ") : result.error);
           return;
@@ -121,7 +151,7 @@ export default function ApplyLeaveDialog({ types, balances, holidays, existing, 
     });
   }
 
-  const earliestStart = addDays(today, -MAX_BACKDATE_DAYS);
+  const earliestStart = onBehalf && exception ? addDays(today, -365) : addDays(today, type && !type.allowBackdated ? 0 : -MAX_BACKDATE_DAYS);
   const years = evaluation ? Object.keys(evaluation.byYear) : [];
 
   return (
@@ -136,7 +166,7 @@ export default function ApplyLeaveDialog({ types, balances, holidays, existing, 
         disabled={types.length === 0 || Boolean(disabledReason)}
         title={disabledReason}
       >
-        Apply for leave
+        {onBehalf ? "Apply on behalf" : "Apply for leave"}
       </Button>
 
       <Dialog open={open} onClose={() => !busy && setOpen(false)} fullWidth maxWidth="sm" aria-labelledby="apply-leave-title">
@@ -147,7 +177,7 @@ export default function ApplyLeaveDialog({ types, balances, holidays, existing, 
           }}
           noValidate
         >
-          <DialogTitle id="apply-leave-title">Apply for leave</DialogTitle>
+          <DialogTitle id="apply-leave-title">{onBehalf ? `Apply for leave on behalf of ${onBehalf.name}` : "Apply for leave"}</DialogTitle>
           <DialogContent>
             <Stack spacing={2.5} sx={{ pt: 1 }}>
               {serverError && (
@@ -155,13 +185,40 @@ export default function ApplyLeaveDialog({ types, balances, holidays, existing, 
                   {serverError}
                 </Alert>
               )}
-              <TextField label="Leave type" select value={typeId} onChange={(e) => setTypeId(e.target.value)} size="small" fullWidth slotProps={selectProps}>
+              <TextField
+                label="Leave type"
+                select
+                value={typeId}
+                onChange={(e) => {
+                  setTypeId(e.target.value);
+                  setEventDate("");
+                  setExpectedDeliveryDate("");
+                  setRelationship("");
+                  setProofDeclared(false);
+                }}
+                size="small"
+                fullWidth
+                slotProps={selectProps}
+              >
                 {types.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
                   </option>
                 ))}
               </TextField>
+
+              {type && (
+                <Box component="details" sx={{ border: 1, borderColor: "divider", borderRadius: 2, px: 2, py: 1, bgcolor: "#faf7f1" }}>
+                  <Typography component="summary" variant="body2" sx={{ fontWeight: 600, cursor: "pointer" }}>
+                    Rules for {type.name}
+                  </Typography>
+                  <Box component="ul" aria-label={`Rules for ${type.name}`} sx={{ m: 0, mt: 1, pl: 2.5, "& li": { fontSize: 13, color: "text.secondary", mb: 0.5 } }}>
+                    {rules.map((r) => (
+                      <li key={r}>{r}</li>
+                    ))}
+                  </Box>
+                </Box>
+              )}
 
               <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
                 <TextField
@@ -203,6 +260,35 @@ export default function ApplyLeaveDialog({ types, balances, holidays, existing, 
                 </Box>
               )}
 
+              {(wants("eventDate") || wants("expectedDeliveryDate") || wants("relationship")) && (
+                <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
+                  {wants("eventDate") && (
+                    <TextField
+                      label={type?.code === "BRV" ? "Date of the death" : type?.code === "PAT" ? "Date of birth / adoption" : "Date of the event"}
+                      type="date"
+                      value={eventDate}
+                      onChange={(e) => setEventDate(e.target.value)}
+                      size="small"
+                      required
+                      slotProps={{ inputLabel: { shrink: true } }}
+                    />
+                  )}
+                  {wants("expectedDeliveryDate") && (
+                    <TextField label="Expected delivery date" type="date" value={expectedDeliveryDate} onChange={(e) => setExpectedDeliveryDate(e.target.value)} size="small" required slotProps={{ inputLabel: { shrink: true } }} />
+                  )}
+                  {wants("relationship") && (
+                    <TextField label="Relationship" select value={relationship} onChange={(e) => setRelationship(e.target.value)} size="small" required slotProps={selectProps}>
+                      <option value="">Choose...</option>
+                      {RELATIONSHIP_KEYS.map((k) => (
+                        <option key={k} value={k}>
+                          {RELATIONSHIPS[k]}
+                        </option>
+                      ))}
+                    </TextField>
+                  )}
+                </Box>
+              )}
+
               <TextField
                 label={type?.requiresReasonAlways ? "Reason" : "Reason (optional)"}
                 value={reason}
@@ -214,6 +300,34 @@ export default function ApplyLeaveDialog({ types, balances, holidays, existing, 
                 slotProps={{ htmlInput: { maxLength: MAX_REASON_LENGTH } }}
                 helperText={`${reason.length}/${MAX_REASON_LENGTH}`}
               />
+
+              {showProof && type && (
+                <FormControlLabel
+                  control={<Checkbox checked={proofDeclared} onChange={(e) => setProofDeclared(e.target.checked)} />}
+                  label={`I declare that I hold ${type.proofNote ?? "the supporting document"}${type.attachmentRequiredAfterDays !== null && !wants("proofDeclaration") ? " if this leave is for illness" : ""} and will give it to HR when asked.`}
+                  slotProps={{ typography: { variant: "body2" } }}
+                />
+              )}
+
+              {onBehalf && (
+                <Box sx={{ border: 1, borderColor: "divider", borderRadius: 2, p: 2 }}>
+                  <FormControlLabel control={<Checkbox checked={exception} onChange={(e) => setException(e.target.checked)} />} label="HR exception to the policy (approved by Head-HR)" slotProps={{ typography: { variant: "body2", sx: { fontWeight: 600 } } }} />
+                  {exception && (
+                    <TextField
+                      label="Reason for the exception (required, saved and shown to approvers)"
+                      value={exceptionReason}
+                      onChange={(e) => setExceptionReason(e.target.value)}
+                      size="small"
+                      fullWidth
+                      required
+                      multiline
+                      minRows={2}
+                      sx={{ mt: 1 }}
+                      helperText={`At least ${MIN_OVERRIDE_REASON} characters. It waives the rules that allow an exception (notice period, backdating, clubbing, longest stretch, notice, event windows, lifetime limits); it never waives balances, overlaps or entitlements.`}
+                    />
+                  )}
+                </Box>
+              )}
 
               <Box aria-live="polite" sx={{ border: 1, borderColor: "divider", borderRadius: 2, p: 2, bgcolor: "#faf7f1" }}>
                 {!haveDates || !evaluation ? (

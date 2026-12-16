@@ -15,11 +15,10 @@ import { LinkButton } from "@/components/LinkButton";
 import { requireModule } from "@/lib/auth/dal";
 import { formatDateTimeIST } from "@/lib/format";
 import { countPendingFor } from "@/modules/approvals/service";
-import { getOffDays } from "@/modules/leave/calendar";
-import { getAllTypeBalances, getBalanceCards, getEmployeeByUser, listLeaveTypes, listRequestsForEmployee, NO_EMPLOYEE_MESSAGE } from "@/modules/leave/queries";
-import { addDays, canManageLeave, checkCancel, formatDays, istToday, yearOf, type EmployeeFacts, type LeaveTypeRules } from "@/modules/leave/rules";
-import { ensureGrantsFor } from "@/modules/leave/service";
-import ApplyLeaveDialog, { type ApplyType } from "./ApplyLeaveDialog";
+import { loadApplyContext } from "@/modules/leave/apply-context";
+import { getBalanceCards, getEmployeeByUser, listLeaveTypes, listRequestsForEmployee, NO_EMPLOYEE_MESSAGE } from "@/modules/leave/queries";
+import { canManageLeave, checkCancel, formatDays, istToday, yearOf } from "@/modules/leave/rules";
+import ApplyLeaveDialog from "./ApplyLeaveDialog";
 import CancelLeaveButton from "./CancelLeaveButton";
 import LeaveTabs from "./LeaveTabs";
 import { BalanceCard, LeaveStatusChip, describeRange } from "./LeaveParts";
@@ -74,32 +73,8 @@ export default async function LeavePage({ searchParams }: PageProps<"/modules/le
     );
   }
 
-  await ensureGrantsFor(employee, [thisYear, thisYear + 1].filter((y) => y >= yearOf(employee.dateOfJoining)));
-  const facts: EmployeeFacts = { dateOfJoining: employee.dateOfJoining, gender: employee.gender, status: employee.status };
-  const [cards, requests, balances, holidays] = await Promise.all([
-    getBalanceCards(employee.id, year),
-    listRequestsForEmployee(employee.id),
-    getAllTypeBalances(employee.id, [thisYear, thisYear + 1]),
-    getOffDays(addDays(today, -60), `${thisYear + 1}-12-31`),
-  ]);
-
-  const applyTypes: ApplyType[] = allTypes
-    .filter((t) => t.isActive && (!t.applicableGender || t.applicableGender === employee.gender))
-    .map((t): ApplyType => ({
-      id: t.id,
-      name: t.name,
-      annualQuota: t.annualQuota,
-      allowHalfDay: t.allowHalfDay,
-      allowNegativeBalance: t.allowNegativeBalance,
-      maxConsecutiveDays: t.maxConsecutiveDays,
-      minNoticeDays: t.minNoticeDays,
-      requiresReasonAlways: t.requiresReasonAlways,
-      attachmentRequiredAfterDays: t.attachmentRequiredAfterDays,
-      countWeekendsAndHolidays: t.countWeekendsAndHolidays,
-      applicableGender: t.applicableGender,
-      isActive: t.isActive,
-    }) satisfies LeaveTypeRules & { id: string });
-  const existing = requests.filter((r) => r.status === "PENDING" || r.status === "APPROVED").map((r) => ({ startDate: r.startDate, endDate: r.endDate, startHalf: r.startHalf, endHalf: r.endHalf }));
+  const context = await loadApplyContext(employee, today);
+  const [cards, requests] = await Promise.all([getBalanceCards(employee.id, year, employee), listRequestsForEmployee(employee.id)]);
   const noTypes = allTypes.filter((t) => t.isActive).length === 0;
   const canGoBack = year > yearOf(employee.dateOfJoining);
 
@@ -108,12 +83,7 @@ export default async function LeavePage({ searchParams }: PageProps<"/modules/le
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, alignItems: "flex-start", justifyContent: "space-between" }}>
         {header}
         <ApplyLeaveDialog
-          types={applyTypes}
-          balances={balances}
-          holidays={[...holidays]}
-          existing={existing}
-          employee={facts}
-          today={today}
+          context={context}
           disabledReason={noTypes ? "No leave types have been set up yet." : employee.status === "EXITED" ? "Employees who have left cannot apply." : undefined}
         />
       </Box>
@@ -127,7 +97,7 @@ export default async function LeavePage({ searchParams }: PageProps<"/modules/le
 
       {noTypes && (
         <Alert severity="info" variant="outlined" action={manage ? <LinkButton href="/modules/leave/types" color="inherit" size="small">Set up leave types</LinkButton> : undefined}>
-          {manage ? "No leave types exist yet. Add the company's leave types (or the optional suggested examples) so employees can apply." : "HR has not set up leave types yet. You will be able to apply once they have."}
+          {manage ? "No leave types exist yet. Load the SolidCAM policy leave types (or add your own) so employees can apply." : "HR has not set up leave types yet. You will be able to apply once they have."}
         </Alert>
       )}
 
@@ -156,7 +126,7 @@ export default async function LeavePage({ searchParams }: PageProps<"/modules/le
         <Paper variant="outlined" sx={{ py: 5, px: 2, textAlign: "center" }}>
           <Typography sx={{ fontWeight: 600 }}>No balances to show for {year}.</Typography>
           <Typography variant="body2" color="text.secondary">
-            {noTypes ? "Leave types have not been set up yet." : "Your yearly quota is granted at the start of the leave year."}
+            {noTypes ? "Leave types have not been set up yet." : "Balances appear here once leave types apply to you: upfront quotas on 1 January, Annual Leave a little every month end."}
           </Typography>
         </Paper>
       ) : (

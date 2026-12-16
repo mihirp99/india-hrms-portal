@@ -30,7 +30,7 @@ responsibility an employee has (approving their team's requests), added later.
 | 6 | New joiner & Day-1 onboarding (`onboarding`) | Register a joiner (or pick an existing employee), Day-1 checklist with due dates and owners, optional portal login, welcome message, "My onboarding tasks" for managers. See [Onboarding](#onboarding-how-it-works) below | Admin, HR (My tasks: every signed-in role, own tasks only) | **Live** |
 | 7 | Attendance (`attendance`) | Check-in / check-out on server time, breaks, working hours | all | Planned |
 | 8 | Attendance regularisation (`regularisation`) | Correct a wrong punch with approval | all | Planned |
-| 9 | Leave management (`leave`) | Admin/HR create leave types; everyone applies (with a live "this uses N days" preview), sees balances and cancels; reporting manager then HR approve; balances are an immutable ledger with upfront yearly grants, pro-rata for mid-year joiners, carry-forward and manual adjustments; Admin/HR get a team calendar, all-requests list and balances view. Needs a linked employee record to apply. See [LEAVE.md](LEAVE.md) | all (management screens Admin, HR) | **Live** |
+| 9 | Leave management (`leave`) | Admin/HR create leave types; everyone applies (with a live "this uses N days" preview), sees balances and cancels; reporting manager then HR approve; implements the SolidCAM Leave and Attendance Policy (Annual Leave accrues 1.25 a month, Casual Leave 8 upfront with no clubbing, event leave for marriage, paternity, maternity family and bereavement, Intern Leave) through one button "Load SolidCAM policy leave types"; balances are an immutable ledger with monthly accruals, upfront grants, pro-rata for joiners, carry-forward and manual adjustments; HR can apply on behalf with an audited exception; Admin/HR get a team calendar, all-requests list and balances view. Needs a linked employee record to apply. See [LEAVE.md](LEAVE.md) | all (management screens Admin, HR) | **Live** |
 | 10 | Approval workflow engine (`approvals`) | Shared approve/reject chain used by leave, WFH, regularisation. Screens: To approve, My requests, All requests (Admin, HR). See [ENGINES.md](ENGINES.md) | all (engine + screens) | **Live** |
 | 11 | Notifications & email (`notifications`) | In-portal alerts (the bell) and transactional email. Admin sees the email outbox. See [ENGINES.md](ENGINES.md) | all (engine + screens) | **Live** |
 
@@ -164,8 +164,8 @@ for the joining documents. Today these are manual checklist tasks.
 
 ## Leave: how it works
 
-Details, policy decisions and set-up steps are in [LEAVE.md](LEAVE.md). In short: leave types are created by Admin or HR in the portal (nothing is pre-loaded; an optional button adds example types),
-the full yearly quota is granted upfront on 1 January (pro-rated for mid-year joiners), requests go to the reporting manager and then HR through the approvals engine, and every balance change is an
+Details, policy decisions and set-up steps are in [LEAVE.md](LEAVE.md). In short: leave types are data created by Admin or HR in the portal (nothing is pre-loaded; the button "Load SolidCAM policy leave types" creates the 13 types of the policy, safely and idempotently),
+Annual Leave is earned monthly (1.25), Casual and Special Leave are granted upfront on 1 January, event leave (marriage, paternity, maternity family, bereavement) has no balance, requests go to the reporting manager and then HR through the approvals engine, and every balance change is an
 append-only ledger row.
 
 **Heads-up for the live server:** the real Admin and the four `@hrms.test` accounts have **no employee records**, so they cannot apply for leave until HR creates an employee in Employee master and links the login.

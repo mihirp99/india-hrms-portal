@@ -1,5 +1,6 @@
 // Module owner: Mihir. Leave management.
-// Leave types are DATA, created by Admin/HR in the portal (nothing is seeded). Balances are an append-only ledger:
+// Leave types are DATA, created by Admin/HR in the portal (nothing is seeded; the SolidCAM policy set is loaded by an
+// Admin/HR button). Balances are an append-only ledger:
 // a row is never edited or deleted by the app; corrections are new rows (REVERSAL or ADJUSTMENT).
 
 enum LeaveEntryKind {
@@ -9,6 +10,16 @@ enum LeaveEntryKind {
   ADJUSTMENT
   CARRY_FORWARD
   EXPIRE
+  /// Monthly accrual (for example Annual Leave 1.25 at each month end).
+  ACCRUAL
+}
+
+/// How a leave type gives days: the whole quota at the start of the year, a little every month, or per event
+/// (marriage, maternity, bereavement ...: no yearly balance, an entitlement per event instead).
+enum LeaveAccrualMode {
+  UPFRONT
+  MONTHLY
+  EVENT
 }
 
 enum LeaveRequestStatus {
@@ -26,30 +37,61 @@ enum LeaveHalf {
 }
 
 model LeaveType {
-  id                          String   @id @default(uuid()) @db.Uuid
-  name                        String   @unique
+  id                           String           @id @default(uuid()) @db.Uuid
+  name                         String           @unique
   /// Short unique code, upper case, for example "CL".
-  code                        String   @unique
+  code                         String           @unique
   /// Days granted at the start of each leave year (calendar year).
-  annualQuota                 Decimal  @default(0) @map("annual_quota") @db.Decimal(5, 1)
-  isPaid                      Boolean  @default(true) @map("is_paid")
-  allowHalfDay                Boolean  @default(true) @map("allow_half_day")
+  annualQuota                  Decimal          @default(0) @map("annual_quota") @db.Decimal(5, 1)
+  isPaid                       Boolean          @default(true) @map("is_paid")
+  allowHalfDay                 Boolean          @default(true) @map("allow_half_day")
   /// The most that moves into the next year when Admin/HR runs "Carry forward". 0 = nothing carries over.
-  carryForwardLimit           Decimal  @default(0) @map("carry_forward_limit") @db.Decimal(5, 1)
-  allowNegativeBalance        Boolean  @default(false) @map("allow_negative_balance")
-  maxConsecutiveDays          Int?     @map("max_consecutive_days")
-  minNoticeDays               Int      @default(0) @map("min_notice_days")
-  requiresReasonAlways        Boolean  @default(true) @map("requires_reason_always")
+  carryForwardLimit            Decimal          @default(0) @map("carry_forward_limit") @db.Decimal(5, 1)
+  allowNegativeBalance         Boolean          @default(false) @map("allow_negative_balance")
+  maxConsecutiveDays           Int?             @map("max_consecutive_days")
+  minNoticeDays                Int              @default(0) @map("min_notice_days")
+  requiresReasonAlways         Boolean          @default(true) @map("requires_reason_always")
   /// Recorded only: the portal shows a reminder, there is no upload yet.
-  attachmentRequiredAfterDays Int?     @map("attachment_required_after_days")
+  attachmentRequiredAfterDays  Int?             @map("attachment_required_after_days")
   /// false (default): weekly offs and holidays inside a leave are not counted. true: every calendar day counts.
-  countWeekendsAndHolidays    Boolean  @default(false) @map("count_weekends_and_holidays")
+  countWeekendsAndHolidays     Boolean          @default(false) @map("count_weekends_and_holidays")
   /// null = any employee may use it.
-  applicableGender            Gender?  @map("applicable_gender")
-  isActive                    Boolean  @default(true) @map("is_active")
-  sortOrder                   Int      @default(0) @map("sort_order")
-  createdAt                   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt                   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  applicableGender             Gender?          @map("applicable_gender")
+  accrualMode                  LeaveAccrualMode @default(UPFRONT) @map("accrual_mode")
+  /// MONTHLY types: days added at the end of each completed month (for example 1.25).
+  accrualPerMonth              Decimal          @default(0) @map("accrual_per_month") @db.Decimal(6, 3)
+  /// The balance (carry-forward plus accrual) never grows beyond this. null = no ceiling.
+  maxAccumulation              Decimal?         @map("max_accumulation") @db.Decimal(5, 1)
+  /// How far below zero the balance may go in advance of accrual (Annual Leave: 5). 0 = not at all.
+  advanceDaysAllowed           Decimal          @default(0) @map("advance_days_allowed") @db.Decimal(5, 1)
+  /// false: the request may not touch (or sit right next to) leave of another type, weekends and holidays in between ignored.
+  allowClubbing                Boolean          @default(true) @map("allow_clubbing")
+  /// Maximum times in an employee's whole career (distinct events) this leave can be taken. null = no limit.
+  lifetimeLimitCount           Int?             @map("lifetime_limit_count")
+  /// Empty = every employment type.
+  applicableEmploymentTypes    EmploymentType[] @default([]) @map("applicable_employment_types")
+  /// true: the leave may start up to 30 days in the past. false: it must start today or later.
+  allowBackdated               Boolean          @default(true) @map("allow_backdated")
+  /// Extra details asked on the Apply form: eventDate, expectedDeliveryDate, relationship, proofDeclaration.
+  requiredFields               String[]         @default([]) @map("required_fields")
+  /// EVENT types: days granted per event (sum of all requests for the same event).
+  entitlementDaysPerEvent      Decimal?         @map("entitlement_days_per_event") @db.Decimal(6, 1)
+  /// The leave must START within this many days after the event date (for example paternity: 60).
+  validWithinDaysOfEvent       Int?             @map("valid_within_days_of_event")
+  /// The leave may start at most this many days BEFORE the event date (maternity: 56 days before the expected delivery).
+  earliestStartDaysBeforeEvent Int?             @map("earliest_start_days_before_event")
+  /// What the employee declares to have as proof (for example "marriage invitation card"), shown next to the declaration box.
+  proofNote                    String?          @map("proof_note")
+  /// Annual Leave style rule: cannot be taken while the employee is serving the notice period (HR can override with a reason).
+  blockedDuringNotice          Boolean          @default(false) @map("blocked_during_notice")
+  /// Only after an approved request of this other leave type (by code) for the same event has ended (critical illness after maternity).
+  prerequisiteTypeCode         String?          @map("prerequisite_type_code")
+  /// false: joiners get the whole upfront quota, not a pro-rated share (Special Leave).
+  proRataFirstYear             Boolean          @default(true) @map("pro_rata_first_year")
+  isActive                     Boolean          @default(true) @map("is_active")
+  sortOrder                    Int              @default(0) @map("sort_order")
+  createdAt                    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   entries  LeaveBalanceEntry[]
   requests LeaveRequest[]
@@ -65,8 +107,8 @@ model LeaveBalanceEntry {
   /// The leave year (calendar year) the entry belongs to.
   year           Int
   kind           LeaveEntryKind
-  /// Signed: GRANT, REVERSAL and CARRY_FORWARD add; DEBIT and EXPIRE subtract; ADJUSTMENT either.
-  days           Decimal        @db.Decimal(6, 1)
+  /// Signed: GRANT, ACCRUAL, REVERSAL and CARRY_FORWARD add; DEBIT and EXPIRE subtract; ADJUSTMENT either.
+  days           Decimal        @db.Decimal(7, 3)
   leaveRequestId String?        @map("leave_request_id") @db.Uuid
   note           String?
   /// Makes automatic entries safe to repeat, e.g. "grant:<employeeId>:<typeId>:<year>". Null for manual adjustments.
@@ -85,30 +127,40 @@ model LeaveBalanceEntry {
 }
 
 model LeaveRequest {
-  id                String             @id @default(uuid()) @db.Uuid
-  employeeId        String             @map("employee_id") @db.Uuid
-  leaveTypeId       String             @map("leave_type_id") @db.Uuid
-  startDate         DateTime           @map("start_date") @db.Date
-  endDate           DateTime           @map("end_date") @db.Date
+  id                   String             @id @default(uuid()) @db.Uuid
+  employeeId           String             @map("employee_id") @db.Uuid
+  leaveTypeId          String             @map("leave_type_id") @db.Uuid
+  startDate            DateTime           @map("start_date") @db.Date
+  endDate              DateTime           @map("end_date") @db.Date
   /// Half-day on the first day of the range (FULL = the whole day).
-  startHalf         LeaveHalf          @default(FULL) @map("start_half")
+  startHalf            LeaveHalf          @default(FULL) @map("start_half")
   /// Half-day on the last day of the range.
-  endHalf           LeaveHalf          @default(FULL) @map("end_half")
+  endHalf              LeaveHalf          @default(FULL) @map("end_half")
   /// Leave days counted, worked out by the server (weekly offs and holidays excluded unless the type counts them).
-  days              Decimal            @db.Decimal(5, 1)
+  days                 Decimal            @db.Decimal(5, 1)
   /// The same days split by leave year, e.g. {"2026": 2, "2027": 1.5}. Frozen when the request is made.
-  daysByYear        Json               @map("days_by_year")
-  reason            String?
-  status            LeaveRequestStatus @default(PENDING)
-  approvalRequestId String?            @unique @map("approval_request_id") @db.Uuid
-  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  decidedAt         DateTime?          @map("decided_at") @db.Timestamptz(6)
-  cancelledAt       DateTime?          @map("cancelled_at") @db.Timestamptz(6)
-  cancelReason      String?            @map("cancel_reason")
+  daysByYear           Json               @map("days_by_year")
+  reason               String?
+  /// Event details (only the ones the leave type asks for).
+  eventDate            DateTime?          @map("event_date") @db.Date
+  expectedDeliveryDate DateTime?          @map("expected_delivery_date") @db.Date
+  relationship         String?
+  /// The employee ticked the declaration that they hold the proof (invitation card, medical certificate ...). HR verifies.
+  proofDeclared        Boolean            @default(false) @map("proof_declared")
+  /// HR / Admin exception: the mandatory reason, and who applied on the employee's behalf.
+  overrideReason       String?            @map("override_reason")
+  appliedById          String?            @map("applied_by_id") @db.Uuid
+  status               LeaveRequestStatus @default(PENDING)
+  approvalRequestId    String?            @unique @map("approval_request_id") @db.Uuid
+  createdAt            DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  decidedAt            DateTime?          @map("decided_at") @db.Timestamptz(6)
+  cancelledAt          DateTime?          @map("cancelled_at") @db.Timestamptz(6)
+  cancelReason         String?            @map("cancel_reason")
 
   employee        Employee            @relation(fields: [employeeId], references: [id], onDelete: Restrict)
   leaveType       LeaveType           @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
   approvalRequest ApprovalRequest?    @relation(fields: [approvalRequestId], references: [id], onDelete: SetNull)
+  appliedBy       User?               @relation("LeaveAppliedBy", fields: [appliedById], references: [id], onDelete: SetNull)
   entries         LeaveBalanceEntry[]
 
   @@index([employeeId, status])

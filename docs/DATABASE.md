@@ -229,6 +229,22 @@ erDiagram
         int attachment_required_after_days
         boolean count_weekends_and_holidays
         Gender applicable_gender
+        LeaveAccrualMode accrual_mode
+        numeric accrual_per_month
+        numeric max_accumulation
+        numeric advance_days_allowed
+        boolean allow_clubbing
+        int lifetime_limit_count
+        EmploymentType_array applicable_employment_types
+        boolean allow_backdated
+        text_array required_fields
+        numeric entitlement_days_per_event
+        int valid_within_days_of_event
+        int earliest_start_days_before_event
+        text proof_note
+        boolean blocked_during_notice
+        text prerequisite_type_code
+        boolean pro_rata_first_year
         boolean is_active
         int sort_order
         timestamptz created_at
@@ -251,6 +267,12 @@ erDiagram
         timestamptz decided_at
         timestamptz cancelled_at
         text cancel_reason
+        date event_date
+        date expected_delivery_date
+        text relationship
+        boolean proof_declared
+        text override_reason
+        uuid applied_by_id FK
     }
     leave_balance_entries {
         uuid id PK
@@ -307,7 +329,8 @@ erDiagram
 | `OnboardingOwnerRole` | `ADMIN`, `HR`, `FINANCE`, `MANAGER` | `onboarding_template_items.owner_role`, `onboarding_tasks.owner_role` |
 | `OnboardingStatus` | `NOT_STARTED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED` | `onboardings.status` |
 | `OnboardingTaskStatus` | `PENDING`, `DONE`, `SKIPPED` | `onboarding_tasks.status` |
-| `LeaveEntryKind` | `GRANT`, `DEBIT`, `REVERSAL`, `ADJUSTMENT`, `CARRY_FORWARD`, `EXPIRE` | `leave_balance_entries.kind` |
+| `LeaveEntryKind` | `GRANT`, `DEBIT`, `REVERSAL`, `ADJUSTMENT`, `CARRY_FORWARD`, `EXPIRE`, `ACCRUAL` | `leave_balance_entries.kind` |
+| `LeaveAccrualMode` | `UPFRONT`, `MONTHLY`, `EVENT` | `leave_types.accrual_mode` |
 | `LeaveRequestStatus` | `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED` | `leave_requests.status` |
 | `LeaveHalf` | `FULL`, `FIRST_HALF`, `SECOND_HALF` | `leave_requests.start_half`, `end_half` |
 
@@ -589,7 +612,7 @@ Indexes: `(onboarding_id, sort_order)`, `(status, due_date)` for the dashboard a
 
 ## Leave (`prisma/schema/leave.prisma`, owner Mihir) and holidays (`prisma/schema/holidays.prisma`, owner Vaibhav, interim version by Mihir)
 
-How the module works is in [LEAVE.md](LEAVE.md). Leave types are **data**: no migration or seed inserts any. Dates are calendar days (`date`, no time zone). Quantities of days are numeric with one decimal (half days).
+How the module works is in [LEAVE.md](LEAVE.md). Leave types are **data**: no migration or seed inserts any; the Admin/HR button "Load SolidCAM policy leave types" creates the policy set. Dates are calendar days (`date`, no time zone). Request days are numeric with one decimal (half days); ledger days have three decimals (1.25 and 0.625 accruals).
 
 ### `leave_types`
 
@@ -608,11 +631,27 @@ How the module works is in [LEAVE.md](LEAVE.md). Leave types are **data**: no mi
 | `attachment_required_after_days` | int | yes | | Only produces a warning today (no uploads yet) |
 | `count_weekends_and_holidays` | boolean | no | `false` | When true, weekly offs and holidays inside the leave are counted |
 | `applicable_gender` | `Gender` | yes | | Null = everyone |
+| `accrual_mode` | `LeaveAccrualMode` | no | `UPFRONT` | `UPFRONT` yearly quota on 1 Jan; `MONTHLY` `accrual_per_month` at each month end; `EVENT` no balance, `entitlement_days_per_event` per event |
+| `accrual_per_month` | numeric(6,3) | no | `0` | MONTHLY types, for example 1.25 |
+| `max_accumulation` | numeric(5,1) | yes | | The balance never grows beyond this (Annual Leave 20). Null = no ceiling |
+| `advance_days_allowed` | numeric(5,1) | no | `0` | How far below zero the balance may go (Annual Leave 5) |
+| `allow_clubbing` | boolean | no | `true` | false: cannot touch or sit right next to leave of another type |
+| `lifetime_limit_count` | int | yes | | Times in a whole career (distinct events) |
+| `applicable_employment_types` | `EmploymentType[]` | yes | `{}` | Empty = every employment type (Intern Leave: only `INTERN`) |
+| `allow_backdated` | boolean | no | `true` | false: must start today or later (HR can make an exception) |
+| `required_fields` | text[] | yes | `{}` | Extra questions on the Apply form: `eventDate`, `expectedDeliveryDate`, `relationship`, `proofDeclaration` |
+| `entitlement_days_per_event` | numeric(6,1) | yes | | EVENT types: days per event, summed over all requests for the same event |
+| `valid_within_days_of_event` | int | yes | | Must start within N days after the event date (paternity 60) |
+| `earliest_start_days_before_event` | int | yes | | May start at most N days before the expected delivery date (maternity 56) |
+| `proof_note` | text | yes | | What the employee declares to hold, for example "the marriage invitation card" |
+| `blocked_during_notice` | boolean | no | `false` | Not available while the employee is `ON_NOTICE` |
+| `prerequisite_type_code` | text | yes | | Only after an approved request of this type (by code) has ended (critical illness: `MAT`) |
+| `pro_rata_first_year` | boolean | no | `true` | false: joiners get the whole upfront quota |
 | `is_active` | boolean | no | `true` | Inactive types cannot be applied for; history is kept |
 | `sort_order` | int | no | `0` | |
 | `created_at` / `updated_at` | timestamptz | no | now | |
 
-A type that has balances or requests is never deleted (foreign keys are `RESTRICT`); deactivate it.
+`max_consecutive_days` is the policy's "max days per request" (Casual Leave 3). A type that has balances or requests is never deleted (foreign keys are `RESTRICT`); deactivate it.
 
 ### `leave_requests`
 
@@ -631,6 +670,12 @@ A type that has balances or requests is never deleted (foreign keys are `RESTRIC
 | `created_at` | timestamptz | no | now | |
 | `decided_at` / `cancelled_at` | timestamptz | yes | | |
 | `cancel_reason` | text | yes | | |
+| `event_date` | date | yes | | The event (birth, adoption, death ...) when the type asks for it |
+| `expected_delivery_date` | date | yes | | Maternity and critical illness |
+| `relationship` | text | yes | | Bereavement: `FATHER`, `FATHER_IN_LAW`, `MOTHER`, `MOTHER_IN_LAW`, `SPOUSE`, `CHILD` |
+| `proof_declared` | boolean | no | `false` | The employee ticked that they hold the proof (invitation card, medical certificate). HR verifies it |
+| `override_reason` | text | yes | | Set only when HR/Admin applied on behalf with an exception: the mandatory reason |
+| `applied_by_id` | uuid | yes | | FK `users.id`, set null. Who applied when HR applied on behalf |
 
 ### `leave_balance_entries` (the ledger)
 
@@ -643,10 +688,10 @@ Append-only: the app never updates or deletes a row. A balance = the sum of `day
 | `leave_type_id` | uuid | no | | FK `leave_types.id`, restrict |
 | `year` | int | no | | The leave year (calendar year) the entry belongs to |
 | `kind` | `LeaveEntryKind` | no | | See [LEAVE.md](LEAVE.md) |
-| `days` | numeric(6,1) | no | | Signed: grants, reversals and carry-forward are positive, debits negative |
+| `days` | numeric(7,3) | no | | Signed: grants, accruals, reversals and carry-forward are positive, debits negative. Three decimals for 1.25 / 0.625 |
 | `leave_request_id` | uuid | yes | | FK `leave_requests.id`, restrict. Set on `DEBIT` and `REVERSAL` |
 | `note` | text | yes | | For adjustments: the mandatory reason |
-| `idempotency_key` | text | yes | | Unique. `grant:<employee>:<type>:<year>`, `carry:...`, `debit:<request>:<year>`, `reversal:<request>:<year>` so a repeated job writes nothing |
+| `idempotency_key` | text | yes | | Unique. `grant:<employee>:<type>:<year>`, `accrual:<employee>:<type>:<yyyy-mm>`, `carry:...`, `debit:<request>:<year>`, `reversal:<request>:<year>` so a repeated job writes nothing |
 | `created_by_id` | uuid | yes | | FK `users.id`, set null. Null for automatic grants |
 | `created_at` | timestamptz | no | now | |
 

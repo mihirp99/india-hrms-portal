@@ -16,7 +16,7 @@ If any step does not work, jump to [Troubleshooting](#troubleshooting).
 > It comes with an interim **Organisation masters** screen (`/modules/org-masters`: departments, designations, locations),
 > which Vaibhav takes over - see [docs/HANDOFF_ORG_MASTERS.md](docs/HANDOFF_ORG_MASTERS.md).
 > **Leave management** (`/modules/leave`, all roles; Admin and HR also get the team calendar, all requests, balances and leave types) is live: leave types are
-> created in the portal (nothing is pre-loaded), balances are an append-only ledger with upfront yearly grants, requests go to the reporting manager and then HR.
+> data (nothing is pre-loaded; one Admin/HR button loads the SolidCAM Leave and Attendance Policy types), balances are an append-only ledger with monthly accruals (Annual Leave 1.25 a month), upfront yearly grants (Casual Leave), event leave and HR exceptions with an audited reason; requests go to the reporting manager and then HR.
 > It ships with an interim **Holiday calendar** (`/modules/holidays`) that Vaibhav takes over - see [docs/LEAVE.md](docs/LEAVE.md) and [docs/HANDOFF_HOLIDAYS.md](docs/HANDOFF_HOLIDAYS.md).
 > The remaining HR modules are built one by one - see [docs/MODULES.md](docs/MODULES.md) for who builds what, and
 > [docs/ENGINES.md](docs/ENGINES.md) for how leave, WFH and attendance corrections use the two engines.
@@ -362,7 +362,7 @@ Your assigned modules are listed in [docs/MODULES.md](docs/MODULES.md). To build
 | `npm run test:engines` | Integration test of the approvals and notifications engines against your **local** database (refuses any non-local `DATABASE_URL`) |
 | `npm run test:employees` | Integration test of the Employee master (encryption at rest, masks, tamper checks, approval resolver) against your **local** database (refuses any non-local `DATABASE_URL`; uses a throw-away key) |
 | `npm run test:onboarding` | Integration test of onboarding (templates, due dates, owners, notifications, My tasks scoping, completion rules, reminders) against your **local** database (refuses any non-local `DATABASE_URL`) |
-| `npm run test:leave` | Integration test of leave (apply, approvals, ledger debit, cancel and reversal, insufficient balance, approval race, idempotent grants and carry-forward, pro-rata, holidays) against your **local** database (refuses any non-local `DATABASE_URL`; leaves no rows) |
+| `npm run test:leave` | Integration test of leave (apply, approvals, ledger debit, cancel and reversal, insufficient balance, approval race, idempotent grants, monthly accruals and carry-forward, pro-rata, holidays, and the SolidCAM policy rules: loader, accrual cap, Annual and Casual Leave, no clubbing, event leave, HR exceptions, interns) against your **local** database (refuses any non-local `DATABASE_URL`; leaves no rows except the policy leave types it loads) |
 | `npm run onboarding:reminders` | Announce onboarding tasks that are due today (each task once). Optional: the portal also does this by itself while people use it |
 | `npm run secret` | Print a random secret for `AUTH_SECRET` |
 | `npm run secret:field` | Print a new random `FIELD_ENCRYPTION_KEY` (see above) |

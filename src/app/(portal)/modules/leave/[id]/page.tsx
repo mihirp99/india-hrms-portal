@@ -20,7 +20,7 @@ import { formatDateTimeIST } from "@/lib/format";
 import { currentStepOf } from "@/modules/approvals/rules";
 import { get as getApproval } from "@/modules/approvals/service";
 import { getAllTypeBalances, getRequestDetail } from "@/modules/leave/queries";
-import { ENTRY_KIND_LABELS, canManageLeave, checkCancel, formatDays, istToday, yearOf } from "@/modules/leave/rules";
+import { ENTRY_KIND_LABELS, RELATIONSHIPS, canManageLeave, checkCancel, formatDays, formatIsoDate, formatNumber, istToday, yearOf, type RelationshipKey } from "@/modules/leave/rules";
 import { DecisionButtons } from "../../approvals/DecisionButtons";
 import { StepTimeline } from "../../approvals/ApprovalParts";
 import CancelLeaveButton from "../CancelLeaveButton";
@@ -118,6 +118,12 @@ export default async function LeaveDetailPage({ params }: PageProps<"/modules/le
               {leave.daysByYear.length > 1 ? ` (${leave.daysByYear.map((p) => `${formatDays(p.days)} in ${p.year}`).join(", ")})` : ""}
             </Row>
             <Row label="Reason">{leave.reason ?? "-"}</Row>
+            {leave.eventDate && <Row label="Event date">{formatIsoDate(leave.eventDate)}</Row>}
+            {leave.expectedDeliveryDate && <Row label="Expected delivery date">{formatIsoDate(leave.expectedDeliveryDate)}</Row>}
+            {leave.relationship && <Row label="Relationship">{RELATIONSHIPS[leave.relationship as RelationshipKey] ?? leave.relationship}</Row>}
+            {leave.proofDeclared && <Row label="Proof">The employee declares they hold it. HR verifies it.</Row>}
+            {leave.appliedByOther && leave.appliedByName && <Row label="Applied by">{leave.appliedByName}, on the employee&apos;s behalf</Row>}
+            {leave.overrideReason && <Row label="HR exception">{leave.overrideReason}</Row>}
             <Row label="Requested on">{formatDateTimeIST(leave.createdAt)} IST</Row>
             {leave.decidedAt && <Row label="Decided on">{formatDateTimeIST(leave.decidedAt)} IST</Row>}
             {leave.cancelledAt && <Row label="Cancelled on">{formatDateTimeIST(leave.cancelledAt)} IST</Row>}
@@ -163,7 +169,7 @@ export default async function LeaveDetailPage({ params }: PageProps<"/modules/le
                     <TableCell>{e.year}</TableCell>
                     <TableCell align="right" sx={{ fontWeight: 600, color: e.days < 0 ? "error.main" : "success.main" }}>
                       {e.days > 0 ? "+" : ""}
-                      {e.days}
+                      {formatNumber(e.days)}
                     </TableCell>
                   </TableRow>
                 ))}

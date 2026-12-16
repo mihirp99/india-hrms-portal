@@ -12,6 +12,10 @@ import { randomUUID } from "node:crypto";
  * Covered: apply -> pending approval -> manager then HR approve -> ledger debit -> cancel -> reversal; insufficient
  * balance and overlap refused; the balance re-check when approving; two approvers deciding at the same moment;
  * idempotent grants and carry-forward; pro-rata for a mid-year joiner; holidays are not counted; manual adjustments.
+ * SolidCAM policy: the idempotent policy loader; monthly accrual (1.25, joining-month split, lazy catch-up, cap of 20,
+ * carry-forward of 5); Annual Leave advance; Casual Leave limits and no clubbing; HR exceptions on behalf with an audited
+ * reason; event leave (marriage, paternity, maternity, critical illness, bereavement); Special Leave; interns.
+ * The policy leave types it loads are left in place (they are the local copy of the real ones).
  */
 const TAG = "[itest]";
 
@@ -246,7 +250,7 @@ async function main() {
     await step("yearly grants are idempotent: running them again writes nothing", async () => {
       const type = await makeType("Grant", { annualQuota: 7 });
       const grantee = ledger.ensureYearlyGrant;
-      const person = { id: employee.id, dateOfJoining: employee.dateOfJoining, dateOfLeaving: null, gender: null, status: employee.status } as const;
+      const person = { id: employee.id, dateOfJoining: employee.dateOfJoining, dateOfLeaving: null, gender: null, employmentType: "FULL_TIME", status: employee.status } as const;
       assert.equal(await db.leaveBalanceEntry.count({ where: { employeeId: employee.id, leaveTypeId: type.id, kind: "GRANT", year } }), 0, "a type created later is granted only when the grant runs");
       const first = await grantee(db, person, year, today, hr.id);
       const second = await grantee(db, person, year, today, hr.id);
@@ -259,7 +263,7 @@ async function main() {
     await step("a mid-year joiner gets a pro-rated quota, and nothing for years before they joined", async () => {
       const joiner = await makeEmployee("Joiner", null, { dateOfJoining: new Date(`${year}-07-01T00:00:00Z`) });
       const type = await makeType("Prorata", { annualQuota: 12 });
-      const person = { id: joiner.id, dateOfJoining: joiner.dateOfJoining, dateOfLeaving: null, gender: null, status: joiner.status } as const;
+      const person = { id: joiner.id, dateOfJoining: joiner.dateOfJoining, dateOfLeaving: null, gender: null, employmentType: "FULL_TIME", status: joiner.status } as const;
       await ledger.ensureYearlyGrant(db, person, year, today, null);
       const got = await balance(joiner.id, type.id);
       assert.equal(got, rules.proRataQuota(12, `${year}-07-01`, year));
@@ -272,11 +276,11 @@ async function main() {
     await step("carry-forward moves unused days up to the limit once (rolled back afterwards)", async () => {
       await assert.rejects(
         db.$transaction(async (tx) => {
-          const before = await ledger.carryForwardYear(tx, year, hr.id);
+          const before = await ledger.carryForwardYear(tx, year, hr.id, today);
           assert.ok(before.created >= 1);
           const carried = await ledger.balancesForYear(tx, year + 1, { employeeIds: [employee.id], leaveTypeIds: [casual.id] });
           assert.equal(carried.get(`${employee.id}:${casual.id}`), 5, "10 unused, limit 5");
-          const again = await ledger.carryForwardYear(tx, year, hr.id);
+          const again = await ledger.carryForwardYear(tx, year, hr.id, today);
           assert.equal(again.created, 0, "idempotent");
           throw new Rollback();
         }),
@@ -292,12 +296,16 @@ async function main() {
         created.holidays.push(h.id);
       }
       const type = await makeType("Span", { annualQuota: 20 });
-      await ledger.ensureYearlyGrant(db, { id: employee.id, dateOfJoining: employee.dateOfJoining, dateOfLeaving: null, gender: null, status: employee.status }, rules.yearOf(wed), today, null);
-      // Tuesday to the following Monday: 6 weekdays + 2 weekend days, minus the Wednesday holiday = 5 days.
-      const result = await apply(empUser, { leaveTypeId: type.id, startDate: rules.addDays(week(8), 1), endDate: rules.addDays(week(8), 7) });
+      await ledger.ensureYearlyGrant(db, { id: employee.id, dateOfJoining: employee.dateOfJoining, dateOfLeaving: null, gender: null, employmentType: "FULL_TIME", status: employee.status }, rules.yearOf(wed), today, null);
+      const start = rules.addDays(week(8), 1);
+      const end = rules.addDays(week(8), 7);
+      const holidays = new Set([...existingHolidays, wed]);
+      const expected = rules.eachDate(start, end).filter((d) => !rules.isWeeklyOff(d) && !holidays.has(d)).length;
+      const result = await apply(empUser, { leaveTypeId: type.id, startDate: start, endDate: end });
       assert.equal(result.ok, true, !result.ok ? result.error : "");
       const row = await db.leaveRequest.findUniqueOrThrow({ where: { id: result.ok ? (result.id as string) : "" } });
-      assert.equal(Number(row.days), existingHolidays.has(wed) ? 5 : 4, "Tue, Thu, Fri, Mon (the Wednesday holiday and the weekend are free)");
+      assert.equal(Number(row.days), expected, "Sundays, the 2nd and 4th Saturdays and the Wednesday holiday are free");
+      assert.ok(expected >= 3 && expected <= 6);
     });
 
     await step("manual adjustments need a reason, must be half-day multiples and show in the ledger with the actor", async () => {
@@ -318,6 +326,235 @@ async function main() {
     await step("only Admin and HR can run the yearly grant and carry-forward jobs", async () => {
       assert.equal((await leave.runYearlyGrant(empUser as never, year)).ok, false);
       assert.equal((await leave.runCarryForward(empUser as never, year - 1)).ok, false);
+    });
+
+    // ------------------------------------------------------------------ SolidCAM policy scenarios
+    const yearNow = rules.yearOf(today);
+    const monthsDone = rules.completedMonths(today, { year: yearNow, month: 1 }).length;
+    const typeByCode = new Map<string, { id: string }>();
+    const policyType = (code: string) => {
+      const t = typeByCode.get(code);
+      assert.ok(t, `policy type ${code} is loaded`);
+      return t.id;
+    };
+    const approveFully = async (id: string) => {
+      const row = await db.leaveRequest.findUniqueOrThrow({ where: { id } });
+      const approvalId = row.approvalRequestId as string;
+      const one = await approvals.decide({ requestId: approvalId, actorId: mgrUser.id, decision: "APPROVE" });
+      assert.equal(one.ok, true, !one.ok ? one.error : "");
+      const two = await approvals.decide({ requestId: approvalId, actorId: hrUser.id, decision: "APPROVE" });
+      assert.equal(two.ok, true, !two.ok ? two.error : "");
+      return db.leaveRequest.findUniqueOrThrow({ where: { id } });
+    };
+    const refusal = (r: { ok: boolean; error?: string }) => {
+      assert.equal(r.ok, false, "expected a refusal");
+      return r.error ?? "";
+    };
+    const policyCodes = ["AL", "CL", "MRG", "PAT", "MAT", "MAT-ADO", "MAT-MSC", "MAT-TUB", "MAT-CRI", "SPL", "BRV", "LOP", "INT"];
+
+    await step("Load SolidCAM policy leave types: only Admin/HR, creates the 13 types, and is idempotent", async () => {
+      assert.equal((await leave.loadPolicyLeaveTypes(empUser as never)).ok, false);
+      const startedAt = new Date();
+      const firstRun = await leave.loadPolicyLeaveTypes(admin);
+      assert.equal(firstRun.ok, true, !firstRun.ok ? firstRun.error : "");
+      const secondRun = await leave.loadPolicyLeaveTypes(hr);
+      assert.equal(secondRun.ok, true);
+      assert.equal(secondRun.ok && secondRun.counts?.created, 0, "a second click changes nothing");
+      const rows = await db.leaveType.findMany({ where: { code: { in: policyCodes } } });
+      assert.equal(rows.length, policyCodes.length);
+      for (const r of rows) typeByCode.set(r.code, r);
+      const al = rows.find((r) => r.code === "AL")!;
+      assert.deepEqual([al.accrualMode, Number(al.accrualPerMonth), Number(al.annualQuota), Number(al.carryForwardLimit), Number(al.maxAccumulation), Number(al.advanceDaysAllowed)], ["MONTHLY", 1.25, 15, 5, 20, 5]);
+      await db.auditLog.deleteMany({ where: { action: "leave.type.policy_loaded", createdAt: { gte: startedAt } } });
+    });
+
+    const staff = async (label: string, over: Record<string, unknown> = {}) => {
+      const user = await makeUser(label);
+      const emp = await makeEmployee(label, user.id, { reportingManagerId: manager.id, ...over });
+      return { user, emp, grant: { id: emp.id, dateOfJoining: emp.dateOfJoining, dateOfLeaving: null, gender: emp.gender, employmentType: emp.employmentType, status: emp.status } as const };
+    };
+
+    await step("monthly accrual: 1.25 a month for completed months only, idempotent, caught up lazily, pro-rated for joiners", async () => {
+      const full = await staff("Accruer", { dateOfJoining: new Date(`${yearNow}-01-01T00:00:00Z`) });
+      const al = policyType("AL");
+      const run1 = await ledger.ensureMonthlyAccruals(db, full.grant, today, hr.id);
+      const rows = await db.leaveBalanceEntry.findMany({ where: { employeeId: full.emp.id, leaveTypeId: al, kind: "ACCRUAL" }, orderBy: { year: "asc" } });
+      assert.equal(rows.length, monthsDone);
+      assert.equal(run1.created >= monthsDone, true);
+      assert.ok(rows.every((r) => Number(r.days) === 1.25));
+      assert.ok(rows.every((r) => r.idempotencyKey?.startsWith(`accrual:${full.emp.id}:${al}:${yearNow}-`)));
+      assert.equal(await balance(full.emp.id, al, yearNow), rules.roundDays(1.25 * monthsDone));
+      const again = await ledger.ensureMonthlyAccruals(db, full.grant, today, hr.id);
+      assert.equal(again.created, 0, "running it twice writes nothing");
+      assert.equal(await db.leaveBalanceEntry.count({ where: { employeeId: full.emp.id, leaveTypeId: al, kind: "ACCRUAL" } }), monthsDone);
+      assert.equal(await balance(full.emp.id, policyType("CL"), yearNow), 0, "upfront types are granted by the yearly grant, not by accrual");
+
+      if (monthsDone >= 1) {
+        const gone = rows[rows.length - 1];
+        await db.leaveBalanceEntry.delete({ where: { id: gone.id } });
+        const caught = await ledger.ensureMonthlyAccruals(db, full.grant, today, hr.id);
+        assert.equal(caught.created, 1, "a missed month is caught up the next time balances are touched");
+        assert.equal(await balance(full.emp.id, al, yearNow), rules.roundDays(1.25 * monthsDone));
+
+        const late = await staff("LateJoiner", { dateOfJoining: new Date(`${yearNow}-01-16T00:00:00Z`) });
+        await ledger.ensureMonthlyAccruals(db, late.grant, today, hr.id);
+        assert.equal(await balance(late.emp.id, al, yearNow), rules.roundDays(0.625 + 1.25 * (monthsDone - 1)), "joined after the 15th: half of the joining month");
+        const early = await staff("EarlyJoiner", { dateOfJoining: new Date(`${yearNow}-01-15T00:00:00Z`) });
+        await ledger.ensureMonthlyAccruals(db, early.grant, today, hr.id);
+        assert.equal(await balance(early.emp.id, al, yearNow), rules.roundDays(1.25 * monthsDone), "joined on the 15th: the full month");
+      }
+    });
+
+    await step("the maximum accumulation of 20 stops accrual, and carry-forward gives at most 5 days", async () => {
+      const full = await staff("Capped", { dateOfJoining: new Date(`${yearNow}-01-01T00:00:00Z`) });
+      const al = policyType("AL");
+      await db.leaveBalanceEntry.create({ data: { employeeId: full.emp.id, leaveTypeId: al, year: yearNow, kind: "ADJUSTMENT", days: 20, note: `${TAG} opening balance`, createdById: hrUser.id } });
+      const r = await ledger.ensureMonthlyAccruals(db, full.grant, today, hr.id);
+      assert.equal(await balance(full.emp.id, al, yearNow), 20, "never above 20");
+      if (monthsDone > 0) assert.equal(r.capped, monthsDone, "every accrual was cut to zero");
+      await assert.rejects(
+        db.$transaction(async (tx) => {
+          await ledger.carryForwardYear(tx, yearNow, hr.id, today);
+          assert.equal(await ledger.balanceOf(tx, full.emp.id, al, yearNow + 1), 5, "20 unused, carry-forward limit 5");
+          assert.equal(await ledger.balanceOf(tx, full.emp.id, policyType("CL"), yearNow + 1), 0, "Casual Leave lapses at the year end");
+          throw new Rollback();
+        }),
+        Rollback,
+      );
+    });
+
+    const policyUser = await makeUser("policy");
+    const policyEmp = await makeEmployee("Policy", policyUser.id, { reportingManagerId: manager.id, gender: "MALE", dateOfJoining: new Date("2024-04-01T00:00:00Z") });
+    const pw = (n: number, d = 0) => rules.addDays(week(n), d);
+
+    await step("Annual Leave: advance beyond 5 days is refused, one day is approved and debited", async () => {
+      const tooLong = await apply(policyUser, { leaveTypeId: policyType("AL"), startDate: pw(1), endDate: pw(1, 40) });
+      assert.match(refusal(tooLong), /in advance|left/);
+      const yesterday = await apply(policyUser, { leaveTypeId: policyType("AL"), startDate: rules.addDays(today, -1), endDate: rules.addDays(today, -1) });
+      refusal(yesterday);
+      const ok = await apply(policyUser, { leaveTypeId: policyType("AL"), startDate: pw(1), endDate: pw(1) });
+      assert.equal(ok.ok, true, !ok.ok ? ok.error : "");
+      const row = await approveFully(ok.ok ? (ok.id as string) : "");
+      assert.equal(row.status, "APPROVED");
+      assert.deepEqual((await entriesOf(row.id)).map((e) => [e.kind, Number(e.days)]), [["DEBIT", -1]]);
+    });
+
+    let clId = "";
+    await step("Casual Leave: 4 days refused, 3 days need the medical declaration, and it cannot be clubbed", async () => {
+      const cl = policyType("CL");
+      assert.match(refusal(await apply(policyUser, { leaveTypeId: cl, startDate: pw(2), endDate: pw(2, 3), proofDeclared: true })), /at most 3 days/);
+      assert.match(refusal(await apply(policyUser, { leaveTypeId: cl, startDate: pw(2), endDate: pw(2, 2) })), /declaration/);
+      const ok = await apply(policyUser, { leaveTypeId: cl, startDate: pw(2), endDate: pw(2, 2), proofDeclared: true });
+      assert.equal(ok.ok, true, !ok.ok ? ok.error : "");
+      clId = ok.ok ? (ok.id as string) : "";
+      assert.equal((await db.leaveRequest.findUniqueOrThrow({ where: { id: clId } })).proofDeclared, true);
+      const club = await apply(policyUser, { leaveTypeId: policyType("AL"), startDate: pw(2, 3), endDate: pw(2, 3) });
+      assert.match(refusal(club), /cannot be clubbed with any other leave/);
+    });
+
+    await step("HR can apply on behalf with an exception, but only with a reason; staff cannot; the exception is recorded", async () => {
+      const al = policyType("AL");
+      const onBehalf = { leaveTypeId: al, employeeId: policyEmp.id, startDate: pw(2, 3), endDate: pw(2, 3) };
+      assert.match(refusal(await apply(hr, onBehalf)), /cannot be clubbed|exception/);
+      assert.match(refusal(await apply(hr, { ...onBehalf, overrideReason: "ok" })), /reason/);
+      assert.match(refusal(await apply(empUser, { ...onBehalf, overrideReason: "Approved by Head-HR on the phone" })), /Only HR or an Admin/);
+      const ok = await apply(hr, { ...onBehalf, overrideReason: "Approved by Head-HR on 1 Dec, handover done" });
+      assert.equal(ok.ok, true, !ok.ok ? ok.error : "");
+      const row = await db.leaveRequest.findUniqueOrThrow({ where: { id: ok.ok ? (ok.id as string) : "" } });
+      assert.equal(row.appliedById, hrUser.id);
+      assert.match(row.overrideReason ?? "", /Head-HR/);
+      assert.equal(row.status, "PENDING");
+      const audit = await db.auditLog.findFirst({ where: { entityId: row.id } });
+      assert.ok(audit, "the exception is audited");
+    });
+
+    await step("Marriage Leave: invitation declaration, 3 days, once in a career, no yearly balance", async () => {
+      const mrg = policyType("MRG");
+      assert.match(refusal(await apply(policyUser, { leaveTypeId: mrg, startDate: pw(3), endDate: pw(3, 2) })), /invitation card/);
+      const ok = await apply(policyUser, { leaveTypeId: mrg, startDate: pw(3), endDate: pw(3, 2), proofDeclared: true });
+      assert.equal(ok.ok, true, !ok.ok ? ok.error : "");
+      assert.match(refusal(await apply(policyUser, { leaveTypeId: mrg, startDate: pw(5), endDate: pw(5), proofDeclared: true })), /only once/);
+      const row = await approveFully(ok.ok ? (ok.id as string) : "");
+      assert.equal(row.status, "APPROVED");
+      assert.equal((await entriesOf(row.id)).length, 0, "event leave never touches the ledger");
+      assert.equal(Number(row.days), 3);
+    });
+
+    await step("Paternity Leave: needs the event date, within 60 days, men only", async () => {
+      const pat = policyType("PAT");
+      assert.match(refusal(await apply(policyUser, { leaveTypeId: pat, startDate: pw(4), endDate: pw(4) })), /date of the event/);
+      assert.match(refusal(await apply(policyUser, { leaveTypeId: pat, startDate: pw(4), endDate: pw(4), eventDate: rules.addDays(today, -200) })), /within 60 days/);
+      const ok = await apply(policyUser, { leaveTypeId: pat, startDate: pw(4), endDate: pw(4, 2), eventDate: today });
+      assert.equal(ok.ok, true, !ok.ok ? ok.error : "");
+      const row = await db.leaveRequest.findUniqueOrThrow({ where: { id: ok.ok ? (ok.id as string) : "" } });
+      assert.equal(rules.dbDateToIso(row.eventDate as Date), today);
+      const woman = await staff("Mother", { gender: "FEMALE" });
+      assert.match(refusal(await apply(woman.user, { leaveTypeId: pat, startDate: pw(4), endDate: pw(4), eventDate: today })), /not available/);
+    });
+
+    await step("Maternity: 182 days including weekly offs, from 8 weeks before the delivery date, then 30 days of critical-illness leave", async () => {
+      const woman = await staff("Expecting", { gender: "FEMALE" });
+      const mat = policyType("MAT");
+      const start = pw(1);
+      const edd = rules.addDays(start, 30);
+      const last = rules.addDays(start, 181);
+      assert.match(refusal(await apply(woman.user, { leaveTypeId: mat, startDate: start, endDate: last })), /expected delivery date/);
+      assert.match(refusal(await apply(woman.user, { leaveTypeId: mat, startDate: start, endDate: rules.addDays(last, 1), expectedDeliveryDate: edd })), /gives 182 days/);
+      assert.match(refusal(await apply(woman.user, { leaveTypeId: mat, startDate: rules.addDays(edd, -57), endDate: rules.addDays(edd, -57 + 20), expectedDeliveryDate: edd })), /8 weeks/);
+      const cri = policyType("MAT-CRI");
+      const criStart = rules.addDays(last, 1);
+      const criEnd = rules.addDays(criStart, 29);
+      assert.match(refusal(await apply(woman.user, { leaveTypeId: cri, startDate: criStart, endDate: criEnd, expectedDeliveryDate: edd })), /only be taken after/);
+      const ok = await apply(woman.user, { leaveTypeId: mat, startDate: start, endDate: last, expectedDeliveryDate: edd });
+      assert.equal(ok.ok, true, !ok.ok ? ok.error : "");
+      const matRow = await db.leaveRequest.findUniqueOrThrow({ where: { id: ok.ok ? (ok.id as string) : "" } });
+      assert.equal(Number(matRow.days), 182, "weekly offs and holidays inside are counted");
+      assert.match(refusal(await apply(woman.user, { leaveTypeId: cri, startDate: criStart, endDate: criEnd, expectedDeliveryDate: edd })), /only be taken after/, "still pending, not approved");
+      await approveFully(matRow.id);
+      const crOk = await apply(woman.user, { leaveTypeId: cri, startDate: criStart, endDate: criEnd, expectedDeliveryDate: edd });
+      assert.equal(crOk.ok, true, !crOk.ok ? crOk.error : "");
+      assert.equal(Number((await db.leaveRequest.findUniqueOrThrow({ where: { id: crOk.ok ? (crOk.id as string) : "" } })).days), 30);
+    });
+
+    await step("Bereavement: relationship required, 3 days per event; Leave Without Pay has no balance check", async () => {
+      const brv = policyType("BRV");
+      assert.match(refusal(await apply(policyUser, { leaveTypeId: brv, startDate: pw(6), endDate: pw(6, 2), eventDate: today })), /relationship/);
+      assert.match(refusal(await apply(policyUser, { leaveTypeId: brv, startDate: pw(6), endDate: pw(6, 3), eventDate: today, relationship: "SPOUSE" })), /gives 3 days/);
+      const ok = await apply(policyUser, { leaveTypeId: brv, startDate: pw(6), endDate: pw(6, 2), eventDate: today, relationship: "FATHER_IN_LAW" });
+      assert.equal(ok.ok, true, !ok.ok ? ok.error : "");
+      assert.equal((await db.leaveRequest.findUniqueOrThrow({ where: { id: ok.ok ? (ok.id as string) : "" } })).relationship, "FATHER_IN_LAW");
+      const lop = await apply(policyUser, { leaveTypeId: policyType("LOP"), startDate: pw(7), endDate: pw(7, 4) });
+      assert.equal(lop.ok, true, !lop.ok ? lop.error : "");
+    });
+
+    await step("Special Leave is one full day a year; interns get Intern Leave only", async () => {
+      const spl = policyType("SPL");
+      const ok = await apply(policyUser, { leaveTypeId: spl, startDate: pw(8), endDate: pw(8) });
+      assert.equal(ok.ok, true, !ok.ok ? ok.error : "");
+      assert.match(refusal(await apply(policyUser, { leaveTypeId: spl, startDate: pw(9), endDate: pw(9) })), /no Special Leave left|only .* left/);
+      assert.match(refusal(await apply(policyUser, { leaveTypeId: spl, startDate: pw(9), endDate: pw(9), startHalf: "FIRST_HALF", endHalf: "FIRST_HALF" })), /half days|left/);
+
+      const intern = await staff("Intern", { employmentType: "INTERN", dateOfJoining: new Date(`${yearNow}-01-01T00:00:00Z`) });
+      assert.match(refusal(await apply(intern.user, { leaveTypeId: policyType("AL"), startDate: pw(1), endDate: pw(1) })), /employment type/);
+      assert.match(refusal(await apply(intern.user, { leaveTypeId: policyType("CL"), startDate: pw(1), endDate: pw(1) })), /employment type/);
+      assert.match(refusal(await apply(policyUser, { leaveTypeId: policyType("INT"), startDate: pw(1, 1), endDate: pw(1, 1) })), /employment type/);
+      if (monthsDone >= 1 && rules.yearOf(rules.addDays(today, -7)) === yearNow) {
+        const accrued = await db.leaveBalanceEntry.findMany({ where: { employeeId: intern.emp.id, kind: "ACCRUAL" } });
+        assert.equal(accrued.length, 0, "nothing accrued before the first leave action");
+        let past = rules.addDays(today, -1);
+        while (rules.isWeeklyOff(past) || existingHolidays.has(past)) past = rules.addDays(past, -1);
+        assert.equal(rules.yearOf(past), yearNow, "this check needs a working day earlier this year");
+        const ok2 = await apply(intern.user, { leaveTypeId: policyType("INT"), startDate: past, endDate: past, startHalf: "FIRST_HALF", endHalf: "FIRST_HALF" });
+        assert.equal(ok2.ok, true, !ok2.ok ? ok2.error : "");
+        const accrual = await db.leaveBalanceEntry.findMany({ where: { employeeId: intern.emp.id, kind: "ACCRUAL" } });
+        assert.equal(accrual.length, monthsDone, "caught up when leave was applied for");
+        assert.ok(accrual.every((a) => Number(a.days) === 1 && a.leaveTypeId === policyType("INT")), "interns accrue 1.0 a month of Intern Leave and nothing else");
+        assert.equal(await db.leaveBalanceEntry.count({ where: { employeeId: intern.emp.id, leaveTypeId: { in: [policyType("AL"), policyType("CL"), policyType("SPL")] } } }), 0);
+      }
+    });
+
+    await step("only Admin and HR can run the monthly accrual", async () => {
+      assert.equal((await leave.runMonthlyAccrual(empUser as never)).ok, false);
     });
   } finally {
     const requests = await db.leaveRequest.findMany({ where: { OR: [{ employeeId: { in: created.employees } }, { leaveTypeId: { in: created.types } }] }, select: { id: true, approvalRequestId: true } });

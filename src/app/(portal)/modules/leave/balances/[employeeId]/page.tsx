@@ -14,8 +14,10 @@ import Link from "next/link";
 import { LinkButton } from "@/components/LinkButton";
 import { formatDateTimeIST } from "@/lib/format";
 import { requireLeaveManager } from "@/modules/leave/access";
-import { getBalanceCards, getEmployeeBrief, getLedger } from "@/modules/leave/queries";
-import { ENTRY_KIND_LABELS, istToday, yearOf } from "@/modules/leave/rules";
+import { loadApplyContext } from "@/modules/leave/apply-context";
+import { getBalanceCards, getEmployeeById, getLedger } from "@/modules/leave/queries";
+import { ENTRY_KIND_LABELS, formatNumber, istToday, yearOf } from "@/modules/leave/rules";
+import ApplyLeaveDialog from "../../ApplyLeaveDialog";
 import { AdjustBalanceButton } from "../../BalanceActions";
 import LeaveTabs from "../../LeaveTabs";
 import { BalanceCard } from "../../LeaveParts";
@@ -28,14 +30,16 @@ export default async function LedgerPage({ params, searchParams }: PageProps<"/m
   await requireLeaveManager();
   const { employeeId } = await params;
   if (!UUID.test(employeeId)) notFound();
-  const employee = await getEmployeeBrief(employeeId);
+  const employee = await getEmployeeById(employeeId);
   if (!employee) notFound();
+  const today = istToday();
 
   const query = await searchParams;
-  const thisYear = yearOf(istToday());
+  const thisYear = yearOf(today);
   const raw = Number.parseInt((Array.isArray(query.year) ? query.year[0] : query.year) ?? "", 10);
   const year = Number.isInteger(raw) && raw >= 2000 && raw <= thisYear + 1 ? raw : thisYear;
-  const [cards, entries] = await Promise.all([getBalanceCards(employeeId, year), getLedger(employeeId, year)]);
+  const context = await loadApplyContext(employee, today);
+  const [cards, entries] = await Promise.all([getBalanceCards(employeeId, year, employee), getLedger(employeeId, year)]);
 
   return (
     <Stack spacing={3}>
@@ -66,7 +70,12 @@ export default async function LedgerPage({ params, searchParams }: PageProps<"/m
           employeeName={employee.name}
           year={year}
           size="medium"
-          types={cards.filter((c) => c.isActive).map((c) => ({ id: c.leaveTypeId, name: c.name, balance: c.summary.balance }))}
+          types={cards.filter((c) => c.isActive && c.accrualMode !== "EVENT").map((c) => ({ id: c.leaveTypeId, name: c.name, balance: c.summary.balance }))}
+        />
+        <ApplyLeaveDialog
+          context={context}
+          onBehalf={{ employeeId: employee.id, name: employee.name }}
+          disabledReason={!employee.userId ? "This employee has no portal login linked yet, so a request cannot be routed for approval." : employee.status === "EXITED" ? "This employee has left." : undefined}
         />
       </Stack>
 
@@ -82,7 +91,7 @@ export default async function LedgerPage({ params, searchParams }: PageProps<"/m
         <Paper variant="outlined" sx={{ py: 5, px: 2, textAlign: "center" }}>
           <Typography sx={{ fontWeight: 600 }}>No ledger entries for {year}.</Typography>
           <Typography variant="body2" color="text.secondary">
-            The yearly grant is added automatically when this person opens their leave page, or from the Balances tab.
+            Yearly quotas and monthly accruals are added automatically when someone opens this page, and by the buttons on the Balances tab.
           </Typography>
         </Paper>
       ) : (
@@ -106,7 +115,7 @@ export default async function LedgerPage({ params, searchParams }: PageProps<"/m
                   <TableCell>{e.leaveRequestId ? <Link href={`/modules/leave/${e.leaveRequestId}`}>{ENTRY_KIND_LABELS[e.kind]}</Link> : ENTRY_KIND_LABELS[e.kind]}</TableCell>
                   <TableCell align="right" sx={{ fontWeight: 600, color: e.days < 0 ? "error.main" : "success.main" }}>
                     {e.days > 0 ? "+" : ""}
-                    {e.days}
+                    {formatNumber(e.days)}
                   </TableCell>
                   <TableCell sx={{ maxWidth: 320, overflowWrap: "anywhere" }}>{e.note ?? "-"}</TableCell>
                   <TableCell>{e.createdByName ?? "System"}</TableCell>

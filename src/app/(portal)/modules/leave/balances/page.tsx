@@ -15,7 +15,8 @@ import Typography from "@mui/material/Typography";
 import { LinkButton } from "@/components/LinkButton";
 import { requireLeaveManager } from "@/modules/leave/access";
 import { getBalanceOverview } from "@/modules/leave/queries";
-import { formatDays, istToday, yearOf } from "@/modules/leave/rules";
+import { formatDays, formatNumber, istToday, yearOf } from "@/modules/leave/rules";
+import { ensureBalancesForEmployeeIds } from "@/modules/leave/service";
 import { AdjustBalanceButton, GrantControls } from "../BalanceActions";
 import LeaveTabs from "../LeaveTabs";
 
@@ -42,6 +43,8 @@ export default async function BalancesPage({ searchParams }: PageProps<"/modules
   const q = one("q").replace(/\s+/g, " ").trim().slice(0, 100);
   const pageParam = Number.parseInt(one("page"), 10);
   const requested = Number.isFinite(pageParam) && pageParam > 0 ? Math.min(pageParam, 10_000) : 1;
+  const first = await getBalanceOverview(year, q, requested);
+  await ensureBalancesForEmployeeIds(first.rows.map((r) => r.employeeId), [year]);
   const overview = await getBalanceOverview(year, q, requested);
   const page = Math.min(requested, overview.pages);
 
@@ -52,7 +55,7 @@ export default async function BalancesPage({ searchParams }: PageProps<"/modules
           Leave
         </Typography>
         <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 720 }}>
-          Balance of every employee for each leave type. The balance is the sum of the ledger: grants, carry-forward, adjustments and approved leave. Days still waiting for approval are shown in brackets.
+          Balance of every employee for each leave type with a yearly balance (event leave such as marriage or maternity has no balance). The balance is the sum of the ledger: yearly grants, monthly accruals, carry-forward, adjustments and approved leave. Days still waiting for approval are shown in brackets. A dash means the leave type does not apply to that person.
         </Typography>
       </Box>
       <LeaveTabs showManage />
@@ -71,7 +74,7 @@ export default async function BalancesPage({ searchParams }: PageProps<"/modules
 
       {overview.ungranted > 0 && (
         <Alert severity="info" variant="outlined">
-          {overview.ungranted} employee{overview.ungranted === 1 ? " has" : "s have"} no {year} grant yet. They are granted automatically when they first open their leave page, or you can grant everyone now with the button above.
+          {overview.ungranted} employee{overview.ungranted === 1 ? " has" : "s have"} no {year} grant yet. Upfront leave is granted automatically when they first open their leave page, or you can grant everyone now with the first button above.
         </Alert>
       )}
 
@@ -113,9 +116,16 @@ export default async function BalancesPage({ searchParams }: PageProps<"/modules
                     </TableCell>
                     {overview.types.map((t) => {
                       const cell = row.cells[t.id];
+                      if (!cell.applies && cell.balance === 0) {
+                        return (
+                          <TableCell key={t.id} align="right" sx={{ color: "text.disabled" }} aria-label="Not applicable">
+                            -
+                          </TableCell>
+                        );
+                      }
                       return (
                         <TableCell key={t.id} align="right" sx={{ color: cell.balance < 0 ? "error.main" : undefined }}>
-                          {formatDays(cell.balance).replace(/ days?$/, "")}
+                          {formatNumber(cell.balance)}
                           {cell.pending > 0 && (
                             <Typography component="span" variant="caption" color="text.secondary">
                               {" "}

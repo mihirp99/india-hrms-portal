@@ -12,7 +12,7 @@ import DialogContentText from "@mui/material/DialogContentText";
 import DialogTitle from "@mui/material/DialogTitle";
 import Snackbar from "@mui/material/Snackbar";
 import TextField from "@mui/material/TextField";
-import { adjustBalanceAction, runCarryForwardAction, runYearlyGrantAction } from "@/modules/leave/actions";
+import { adjustBalanceAction, runCarryForwardAction, runMonthlyAccrualAction, runYearlyGrantAction } from "@/modules/leave/actions";
 
 export interface AdjustTypeOption {
   id: string;
@@ -136,7 +136,7 @@ export function AdjustBalanceButton({ employeeId, employeeName, year, types, def
   );
 }
 
-type Pending = null | { kind: "grant" } | { kind: "carry" };
+type Pending = { kind: "grant" } | { kind: "carry" } | { kind: "accrual" } | null;
 
 export function GrantControls({ year }: { year: number }) {
   const router = useRouter();
@@ -151,7 +151,7 @@ export function GrantControls({ year }: { year: number }) {
     inFlight.current = true;
     startTransition(async () => {
       try {
-        const result = pending.kind === "grant" ? await runYearlyGrantAction(year) : await runCarryForwardAction(year - 1);
+        const result = pending.kind === "grant" ? await runYearlyGrantAction(year) : pending.kind === "accrual" ? await runMonthlyAccrualAction(year) : await runCarryForwardAction(year - 1);
         if (result.error) {
           setError(result.error);
           return;
@@ -178,6 +178,15 @@ export function GrantControls({ year }: { year: number }) {
           Run yearly grant for {year}
         </Button>
         <Button
+          variant="contained"
+          onClick={() => {
+            setError(null);
+            setPending({ kind: "accrual" });
+          }}
+        >
+          Run monthly accrual
+        </Button>
+        <Button
           variant="outlined"
           color="secondary"
           onClick={() => {
@@ -189,7 +198,7 @@ export function GrantControls({ year }: { year: number }) {
         </Button>
       </Box>
       <Dialog open={pending !== null} onClose={() => !busy && setPending(null)} fullWidth maxWidth="xs">
-        <DialogTitle>{pending?.kind === "carry" ? `Carry forward from ${year - 1} to ${year}?` : `Grant ${year} leave to everyone?`}</DialogTitle>
+        <DialogTitle>{pending?.kind === "carry" ? `Carry forward from ${year - 1} to ${year}?` : pending?.kind === "accrual" ? "Run the monthly accrual?" : `Grant ${year} leave to everyone?`}</DialogTitle>
         <DialogContent>
           {error && (
             <Alert severity="error" sx={{ mb: 2 }} role="alert">
@@ -197,7 +206,9 @@ export function GrantControls({ year }: { year: number }) {
             </Alert>
           )}
           <DialogContentText>
-            {pending?.kind === "carry"
+            {pending?.kind === "accrual"
+              ? `Adds the monthly leave (Annual Leave 1.25 days, Intern Leave 1 day) for every month that is over, from January ${year} up to today, for every employee who has not left. A month is never added twice, so it is safe to run again. In the month of joining the full amount is added if the person joined on or before the 15th, otherwise half. The same accrual also happens automatically when someone opens their leave page or applies for leave.`
+              : pending?.kind === "carry"
               ? `Unused days of leave types that allow carry-forward move into ${year}, up to each type's limit. It is safe to run again: it never carries the same days twice. Run it once ${year - 1} is over.`
               : `Every active and on-notice employee who has not yet been granted ${year} leave receives the full yearly quota of each leave type (pro-rated for people who joined during ${year}). Nobody is granted twice, so it is safe to run again. This also happens automatically the first time someone opens their leave page.`}
           </DialogContentText>

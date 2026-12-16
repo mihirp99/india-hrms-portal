@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { EXAMPLE_LEAVE_TYPES } from "./examples";
+import { POLICY_LEAVE_TYPES } from "./policy";
 import { LEAVE_PAGE_SIZE, hasLeaveFilters, leaveListHref, parseLeaveFilters } from "./filters";
 import {
   MAX_BACKDATE_DAYS,
-  WEEKLY_OFF_DAYS,
+  isWeeklyOff,
   addDays,
   availableDays,
   carryForwardDays,
@@ -109,8 +109,14 @@ describe("dates", () => {
 });
 
 describe("weekly offs", () => {
-  it("default to Saturday and Sunday, in one constant", () => {
-    assert.deepEqual([...WEEKLY_OFF_DAYS], [0, 6]);
+  it("are Sundays and the 2nd and 4th Saturdays; Mon-Fri and the 1st, 3rd and 5th Saturdays work", () => {
+    assert.equal(isWeeklyOff("2026-12-20"), true); // Sunday
+    assert.equal(isWeeklyOff("2026-12-14"), false); // Monday
+    assert.equal(isWeeklyOff("2026-12-18"), false); // Friday
+    assert.equal(isWeeklyOff("2026-12-05"), false); // 1st Saturday
+    assert.equal(isWeeklyOff("2026-12-12"), true); // 2nd Saturday
+    assert.equal(isWeeklyOff("2026-12-19"), false); // 3rd Saturday
+    assert.equal(isWeeklyOff("2026-12-26"), true); // 4th Saturday
   });
 });
 
@@ -149,17 +155,23 @@ describe("counting leave days", () => {
     assert.equal(half.ok && half.days, 0.5);
   });
 
-  it("skips Saturday and Sunday inside a range (Fri to Mon is 2 days)", () => {
-    const r = count("2026-12-18", "2026-12-21");
+  it("skips the 2nd Saturday and Sunday inside a range (Fri to Mon is 2 days)", () => {
+    const r = count("2026-12-11", "2026-12-14");
     assert.equal(r.ok && r.days, 2);
-    if (r.ok) assert.deepEqual(r.lines.filter((l) => l.skipped).map((l) => l.date), ["2026-12-19", "2026-12-20"]);
+    if (r.ok) assert.deepEqual(r.lines.filter((l) => l.skipped).map((l) => l.date), ["2026-12-12", "2026-12-13"]);
+  });
+
+  it("counts the 3rd Saturday as a working day", () => {
+    const r = count("2026-12-18", "2026-12-21");
+    assert.equal(r.ok && r.days, 3); // Fri, Sat 19 (3rd Saturday), Mon; only Sunday is off
+    if (r.ok) assert.deepEqual(r.lines.filter((l) => l.skipped).map((l) => l.date), ["2026-12-20"]);
   });
 
   it("counts a week Monday to Friday as 5 and Monday to next Monday as 6", () => {
     const week = count("2026-12-21", "2026-12-25");
     assert.equal(week.ok && week.days, 5);
     const nine = count("2026-12-21", "2026-12-28");
-    assert.equal(nine.ok && nine.days, 6);
+    assert.equal(nine.ok && nine.days, 6); // Sat 26 is the 4th Saturday (off), Sun 27 off
   });
 
   it("skips holidays, including one in the middle of a range", () => {
@@ -182,23 +194,23 @@ describe("counting leave days", () => {
   });
 
   it("does not charge a half day that falls on a weekly off or a holiday", () => {
-    // Starts on Saturday in the second half, ends Monday: only Monday counts.
-    const r = count("2026-12-19", "2026-12-21", { startHalf: "SECOND_HALF" });
+    // Starts on the 2nd Saturday in the second half, ends Monday: only Monday counts.
+    const r = count("2026-12-12", "2026-12-14", { startHalf: "SECOND_HALF" });
     assert.equal(r.ok && r.days, 1);
     const holidayEnd = count("2026-12-24", "2026-12-25", { endHalf: "FIRST_HALF", holidays: new Set(["2026-12-25"]) });
     assert.equal(holidayEnd.ok && holidayEnd.days, 1);
   });
 
   it("gives zero for a weekend only", () => {
-    const r = count("2026-12-19", "2026-12-20");
+    const r = count("2026-12-12", "2026-12-13");
     assert.equal(r.ok && r.days, 0);
   });
 
   it("splits a range across the year boundary by leave year", () => {
-    // Wed 30 Dec, Thu 31 Dec | Fri 1 Jan, Mon 4 Jan
+    // Wed 30 Dec, Thu 31 Dec | Fri 1 Jan, Sat 2 Jan (1st Saturday, working), Sun off, Mon 4 Jan
     const r = count("2026-12-30", "2027-01-04");
-    assert.equal(r.ok && r.days, 4);
-    if (r.ok) assert.deepEqual(r.byYear, { "2026": 2, "2027": 2 });
+    assert.equal(r.ok && r.days, 5);
+    if (r.ok) assert.deepEqual(r.byYear, { "2026": 2, "2027": 3 });
   });
 
   it("splits half days to the right year too", () => {
@@ -215,8 +227,8 @@ describe("counting leave days", () => {
     assert.equal(count("2026-01-01", "2027-12-31").ok, false);
   });
 
-  it("can use other weekly offs (the Settings module will supply them later)", () => {
-    const r = count("2026-12-18", "2026-12-21", { weeklyOffs: [0] });
+  it("can use another weekly-off rule (the Settings module may supply it later)", () => {
+    const r = count("2026-12-18", "2026-12-21", { isOff: (iso) => new Date(`${iso}T00:00:00Z`).getUTCDay() === 0 });
     assert.equal(r.ok && r.days, 3); // Fri, Sat, Mon (Sunday off only)
   });
 });
@@ -274,7 +286,7 @@ describe("ledger and balance maths", () => {
       { kind: "ADJUSTMENT", days: 2 },
       { kind: "EXPIRE", days: -1 },
     ]);
-    assert.deepEqual(s, { granted: 12, carriedForward: 3, adjusted: 2, used: 3, expired: 1, balance: 13 });
+    assert.deepEqual(s, { granted: 12, accrued: 0, carriedForward: 3, adjusted: 2, used: 3, expired: 1, balance: 13 });
   });
 
   it("takes pending requests off what can still be requested", () => {
@@ -387,7 +399,7 @@ describe("evaluating a leave request", () => {
   });
 
   it("explains a weekend-only request", () => {
-    const r = evaluate({ startDate: "2026-12-19", endDate: "2026-12-20" });
+    const r = evaluate({ startDate: "2026-12-26", endDate: "2026-12-27" });
     assert.equal(r.ok, false);
     assert.match(r.errors.join(" "), /all weekly offs or holidays/);
   });
@@ -400,11 +412,11 @@ describe("evaluating a leave request", () => {
   });
 
   it("splits balances across two leave years and checks each one", () => {
-    const ok = evaluate({ startDate: "2026-12-30", endDate: "2027-01-04", balances: { "2026": { balance: 2, pending: 0 }, "2027": { balance: 2, pending: 0 } } });
+    const ok = evaluate({ startDate: "2026-12-30", endDate: "2027-01-01", balances: { "2026": { balance: 2, pending: 0 }, "2027": { balance: 1, pending: 0 } } });
     assert.equal(ok.ok, true);
-    assert.deepEqual(ok.byYear, { "2026": 2, "2027": 2 });
+    assert.deepEqual(ok.byYear, { "2026": 2, "2027": 1 });
     assert.deepEqual(ok.balanceAfter, { "2026": 0, "2027": 0 });
-    const short = evaluate({ startDate: "2026-12-30", endDate: "2027-01-04", balances: { "2026": { balance: 1, pending: 0 }, "2027": { balance: 2, pending: 0 } } });
+    const short = evaluate({ startDate: "2026-12-30", endDate: "2027-01-01", balances: { "2026": { balance: 1, pending: 0 }, "2027": { balance: 1, pending: 0 } } });
     assert.equal(short.ok, false);
     assert.match(short.errors.join(" "), /only 1 day of Casual Leave left for 2026/);
   });
@@ -495,10 +507,15 @@ describe("evaluating a leave request", () => {
     assert.match(evaluate({ type: { isActive: false } }).errors[0], /not available right now/);
   });
 
-  it("reminds about supporting documents without blocking", () => {
-    const r = evaluate({ type: { name: "Sick Leave", attachmentRequiredAfterDays: 2 }, startDate: "2026-12-21", endDate: "2026-12-23" });
-    assert.equal(r.ok, true);
-    assert.match(r.warnings.join(" "), /more than 2 days of Sick Leave, HR may ask for a supporting document/);
+  it("asks for the proof declaration only above the threshold", () => {
+    const type = { name: "Sick Leave", attachmentRequiredAfterDays: 2, proofNote: "a medical certificate" };
+    const short = evaluate({ type, startDate: "2026-12-21", endDate: "2026-12-22" });
+    assert.equal(short.ok, true);
+    const long = evaluate({ type, startDate: "2026-12-21", endDate: "2026-12-23" });
+    assert.equal(long.ok, false);
+    assert.match(long.errors.join(" "), /more than 2 days of Sick Leave, tick the declaration.*a medical certificate/);
+    const declared = evaluate({ type, startDate: "2026-12-21", endDate: "2026-12-23", details: { proofDeclared: true } });
+    assert.equal(declared.ok, true);
   });
 
   it("reports several problems at once", () => {
@@ -602,6 +619,22 @@ describe("validation schemas", () => {
     countWeekendsAndHolidays: false,
     applicableGender: null,
     sortOrder: 0,
+    accrualMode: "UPFRONT",
+    accrualPerMonth: 0,
+    maxAccumulation: null,
+    advanceDaysAllowed: 0,
+    allowClubbing: true,
+    lifetimeLimitCount: null,
+    applicableEmploymentTypes: [],
+    allowBackdated: true,
+    requiredFields: [],
+    entitlementDaysPerEvent: null,
+    validWithinDaysOfEvent: null,
+    earliestStartDaysBeforeEvent: null,
+    proofNote: null,
+    blockedDuringNotice: false,
+    prerequisiteTypeCode: null,
+    proRataFirstYear: true,
   };
 
   it("normalises a leave type", () => {
@@ -645,20 +678,18 @@ describe("validation schemas", () => {
   });
 });
 
-describe("example leave types", () => {
-  it("are valid, unique and clearly just examples", () => {
+describe("SolidCAM policy leave types", () => {
+  it("are valid, unique and cover the policy", () => {
     const names = new Set<string>();
     const codes = new Set<string>();
-    for (const t of EXAMPLE_LEAVE_TYPES) {
-      assert.equal(leaveTypeSchema.safeParse(t).success, true, t.name);
-      assert.ok(!names.has(t.name) && !codes.has(t.code));
+    for (const t of POLICY_LEAVE_TYPES) {
+      const parsed = leaveTypeSchema.safeParse(t);
+      assert.equal(parsed.success, true, `${t.name}: ${parsed.success ? "" : parsed.error.issues[0]?.message}`);
+      assert.ok(!names.has(t.name) && !codes.has(t.code), t.name);
       names.add(t.name);
       codes.add(t.code);
     }
-    assert.deepEqual(
-      EXAMPLE_LEAVE_TYPES.map((t) => [t.code, t.annualQuota]),
-      [["CL", 12], ["SL", 12], ["EL", 15], ["LWP", 0], ["CO", 0]],
-    );
+    assert.deepEqual([...codes], ["AL", "CL", "MRG", "PAT", "MAT", "MAT-ADO", "MAT-MSC", "MAT-TUB", "MAT-CRI", "SPL", "BRV", "LOP", "INT"]);
   });
 });
 
