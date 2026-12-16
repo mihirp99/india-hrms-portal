@@ -33,6 +33,8 @@ describe("categoryPrefixes", () => {
     assert.deepEqual(categoryPrefixes("denied"), ["access.denied"]);
     assert.deepEqual(categoryPrefixes("approvals"), ["approval."]);
     assert.deepEqual(categoryPrefixes("email"), ["email."]);
+    assert.deepEqual(categoryPrefixes("employees"), ["employee."]);
+    assert.deepEqual(categoryPrefixes("org"), ["org."]);
     assert.deepEqual(categoryPrefixes(""), []);
   });
 });

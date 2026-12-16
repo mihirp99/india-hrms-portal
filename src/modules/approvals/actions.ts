@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireModule } from "@/lib/auth/dal";
 import { db } from "@/lib/db";
+import { resolveApprovers } from "./resolver";
 import { cancel, createApproval, decide, ApprovalError } from "./service";
 import "./register";
 
@@ -52,7 +53,14 @@ export async function cancelApprovalAction(requestId: string): Promise<ApprovalA
 export async function createSampleApprovalAction(variant: string): Promise<ApprovalActionResult> {
   const admin = await requireModule("approvals");
   if (admin.role !== "ADMIN") return { error: "Only an Admin can create sample requests." };
-  const steps = variant === "two" ? [{ approverRole: "HR" as const }, { approverRole: "FINANCE" as const }] : [{ approverRole: "HR" as const }];
+  // "manager" asks the resolver, exactly like leave or WFH will: reporting manager first (when the Admin has an employee record
+  // with a manager who has a portal login), then HR; without a usable manager it is HR only.
+  const steps =
+    variant === "manager"
+      ? await resolveApprovers("sample", admin.id)
+      : variant === "two"
+        ? [{ approverRole: "HR" as const }, { approverRole: "FINANCE" as const }]
+        : [{ approverRole: "HR" as const }];
   const count = await db.approvalRequest.count({ where: { typeKey: "sample" } });
   try {
     const { id } = await createApproval({
@@ -61,7 +69,12 @@ export async function createSampleApprovalAction(variant: string): Promise<Appro
       subjectId: randomUUID(),
       requesterId: admin.id,
       title: `Sample approval request #${count + 1}`,
-      summary: variant === "two" ? "A demo request with two steps (HR, then Finance). It has no business effect." : "A demo request with one step (HR). It has no business effect.",
+      summary:
+        variant === "manager"
+          ? "A demo request routed by the approver resolver: your reporting manager first, then HR. It has no business effect."
+          : variant === "two"
+            ? "A demo request with two steps (HR, then Finance). It has no business effect."
+            : "A demo request with one step (HR). It has no business effect.",
       steps,
     });
     refresh(id);

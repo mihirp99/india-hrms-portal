@@ -69,6 +69,7 @@ export default function CreateSampleButton() {
           <TextField label="Approval steps" select value={variant} onChange={(e) => setVariant(e.target.value)} fullWidth>
             <MenuItem value="one">One step: HR</MenuItem>
             <MenuItem value="two">Two steps: HR, then Finance</MenuItem>
+            <MenuItem value="manager">Reporting manager, then HR (from the Employee master)</MenuItem>
           </TextField>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>

@@ -36,7 +36,7 @@ export const MODULES: readonly HrmsModule[] = [
   { key: "rbac", name: "Roles & permissions (RBAC)", description: "Role checks on every page and API. Later: manager scope (own team) and finer permissions.", owner: "mihir", phase: 1, status: "live", roles: ALL, hasScreen: false },
   { key: "users", name: "User & access management", description: "Admin creates users, assigns roles, locks/unlocks and deactivates accounts.", owner: "mihir", phase: 1, status: "live", roles: ["ADMIN"], hasScreen: true },
   { key: "audit", name: "Audit trail", description: "Who changed what and when, for sensitive actions. Admin-only viewer.", owner: "mihir", phase: 1, status: "live", roles: ["ADMIN"], hasScreen: true },
-  { key: "employees", name: "Employee master", description: "Employee records: personal, job, reporting manager, leave eligibility. Sensitive fields protected.", owner: "mihir", phase: 1, status: "planned", roles: ADMIN_HR, hasScreen: true },
+  { key: "employees", name: "Employee master", description: "Employee records: personal, job, reporting manager, portal login link. PAN, bank and other sensitive fields are encrypted and visible to Admin and HR only.", owner: "mihir", phase: 1, status: "live", roles: ADMIN_HR, hasScreen: true },
   { key: "onboarding", name: "New joiner & Day-1 onboarding", description: "Create employee, Day-1 checklist, welcome email. Microsoft account creation is added later.", owner: "mihir", phase: 1, status: "planned", roles: ADMIN_HR, hasScreen: true },
   { key: "attendance", name: "Attendance", description: "Check-in / check-out with server time, breaks, working-hours calculation.", owner: "mihir", phase: 1, status: "planned", roles: ALL, hasScreen: true },
   { key: "regularisation", name: "Attendance regularisation", description: "Request a correction for a wrong punch; approver reviews.", owner: "mihir", phase: 1, status: "planned", roles: ALL, hasScreen: true },
@@ -52,7 +52,7 @@ export const MODULES: readonly HrmsModule[] = [
   { key: "microsoft", name: "Microsoft account & sign-in", description: "Create Microsoft work account for new joiners and optional Microsoft login. Skipped for now.", owner: "mihir", phase: 2, status: "planned", roles: ["ADMIN"], hasScreen: false },
 
   // ------------------------------------------------------------------ Vaibhav
-  { key: "org-masters", name: "Organisation masters", description: "Departments, designations and office locations (simple CRUD lists).", owner: "vaibhav", phase: 1, status: "planned", roles: ADMIN_HR, hasScreen: true },
+  { key: "org-masters", name: "Organisation masters", description: "Departments, designations and office locations (simple CRUD lists). Interim version seeded by Mihir so the Employee master could ship; Vaibhav owns and may extend it.", owner: "vaibhav", phase: 1, status: "live", roles: ADMIN_HR, hasScreen: true },
   { key: "holidays", name: "Holiday calendar", description: "HR publishes company holidays; everyone views the calendar.", owner: "vaibhav", phase: 1, status: "planned", roles: ALL, hasScreen: true },
   { key: "policies", name: "Policies & acknowledgment", description: "HR uploads policies; staff read and acknowledge the latest version.", owner: "vaibhav", phase: 1, status: "planned", roles: ALL, hasScreen: true },
   { key: "documents", name: "HR document library", description: "Upload and download HR documents and forms with simple access rules.", owner: "vaibhav", phase: 1, status: "planned", roles: ALL, hasScreen: true },

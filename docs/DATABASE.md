@@ -18,6 +18,14 @@ erDiagram
     users |o--o{ approval_steps : "named approver (approver_user_id, set null)"
     users |o--o{ approval_steps : "decided by (decided_by_id, set null)"
     approval_requests ||--|{ approval_steps : "has steps (request_id, cascade)"
+    users |o--o| employees : "portal login of (employees.user_id, unique, set null)"
+    users |o--o{ employees : "created (created_by_id, set null)"
+    users |o--o{ employee_sensitive : "last updated (updated_by_id, set null)"
+    departments ||--o{ employees : "works in (department_id, restrict)"
+    designations ||--o{ employees : "holds (designation_id, restrict)"
+    locations ||--o{ employees : "based at (location_id, restrict)"
+    employees |o--o{ employees : "reports to (reporting_manager_id, set null)"
+    employees ||--o| employee_sensitive : "has (employee_id, cascade)"
 
     users {
         uuid id PK
@@ -93,6 +101,70 @@ erDiagram
         text comment
         boolean is_override
     }
+    departments {
+        uuid id PK
+        text name UK
+        text code UK
+        boolean is_active
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    designations {
+        uuid id PK
+        text name UK
+        text code UK
+        boolean is_active
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    locations {
+        uuid id PK
+        text name UK
+        boolean is_active
+        text address
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    employees {
+        uuid id PK
+        text employee_code UK
+        uuid user_id FK "unique"
+        text first_name
+        text last_name
+        text work_email UK
+        text personal_email
+        text phone
+        date date_of_birth
+        Gender gender
+        date date_of_joining
+        date date_of_leaving
+        EmploymentType employment_type
+        EmployeeStatus status
+        WorkMode work_mode
+        uuid department_id FK
+        uuid designation_id FK
+        uuid location_id FK
+        uuid reporting_manager_id FK
+        text emergency_contact_name
+        text emergency_contact_phone
+        text address
+        uuid created_by_id FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    employee_sensitive {
+        uuid id PK
+        uuid employee_id FK "unique"
+        text pan_number_enc
+        text aadhaar_last4_enc
+        text bank_account_number_enc
+        text bank_ifsc_enc
+        text bank_name_enc
+        text uan_number_enc
+        uuid updated_by_id FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
 ```
 
 ## Enums
@@ -104,6 +176,10 @@ erDiagram
 | `EmailStatus` | `QUEUED`, `SENT`, `FAILED`, `SKIPPED` | `email_outbox.status` |
 | `ApprovalStatus` | `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED` | `approval_requests.status` |
 | `ApprovalStepStatus` | `PENDING`, `APPROVED`, `REJECTED`, `SKIPPED` | `approval_steps.status` |
+| `EmploymentType` | `FULL_TIME`, `PART_TIME`, `CONTRACT`, `INTERN` | `employees.employment_type` |
+| `EmployeeStatus` | `ACTIVE`, `ON_NOTICE`, `EXITED` | `employees.status` |
+| `Gender` | `FEMALE`, `MALE`, `OTHER`, `PREFER_NOT_TO_SAY` | `employees.gender` |
+| `WorkMode` | `OFFICE`, `HYBRID`, `REMOTE` | `employees.work_mode` |
 
 ---
 
@@ -111,7 +187,7 @@ erDiagram
 
 ### `users`
 
-Everybody who can sign in. The only table other modules link to for "a person" until the Employee master exists.
+Everybody who can sign in. A person who works at the company is an `employees` row; the optional `employees.user_id` link connects the two. A user does not need an employee record (for example the first Admin).
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
@@ -229,6 +305,88 @@ The chain of approvers of a request, decided in `step_order`.
 | `is_override` | boolean | no | `true` when an Admin decided a step that was not assigned to them |
 
 Constraints and indexes: unique `(request_id, step_order)`; indexes on `(approver_user_id, status)` and `(approver_role, status)` for the "To approve" list.
+
+---
+
+## Organisation masters (`prisma/schema/org-masters.prisma`, owner Vaibhav, interim version seeded by Mihir)
+
+Simple lists the Employee master points at. Names and codes are unique. A row is deactivated (`is_active = false`) instead of deleted once it has been used;
+the screen only offers delete while no employee refers to it, and the foreign keys use `ON DELETE RESTRICT` as a second line of defence.
+See [HANDOFF_ORG_MASTERS.md](HANDOFF_ORG_MASTERS.md): keep these model and table names stable.
+
+### `departments` and `designations`
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | uuid | no | generated | Primary key |
+| `name` | text | no | | Unique (the screen also refuses a name that differs only by case) |
+| `code` | text | no | | Unique short code such as `ENG`, stored upper case |
+| `is_active` | boolean | no | `true` | Inactive values are hidden from the employee form but stay on existing employees |
+| `created_at` / `updated_at` | timestamptz | no | now | |
+
+### `locations`
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | uuid | no | generated | Primary key |
+| `name` | text | no | | Unique |
+| `is_active` | boolean | no | `true` | |
+| `address` | text | yes | | |
+| `created_at` / `updated_at` | timestamptz | no | now | |
+
+---
+
+## Employees (`prisma/schema/employees.prisma`, owner Mihir)
+
+### `employees`
+
+One row per person who works, or worked, at the company. Only Admin and HR can read or change these rows.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | uuid | no | generated | Primary key |
+| `employee_code` | text | no | | Unique, generated as `SCI-0001`, `SCI-0002`, ... (prefix is the constant `EMPLOYEE_CODE_PREFIX` in `src/modules/employees/rules.ts`) |
+| `user_id` | uuid | yes | | The person's portal login. Unique (one employee per login). FK `users.id`, set null on delete |
+| `first_name` / `last_name` | text | no | | |
+| `work_email` | text | no | | Unique, stored lower case. Used as the portal login email when a login is created from the employee |
+| `personal_email` | text | yes | | |
+| `phone` | text | yes | | Normalised to `+91XXXXXXXXXX` |
+| `date_of_birth` | date | yes | | Not in the future, at least 16 years ago |
+| `gender` | `Gender` | yes | | |
+| `date_of_joining` | date | no | | Calendar date (no time zone) |
+| `date_of_leaving` | date | yes | | Required when the status becomes `EXITED`; optional expected last day for `ON_NOTICE` |
+| `employment_type` | `EmploymentType` | no | | |
+| `status` | `EmployeeStatus` | no | `ACTIVE` | `ACTIVE` <-> `ON_NOTICE`, either -> `EXITED`, `EXITED` -> `ACTIVE` (reinstate) |
+| `work_mode` | `WorkMode` | yes | | |
+| `department_id` / `designation_id` / `location_id` | uuid | no | | FKs to the org masters, `ON DELETE RESTRICT` |
+| `reporting_manager_id` | uuid | yes | | FK `employees.id`, set null on delete. Never the employee themselves and never a loop (checked in `rules.ts`) |
+| `emergency_contact_name` / `emergency_contact_phone` | text | yes | | Both or neither |
+| `address` | text | yes | | |
+| `created_by_id` | uuid | yes | | FK `users.id`, set null on delete |
+| `created_at` / `updated_at` | timestamptz | no | now | |
+
+Indexes: `status`, `department_id`, `designation_id`, `location_id`, `reporting_manager_id`, `(last_name, first_name)`.
+
+### `employee_sensitive`
+
+One optional row per employee with identity and bank details. **Every `*_enc` column holds an AES-256-GCM token, never a plain value**:
+`enc:v1:<key id>:<iv>:<tag>:<ciphertext>`. The key is `FIELD_ENCRYPTION_KEY` (see [README](../README.md#sensitive-employee-data-field-encryption)); the
+employee id and the field name are bound into each token, so a value copied to another row or column fails verification.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | uuid | no | Primary key |
+| `employee_id` | uuid | no | Unique. FK `employees.id`, cascade on delete |
+| `pan_number_enc` | text | yes | PAN, `ABCDE1234F` |
+| `aadhaar_last4_enc` | text | yes | Only the **last 4 digits** of the Aadhaar number are ever stored |
+| `bank_account_number_enc` | text | yes | |
+| `bank_ifsc_enc` | text | yes | |
+| `bank_name_enc` | text | yes | |
+| `uan_number_enc` | text | yes | Provident fund UAN |
+| `updated_by_id` | uuid | yes | FK `users.id`, set null on delete |
+| `created_at` / `updated_at` | timestamptz | no | now | |
+
+Revealing a value writes an `employee.sensitive_viewed` audit row (field name only, never the value).
 
 ---
 

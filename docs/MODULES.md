@@ -26,7 +26,7 @@ responsibility an employee has (approving their team's requests), added later.
 | 2 | Roles & permissions (`rbac`) | Role checks on every page and API; module registry | all | **Live** |
 | 3 | User & access management (`users`) | Admin creates users, assigns roles, locks/unlocks, deactivates, resets passwords | Admin | **Live** |
 | 4 | Audit trail (`audit`) | Viewer for "who did what and when" (the log itself is already written) | Admin | **Live** |
-| 5 | Employee master (`employees`) | Employee records, reporting manager, sensitive fields protected | Admin, HR | Planned |
+| 5 | Employee master (`employees`) | Employee records, reporting manager, sensitive fields protected (encrypted, masked, audited reveal). Also resolves "reporting manager, then HR" for approvals. See [ENGINES.md](ENGINES.md) | Admin, HR | **Live** |
 | 6 | New joiner & Day-1 onboarding (`onboarding`) | Create employee, Day-1 checklist, welcome email | Admin, HR | Planned |
 | 7 | Attendance (`attendance`) | Check-in / check-out on server time, breaks, working hours | all | Planned |
 | 8 | Attendance regularisation (`regularisation`) | Correct a wrong punch with approval | all | Planned |
@@ -54,7 +54,7 @@ responsibility an employee has (approving their team's requests), added later.
 
 | # | Module (`key`) | What it does | Roles |
 |---|---|---|---|
-| 1 | Organisation masters (`org-masters`) | Departments, designations, office locations (simple lists) | Admin, HR |
+| 1 | Organisation masters (`org-masters`) | Departments, designations, office locations (simple lists). **Live as an interim version seeded by Mihir** so the Employee master was not blocked: add, edit, deactivate, delete only while unused. Vaibhav owns it from here, see [HANDOFF_ORG_MASTERS.md](HANDOFF_ORG_MASTERS.md) | Admin, HR |
 | 2 | Holiday calendar (`holidays`) | HR publishes holidays; everyone views the calendar | all |
 | 3 | Policies & acknowledgment (`policies`) | HR uploads policies; staff read and acknowledge | all |
 | 4 | HR document library (`documents`) | Upload / download HR documents and forms | all |
@@ -104,9 +104,10 @@ Some modules need another module's data first. Build in this order and nobody is
 
 **Vaibhav's order**
 
-1. `org-masters` - **do this first.** Mihir's Employee master needs Departments, Designations and Locations.
-   Please use these model names so we agree on the contract: `Department`, `Designation`, `Location`
-   (each with `id`, `name`, `isActive`; Department and Designation also get a short `code`).
+1. `org-masters` - **a working interim version already exists** (Mihir seeded it so the Employee master could ship;
+   read [HANDOFF_ORG_MASTERS.md](HANDOFF_ORG_MASTERS.md)). Extend and restyle it as you like, but keep the model names
+   `Department`, `Designation`, `Location` and the table names `departments`, `designations`, `locations` stable:
+   `employees` points at them with restrict foreign keys.
 2. `holidays` -> 3. `announcements` -> 4. `policies` -> 5. `documents` -> 6. `settings`
    (independent of everything else; only need the login that is already live).
 3. `my-profile` and `directory` - **after** Mihir finishes `employees` (they read employee data).
@@ -117,7 +118,7 @@ Some modules need another module's data first. Build in this order and nobody is
 
 **Mihir's order**
 
-1. `users` and `audit` (viewer) -> 2. `employees` (uses Vaibhav's org masters) -> 3. `onboarding`
+1. `users` and `audit` (viewer) -> 2. `employees` (**done**, uses the org masters) -> 3. `onboarding`
    -> 4. `notifications` -> 5. `approvals` -> 6. `leave` -> 7. `attendance` -> 8. `regularisation`.
 2. Phase 2 after Phase 1 is live and tested: `reports`, `expenses`, `payroll`, `payslips`, `exit`,
    `security-backup`, `microsoft`.

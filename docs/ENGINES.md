@@ -164,15 +164,30 @@ You can also pass steps by hand: `steps: [{ approverUserId: managerUserId }, { a
 
 `resolveApprovers(typeKey, requesterId)` returns the steps for a request type. **Default: one step, anyone with the HR role.**
 
-**Extension point for "reporting manager":** the Employee master (module `employees`, not built yet) will add the reporting manager. When it exists it registers a resolver, and no other code changes:
+**Reporting manager (live):** the Employee master (`src/modules/employees/approver-resolver.ts`) registers a resolver for the request types
+`sample`, `leave`, `wfh` and `regularisation`. For those types `resolveApprovers(typeKey, requesterId)` returns
+
+1. the requester's **reporting manager**, when that manager has a portal login that is active and has not exited, then
+2. **anyone with the HR role**.
+
+It falls back to HR only (the default) when the requester has no employee record linked to their login, has no reporting manager, or the manager cannot approve
+(no login, locked or deactivated, exited, or is the requester). Types that are not in the list keep the default: one HR step. Nothing needs to change in your module:
+it calls `resolveApprovers` as shown above and gets the right steps. The pieces are:
+
+- `findReportingManager(requesterUserId)` in `src/modules/employees/reporting.ts` returns the manager (name, status, login) for "your manager" labels.
+- `buildApprovalSteps` in `src/modules/employees/rules.ts` is the pure rule (unit-tested in `rules.test.ts`).
+- The list is `REPORTING_MANAGER_APPROVAL_TYPES` in `approver-resolver.ts`. **To opt a new request type in**, add its key there. **To opt a type out**, call
+  `registerApproverResolver(typeKey, defaultResolver)` from your module after that file has loaded, or pass explicit steps to `createApproval`.
+- The resolver is loaded by `src/modules/approvals/register.ts`, next to the type handlers, so it is active wherever approvals are.
+- Try it: link a login to an employee, give them a reporting manager who also has a login, and choose **Reporting manager, then HR** in "Create sample approval request".
+
+The extension point itself is unchanged for other modules:
 
 ```ts
 import { registerApproverResolver } from "@/modules/approvals/resolver";
 
-registerApproverResolver("leave", async ({ requesterId }) => {
-  const manager = await findReportingManager(requesterId);        // provided by the Employee master
-  return manager ? [{ approverUserId: manager.userId }, { approverRole: "HR" }] : [{ approverRole: "HR" }];
-});
+// A module can still register its own rule for its own type key.
+registerApproverResolver("my-type", async ({ requesterId }) => [{ approverRole: "FINANCE" }]);
 ```
 
 If nobody except the requester holds a step's role (for example the only HR person asks for leave), the request goes to the Admins, who can override.
@@ -191,7 +206,7 @@ The sidebar badge and the bell show what is waiting.
 ### Try it without leave or WFH: the sample request
 
 On **All requests**, an **Admin** sees **Create sample approval request** (demo only). It creates a request of the built-in `sample` type
-(handler in `src/modules/approvals/sample-handler.ts`, which does nothing when decided) with one step (HR) or two (HR, then Finance). Sign in as HR and Finance with the test
+(handler in `src/modules/approvals/sample-handler.ts`, which does nothing when decided) with one step (HR), two (HR, then Finance) or, when the Admin has an employee record, the requester's reporting manager then HR. Sign in as HR and Finance with the test
 accounts to approve or reject it, then check the bell, the email outbox and the audit trail. It has no business effect. It is Admin-only on the server, not just hidden.
 
 ### Reading approvals from your own screens

@@ -57,7 +57,12 @@ AUTH_SECRET    a freshly generated random secret (48 random bytes)
 SESSION_HOURS  8
 APP_URL        https://team.solidcam.in
 SHOW_TEST_LOGINS false
+FIELD_ENCRYPTION_KEY  a random 32-byte key, base64 (npm run secret:field). Needed for the Employee master's PAN / bank fields
 ```
+
+> **`FIELD_ENCRYPTION_KEY` must be backed up** in a password manager, separately from the server. It encrypts PAN, Aadhaar (last 4), bank and UAN
+> details in the database. If it is lost those values cannot be recovered, and if it is changed without keeping the old one in
+> `FIELD_ENCRYPTION_KEY_PREVIOUS` they become unreadable. The portal starts without it; only saving or revealing sensitive employee fields is switched off.
 
 > **Important: this one database is now your production database.** The database `solidin_db0` already contains
 > the four test users (`admin@hrms.test`, `hr@hrms.test`, `finance@hrms.test`, `staff@hrms.test`, password

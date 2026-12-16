@@ -7,6 +7,7 @@ import { generateTempPassword } from "@/lib/auth/password-policy";
 import { logAudit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { ROLE_LABELS, type Role } from "@/lib/rbac/roles";
+import { prepareNewUser } from "./provision";
 import { checkUserChange, type AccountStatus, type UserChange } from "./rules";
 import { accessActionSchema, createUserSchema, roleSchema, userIdSchema } from "./schema";
 
@@ -37,10 +38,10 @@ export async function createUserAction(_prev: UserActionResult, formData: FormDa
   const parsed = createUserSchema.safeParse({ name: formData.get("name"), email: formData.get("email"), role: formData.get("role") });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the details and try again." };
 
-  const tempPassword = generateTempPassword();
+  const { data, tempPassword } = await prepareNewUser(parsed.data);
   try {
     const created = await db.user.create({
-      data: { ...parsed.data, passwordHash: await hashPassword(tempPassword), mustChangePassword: true },
+      data,
       select: { id: true, name: true, email: true, role: true },
     });
     await logAudit({ userId: admin.id, action: "user.created", entity: "user", entityId: created.id, detail: { email: created.email, role: created.role } });

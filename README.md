@@ -6,9 +6,13 @@ for four kinds of people - **Admin, HR, Finance and Staff**.
 This README is written so that you can set the project up and start working **without asking anyone**.
 If any step does not work, jump to [Troubleshooting](#troubleshooting).
 
-> **Status: foundation plus the shared engines.** Login, roles and role-based access, the database, an empty
-> dashboard per role, User management, the Audit trail, and the two engines other modules plug into -
-> **Notifications & email** (the bell, `/modules/notifications`) and **Approvals** (`/modules/approvals`) - are done.
+> **Status: foundation, shared engines and the Employee master.** Login, roles and role-based access, the database, an empty
+> dashboard per role, User management, the Audit trail, the two engines other modules plug into -
+> **Notifications & email** (the bell, `/modules/notifications`) and **Approvals** (`/modules/approvals`) - and the
+> **Employee master** (`/modules/employees`, Admin and HR only: employee records, reporting manager, encrypted and masked
+> PAN / Aadhaar / bank details with an audited "Reveal", portal logins, and "reporting manager, then HR" approvals) are done.
+> It comes with an interim **Organisation masters** screen (`/modules/org-masters`: departments, designations, locations),
+> which Vaibhav takes over - see [docs/HANDOFF_ORG_MASTERS.md](docs/HANDOFF_ORG_MASTERS.md).
 > The remaining HR modules are built one by one - see [docs/MODULES.md](docs/MODULES.md) for who builds what, and
 > [docs/ENGINES.md](docs/ENGINES.md) for how leave, WFH and attendance corrections use the two engines.
 > Every table is described in [docs/DATABASE.md](docs/DATABASE.md).
@@ -108,10 +112,24 @@ Environment variables are settings and secrets that must **not** be in Git. They
 | `APP_URL` | Address of the app | `http://localhost:3000` |
 | `SHOW_TEST_LOGINS` | `true` shows one-click test-login buttons on the login page (development only) | `true` |
 | `SHADOW_DATABASE_URL` | Leave empty for local work | |
+| `FIELD_ENCRYPTION_KEY` | **Needed only to save or reveal sensitive employee details** (PAN, Aadhaar last 4, bank, UAN). 32 random bytes, base64: run `npm run secret:field` and paste the output. Without it the portal works and those fields show a clear "not configured" message. See [Sensitive employee data](#sensitive-employee-data-field-encryption) | `q3...=` |
+| `FIELD_ENCRYPTION_KEY_PREVIOUS` | **Optional.** Old key(s), comma separated, only while you rotate the key | |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_SECURE` | **Optional.** Mail account used for notification emails. Leave empty in development: emails are then recorded as "Skipped" (Admin > Notifications > Email outbox) and nothing is sent | |
 
 > `.env` is already in `.gitignore`. **Never commit it, never paste its contents in chat or issues.**
 > `.env.example` is the template that *is* committed - it must only ever contain placeholders.
+
+### Sensitive employee data (field encryption)
+
+The Employee master stores PAN, the last 4 digits of Aadhaar, bank account, IFSC, bank name and UAN **encrypted in the database** (AES-256-GCM,
+`src/lib/crypto/field-encryption.ts`). The key is `FIELD_ENCRYPTION_KEY`:
+
+1. `npm run secret:field` prints a new key (32 random bytes, base64). Put it in `.env` (never in Git, chat or tickets).
+2. **Back the key up in a password manager.** If it is lost, the encrypted values cannot be recovered; nobody, including the developers, can decrypt them without it.
+3. Each stored value records which key encrypted it, so you can **rotate**: put the new key in `FIELD_ENCRYPTION_KEY` and the old one in `FIELD_ENCRYPTION_KEY_PREVIOUS`;
+   values stay readable and are re-encrypted with the new key whenever they are next saved.
+4. Without the key the rest of the portal keeps working; only saving or revealing sensitive fields shows "Sensitive employee details are switched off because FIELD_ENCRYPTION_KEY is not set".
+5. Every "Reveal" is written to the audit trail (`employee.sensitive_viewed`: who, which field, when; never the value).
 
 ## 6. Set up the database
 
@@ -185,7 +203,7 @@ With the app running, open a **second** terminal and run:
 npm run test:rbac
 ```
 
-It logs in as every role and checks that each can open only what they should (about 175 checks, including the notifications and approvals pages).
+It logs in as every role and checks that each can open only what they should (about 210 checks, including the notifications, approvals, Employee master and Organisation masters pages).
 Expected last line: `RBAC smoke test: ... checks passed, 0 failed.` On Windows PowerShell the app's address is the default
 `http://localhost:3000`; if you run on another port set `BASE_URL` first (for example `$env:BASE_URL="http://localhost:3100"`).
 
@@ -219,17 +237,20 @@ india-hrms-portal/
 │  ├─ MODULES.md               who builds which module, order, dependencies
 │  ├─ BUILDING_A_MODULE.md     step-by-step guide with code examples
 │  ├─ ENGINES.md               how to use notify() and the approvals engine from your module
-│  └─ DATABASE.md              every table, column and relation (with an ER diagram)
+│  ├─ DATABASE.md              every table, column and relation (with an ER diagram)
+│  └─ HANDOFF_ORG_MASTERS.md   note to Vaibhav: the interim org-masters module and what to keep stable
 ├─ prisma/
 │  ├─ schema/
 │  │  ├─ _base.prisma          database connection + generator (do not edit)
 │  │  ├─ identity.prisma       users + audit log (Mihir)
 │  │  ├─ notifications.prisma  notifications + email outbox (Mihir)
 │  │  ├─ approvals.prisma      approval requests + steps (Mihir)
+│  │  ├─ org-masters.prisma    departments, designations, locations (Vaibhav; interim version by Mihir)
+│  │  ├─ employees.prisma      employees + encrypted sensitive details (Mihir)
 │  │  └─ <module>.prisma       ONE file per module (you add yours)
 │  ├─ migrations/              generated database changes (committed, never hand-edited)
 │  └─ seed.ts                  creates the 4 test users
-├─ scripts/                    check-db.ts, rbac-smoke.ts, engines-integration.ts
+├─ scripts/                    check-db.ts, rbac-smoke.ts, engines-integration.ts, employees-integration.ts
 ├─ public/                     static files (logo)
 ├─ src/
 │  ├─ app/
@@ -329,7 +350,9 @@ Your assigned modules are listed in [docs/MODULES.md](docs/MODULES.md). To build
 | `npm test` | Unit tests |
 | `npm run test:rbac` | Role access test against the running app |
 | `npm run test:engines` | Integration test of the approvals and notifications engines against your **local** database (refuses any non-local `DATABASE_URL`) |
+| `npm run test:employees` | Integration test of the Employee master (encryption at rest, masks, tamper checks, approval resolver) against your **local** database (refuses any non-local `DATABASE_URL`; uses a throw-away key) |
 | `npm run secret` | Print a random secret for `AUTH_SECRET` |
+| `npm run secret:field` | Print a new random `FIELD_ENCRYPTION_KEY` (see above) |
 | `npm run db:setup` | Apply all migrations, regenerate the Prisma client, and seed the test users |
 | `npm run db:migrate:deploy` | Apply existing migrations only |
 | `npm run db:migrate:dev -- --name <what>` | Create a **new** migration after editing a `.prisma` file (local DB only) |

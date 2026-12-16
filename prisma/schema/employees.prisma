@@ -1,0 +1,107 @@
+// Module owner: Mihir. Employee master: one record per person who works (or worked) at the company.
+// An Employee is NOT the same thing as a portal login (User): the optional `userId` link connects the two.
+// Sensitive identity and bank details live in a separate table and are encrypted at rest (AES-256-GCM,
+// see src/lib/crypto/field-encryption.ts). Only Admin and HR can read them.
+
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERN
+}
+
+enum EmployeeStatus {
+  ACTIVE
+  ON_NOTICE
+  EXITED
+}
+
+enum Gender {
+  FEMALE
+  MALE
+  OTHER
+  PREFER_NOT_TO_SAY
+}
+
+enum WorkMode {
+  OFFICE
+  HYBRID
+  REMOTE
+}
+
+model Employee {
+  id           String  @id @default(uuid()) @db.Uuid
+  /// Human-friendly unique code such as SCI-0001, generated on create.
+  employeeCode String  @unique @map("employee_code")
+  /// The portal login of this person, when they have one. At most one employee per user.
+  userId       String? @unique @map("user_id") @db.Uuid
+
+  firstName     String    @map("first_name")
+  lastName      String    @map("last_name")
+  workEmail     String    @unique @map("work_email")
+  personalEmail String?   @map("personal_email")
+  phone         String?
+  dateOfBirth   DateTime? @map("date_of_birth") @db.Date
+  gender        Gender?
+
+  dateOfJoining  DateTime       @map("date_of_joining") @db.Date
+  dateOfLeaving  DateTime?      @map("date_of_leaving") @db.Date
+  employmentType EmploymentType @map("employment_type")
+  status         EmployeeStatus @default(ACTIVE)
+  workMode       WorkMode?      @map("work_mode")
+
+  departmentId       String  @map("department_id") @db.Uuid
+  designationId      String  @map("designation_id") @db.Uuid
+  locationId         String  @map("location_id") @db.Uuid
+  /// Who this person reports to (another employee). Never themselves, never a cycle.
+  reportingManagerId String? @map("reporting_manager_id") @db.Uuid
+
+  emergencyContactName  String? @map("emergency_contact_name")
+  emergencyContactPhone String? @map("emergency_contact_phone")
+  address               String?
+
+  createdById String?  @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user             User?              @relation("EmployeeUser", fields: [userId], references: [id], onDelete: SetNull)
+  createdBy        User?              @relation("EmployeeCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  department       Department         @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  designation      Designation        @relation(fields: [designationId], references: [id], onDelete: Restrict)
+  location         Location           @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  reportingManager Employee?          @relation("ReportingLine", fields: [reportingManagerId], references: [id], onDelete: SetNull)
+  directReports    Employee[]         @relation("ReportingLine")
+  sensitive        EmployeeSensitive?
+
+  @@index([status])
+  @@index([departmentId])
+  @@index([designationId])
+  @@index([locationId])
+  @@index([reportingManagerId])
+  @@index([lastName, firstName])
+  @@map("employees")
+}
+
+/// Encrypted sensitive details (1:1 with Employee). Every `*Enc` column holds an AES-256-GCM token
+/// ("enc:v1:<key id>:<iv>:<tag>:<ciphertext>"), never a plain value.
+model EmployeeSensitive {
+  id         String @id @default(uuid()) @db.Uuid
+  employeeId String @unique @map("employee_id") @db.Uuid
+
+  panNumberEnc         String? @map("pan_number_enc")
+  /// Only the last 4 digits of the Aadhaar number are ever stored (data minimisation).
+  aadhaarLast4Enc      String? @map("aadhaar_last4_enc")
+  bankAccountNumberEnc String? @map("bank_account_number_enc")
+  bankIfscEnc          String? @map("bank_ifsc_enc")
+  bankNameEnc          String? @map("bank_name_enc")
+  uanNumberEnc         String? @map("uan_number_enc")
+
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  employee  Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  updatedBy User?    @relation("EmployeeSensitiveUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("employee_sensitive")
+}

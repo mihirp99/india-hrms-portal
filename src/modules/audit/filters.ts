@@ -10,6 +10,8 @@ export const AUDIT_CATEGORIES = [
   { value: "denied", label: "Access denied", prefixes: ["access.denied"] },
   { value: "users", label: "User management", prefixes: ["user."] },
   { value: "approvals", label: "Approvals", prefixes: ["approval."] },
+  { value: "employees", label: "Employee records", prefixes: ["employee."] },
+  { value: "org", label: "Organisation masters", prefixes: ["org."] },
   { value: "email", label: "Email", prefixes: ["email."] },
 ] as const;
 

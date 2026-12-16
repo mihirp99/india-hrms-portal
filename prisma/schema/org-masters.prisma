@@ -1,0 +1,46 @@
+// Module owner: Vaibhav (org-masters). INTERIM VERSION seeded by Mihir so the Employee master was not blocked.
+// See docs/HANDOFF_ORG_MASTERS.md. Vaibhav may extend this file, but please keep the model and table names
+// (Department / departments, Designation / designations, Location / locations) and the field names below stable:
+// the Employee master points at them with foreign keys.
+
+model Department {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique
+  /// Short unique code, upper case, for example "ENG" or "HR".
+  code      String   @unique
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Back-link required by the Employee master (employees.prisma). Keep it when you restyle this file.
+  employees Employee[]
+
+  @@map("departments")
+}
+
+model Designation {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique
+  /// Short unique code, upper case, for example "SE" or "MGR".
+  code      String   @unique
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  employees Employee[]
+
+  @@map("designations")
+}
+
+model Location {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique
+  isActive  Boolean  @default(true) @map("is_active")
+  address   String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  employees Employee[]
+
+  @@map("locations")
+}

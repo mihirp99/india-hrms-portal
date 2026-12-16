@@ -17,13 +17,15 @@
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "secret": "node -e \"console.log(require('crypto').randomBytes(48).toString('base64'))\"",
+    "secret:field": "node -e \"console.log(require('crypto').randomBytes(32).toString('base64'))\"",
     "db:check": "tsx scripts/check-db.ts",
     "admin:create": "tsx scripts/create-admin.ts",
     "users:remove-test": "tsx scripts/remove-test-users.ts",
     "db:setup": "prisma migrate deploy && prisma generate && prisma db seed",
     "test": "tsx --test \"src/**/*.test.ts\"",
     "test:rbac": "tsx scripts/rbac-smoke.ts",
-    "test:engines": "tsx --conditions=react-server scripts/engines-integration.ts"
+    "test:engines": "tsx --conditions=react-server scripts/engines-integration.ts",
+    "test:employees": "tsx --conditions=react-server scripts/employees-integration.ts"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",

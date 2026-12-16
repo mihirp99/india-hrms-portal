@@ -49,6 +49,9 @@ async function main() {
   check("anonymous /modules/notifications redirects to /login", isRedirectTo(await get("/modules/notifications"), "/login"));
   check("anonymous /modules/notifications/outbox redirects to /login", isRedirectTo(await get("/modules/notifications/outbox"), "/login"));
   check("anonymous /modules/approvals redirects to /login", isRedirectTo(await get("/modules/approvals"), "/login"));
+  for (const path of ["/modules/employees", "/modules/employees/new", "/modules/employees/00000000-0000-4000-8000-000000000000", "/modules/employees/00000000-0000-4000-8000-000000000000/edit", "/modules/org-masters"]) {
+    check(`anonymous ${path} redirects to /login`, isRedirectTo(await get(path), "/login"));
+  }
 
   // ---- bad logins
   check("unknown email is rejected", (await login("nobody@hrms.test", "whatever")).status === 401);
@@ -93,6 +96,26 @@ async function main() {
     }
     check(`${role}: unknown approval request is 404`, (await get("/modules/approvals/00000000-0000-4000-8000-000000000000", cookie)).status === 404);
     check(`${role}: malformed approval id is 404`, (await get("/modules/approvals/not-an-id", cookie)).status === 404);
+
+    // Employee master and organisation masters: Admin and HR only, including every sub-page. Other roles are sent to
+    // /forbidden before anything about employees is looked up (so an unknown id is not even a 404 for them).
+    const unknownEmployee = "00000000-0000-4000-8000-000000000000";
+    const staffBlocked = role !== "ADMIN" && role !== "HR";
+    const employeePages: Array<[string, number]> = [
+      ["/modules/employees?q=asha&status=ACTIVE&page=2", 200],
+      ["/modules/employees/new", 200],
+      [`/modules/employees/${unknownEmployee}`, 404],
+      [`/modules/employees/${unknownEmployee}?tab=sensitive`, 404],
+      [`/modules/employees/${unknownEmployee}/edit`, 404],
+      ["/modules/employees/not-an-id", 404],
+      ["/modules/org-masters?tab=location", 200],
+      ["/modules/org-masters?tab=designation", 200],
+    ];
+    for (const [path, allowedStatus] of employeePages) {
+      const res = await get(path, cookie);
+      if (staffBlocked) check(`${role}: ${path} is blocked`, isRedirectTo(res, "/forbidden"), `status ${res.status} ${res.location}`);
+      else check(`${role}: ${path} is ${allowedStatus}`, res.status === allowedStatus, `status ${res.status}`);
+    }
 
     check(`${role}: /modules/does-not-exist is 404`, (await get("/modules/does-not-exist", cookie)).status === 404);
     check(`${role}: /login redirects to own dashboard`, isRedirectTo(await get("/login", cookie), ROLE_HOME[role]));

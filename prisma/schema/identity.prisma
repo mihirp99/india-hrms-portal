@@ -36,6 +36,11 @@ model User {
   approvalStepsAssigned ApprovalStep[]    @relation("ApprovalStepApprover")
   approvalStepsDecided  ApprovalStep[]    @relation("ApprovalStepDecider")
 
+  // Back-links for the Employee master.
+  employee                 Employee?           @relation("EmployeeUser")
+  employeesCreated         Employee[]          @relation("EmployeeCreatedBy")
+  employeeSensitiveUpdated EmployeeSensitive[] @relation("EmployeeSensitiveUpdatedBy")
+
   @@map("users")
 }
 
