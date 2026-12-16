@@ -20,6 +20,7 @@ export function withRole<C = unknown>(allowed: readonly Role[], handler: Handler
   return async (request: Request, context: C): Promise<Response> => {
     const user = await getCurrentUser();
     if (!user) return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+    if (user.mustChangePassword) return NextResponse.json({ error: "Change your temporary password first.", code: "PASSWORD_CHANGE_REQUIRED" }, { status: 403 });
     if (!allowed.includes(user.role)) {
       await logAudit({ userId: user.id, action: "access.denied", entity: "api", detail: { path: new URL(request.url).pathname, role: user.role } });
       return NextResponse.json({ error: "You do not have access to this." }, { status: 403 });
@@ -32,6 +33,7 @@ export function withModule<C = unknown>(moduleKey: string, handler: Handler<C>) 
   return async (request: Request, context: C): Promise<Response> => {
     const user = await getCurrentUser();
     if (!user) return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+    if (user.mustChangePassword) return NextResponse.json({ error: "Change your temporary password first.", code: "PASSWORD_CHANGE_REQUIRED" }, { status: 403 });
     if (!canAccessModule(user.role, moduleKey)) {
       await logAudit({ userId: user.id, action: "access.denied", entity: "module", entityId: moduleKey, detail: { role: user.role } });
       return NextResponse.json({ error: "You do not have access to this." }, { status: 403 });

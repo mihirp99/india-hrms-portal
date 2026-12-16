@@ -50,7 +50,7 @@ Everything is TypeScript, so your editor will tell you about mistakes before you
 | **Node.js** | **20.19 or newer** (22 LTS recommended) | `node -v` | https://nodejs.org (choose LTS). This also installs `npm`. |
 | **Cursor** | latest | - | https://cursor.com |
 | **PostgreSQL** | 15 or newer | see step 6 | Easiest: **Docker Desktop** (https://www.docker.com/products/docker-desktop). Or the normal PostgreSQL installer. |
-| **GitHub account** | - | - | Accept the invitation to the `solidcam-web/india-hrms-portal` repository (check your email `vaibhav.saxena@solidcam.com`). |
+| **GitHub account** | - | - | Accept the invitation to the `mihirp99/india-hrms-portal` repository on GitHub (open https://github.com/mihirp99/india-hrms-portal/invitations or check the email of your GitHub account). |
 
 You do **not** need `openssl`, `psql` or any global npm packages.
 
@@ -61,7 +61,7 @@ You do **not** need `openssl`, `psql` or any global npm packages.
    [personal access token](https://github.com/settings/tokens) as the password, or sign in through the browser):
 
    ```bash
-   git clone https://github.com/solidcam-web/india-hrms-portal.git
+   git clone https://github.com/mihirp99/india-hrms-portal.git
    cd india-hrms-portal
    ```
 
@@ -202,6 +202,7 @@ Try opening a page your role should not see (for example log in as HR and visit 
 
 **Security notes**
 
+- **Real people get their own accounts.** An Admin opens *User & access management* (`/modules/users`), clicks **Add user**, and shares the one-time temporary password privately. The person must choose their own password the first time they sign in. Admins can also change roles, reset passwords, lock and deactivate accounts there. Every one of these actions appears in *Audit trail* (`/modules/audit`).
 - Test users exist for development and demos. They must be **deactivated or deleted before real employees use the portal.**
 - 5 wrong passwords lock an account for 15 minutes. If you lock a test user, run `npm run db:seed` to reset it.
 

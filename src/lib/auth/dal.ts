@@ -19,6 +19,8 @@ export interface CurrentUser {
   name: string;
   email: string;
   role: Role;
+  /** True right after an Admin created the account or reset the password: the user must pick their own first. */
+  mustChangePassword: boolean;
 }
 
 export async function createSession(user: { id: string; role: Role }): Promise<void> {
@@ -37,17 +39,18 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
   const user = await db.user.findUnique({
     where: { id: session.userId },
-    select: { id: true, name: true, email: true, role: true, status: true },
+    select: { id: true, name: true, email: true, role: true, status: true, mustChangePassword: true },
   });
   if (!user || user.status !== "ACTIVE") return null;
 
-  return { id: user.id, name: user.name, email: user.email, role: user.role };
+  return { id: user.id, name: user.name, email: user.email, role: user.role, mustChangePassword: user.mustChangePassword };
 });
 
-/** For pages: must be logged in, otherwise go to /login. */
+/** For pages: must be logged in, otherwise go to /login. A temporary password must be replaced first. */
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  if (user.mustChangePassword) redirect("/change-password");
   return user;
 }
 

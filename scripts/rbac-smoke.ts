@@ -43,6 +43,7 @@ async function main() {
   check("anonymous /admin redirects to /login", isRedirectTo(await get("/admin"), "/login"));
   check("anonymous /api/me is 401", (await get("/api/me")).status === 401);
   check("anonymous /api/admin/users is 401", (await get("/api/admin/users")).status === 401);
+  check("anonymous /change-password redirects to /login", isRedirectTo(await get("/change-password"), "/login"));
   check("health endpoint is public", (await get("/api/health")).status === 200);
 
   // ---- bad logins
@@ -56,6 +57,7 @@ async function main() {
     check(`${role}: can sign in`, status === 200 && !!cookie, `status ${status}`);
     if (!cookie) continue;
 
+    check(`${role}: /change-password is reachable when signed in`, (await get("/change-password", cookie)).status === 200);
     check(`${role}: /api/me is 200`, (await get("/api/me", cookie)).status === 200);
     check(
       `${role}: /api/admin/users is ${role === "ADMIN" ? "200" : "403"}`,

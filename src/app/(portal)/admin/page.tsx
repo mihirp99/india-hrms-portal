@@ -34,8 +34,8 @@ export default async function AdminDashboardPage() {
           <InfoCards
             heading="What Admin controls"
             cards={[
-              { title: "Users & roles", text: "Create accounts, assign Admin / HR / Finance / Staff, lock or deactivate people. The management screen is a planned module." },
-              { title: "Audit trail", text: "Every login, failed login and denied access is already recorded. The viewer screen is a planned module." },
+              { title: "Users & roles", text: "Create accounts, assign Admin / HR / Finance / Staff, reset passwords, lock or deactivate people. Open User & access management in the menu." },
+              { title: "Audit trail", text: "Every sign-in, failed sign-in, denied access and account change is recorded. Open Audit trail in the menu to search it." },
               { title: "Company settings", text: "Company profile and configuration. Planned module." },
             ]}
           />

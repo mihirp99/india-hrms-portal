@@ -25,8 +25,8 @@ responsibility an employee has (approving their team's requests), added later.
 |---|---|---|---|---|
 | 1 | Authentication & sessions (`auth`) | Login, logout, signed session cookie, lockout after 5 failed attempts | all | **Live** |
 | 2 | Roles & permissions (`rbac`) | Role checks on every page and API; module registry | all | **Live** |
-| 3 | User & access management (`users`) | Admin creates users, assigns roles, locks/unlocks, deactivates | Admin | Planned |
-| 4 | Audit trail (`audit`) | Viewer for "who did what and when" (the log itself is already written) | Admin | Planned |
+| 3 | User & access management (`users`) | Admin creates users, assigns roles, locks/unlocks, deactivates, resets passwords | Admin | **Live** |
+| 4 | Audit trail (`audit`) | Viewer for "who did what and when" (the log itself is already written) | Admin | **Live** |
 | 5 | Employee master (`employees`) | Employee records, reporting manager, sensitive fields protected | Admin, HR | Planned |
 | 6 | New joiner & Day-1 onboarding (`onboarding`) | Create employee, Day-1 checklist, welcome email | Admin, HR | Planned |
 | 7 | Attendance (`attendance`) | Check-in / check-out on server time, breaks, working hours | all | Planned |

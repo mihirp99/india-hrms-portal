@@ -16,6 +16,7 @@ interface LinkButtonProps {
   variant?: ButtonProps["variant"];
   color?: ButtonProps["color"];
   size?: ButtonProps["size"];
+  disabled?: ButtonProps["disabled"];
   sx?: ButtonProps["sx"];
 }
 
