@@ -1,0 +1,119 @@
+// Module owner: Mihir. Leave management.
+// Leave types are DATA, created by Admin/HR in the portal (nothing is seeded). Balances are an append-only ledger:
+// a row is never edited or deleted by the app; corrections are new rows (REVERSAL or ADJUSTMENT).
+
+enum LeaveEntryKind {
+  GRANT
+  DEBIT
+  REVERSAL
+  ADJUSTMENT
+  CARRY_FORWARD
+  EXPIRE
+}
+
+enum LeaveRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+/// Which part of a day is taken. On the first day of a range FIRST_HALF/SECOND_HALF means a half day on that day.
+enum LeaveHalf {
+  FULL
+  FIRST_HALF
+  SECOND_HALF
+}
+
+model LeaveType {
+  id                          String   @id @default(uuid()) @db.Uuid
+  name                        String   @unique
+  /// Short unique code, upper case, for example "CL".
+  code                        String   @unique
+  /// Days granted at the start of each leave year (calendar year).
+  annualQuota                 Decimal  @default(0) @map("annual_quota") @db.Decimal(5, 1)
+  isPaid                      Boolean  @default(true) @map("is_paid")
+  allowHalfDay                Boolean  @default(true) @map("allow_half_day")
+  /// The most that moves into the next year when Admin/HR runs "Carry forward". 0 = nothing carries over.
+  carryForwardLimit           Decimal  @default(0) @map("carry_forward_limit") @db.Decimal(5, 1)
+  allowNegativeBalance        Boolean  @default(false) @map("allow_negative_balance")
+  maxConsecutiveDays          Int?     @map("max_consecutive_days")
+  minNoticeDays               Int      @default(0) @map("min_notice_days")
+  requiresReasonAlways        Boolean  @default(true) @map("requires_reason_always")
+  /// Recorded only: the portal shows a reminder, there is no upload yet.
+  attachmentRequiredAfterDays Int?     @map("attachment_required_after_days")
+  /// false (default): weekly offs and holidays inside a leave are not counted. true: every calendar day counts.
+  countWeekendsAndHolidays    Boolean  @default(false) @map("count_weekends_and_holidays")
+  /// null = any employee may use it.
+  applicableGender            Gender?  @map("applicable_gender")
+  isActive                    Boolean  @default(true) @map("is_active")
+  sortOrder                   Int      @default(0) @map("sort_order")
+  createdAt                   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  entries  LeaveBalanceEntry[]
+  requests LeaveRequest[]
+
+  @@index([isActive, sortOrder])
+  @@map("leave_types")
+}
+
+model LeaveBalanceEntry {
+  id             String         @id @default(uuid()) @db.Uuid
+  employeeId     String         @map("employee_id") @db.Uuid
+  leaveTypeId    String         @map("leave_type_id") @db.Uuid
+  /// The leave year (calendar year) the entry belongs to.
+  year           Int
+  kind           LeaveEntryKind
+  /// Signed: GRANT, REVERSAL and CARRY_FORWARD add; DEBIT and EXPIRE subtract; ADJUSTMENT either.
+  days           Decimal        @db.Decimal(6, 1)
+  leaveRequestId String?        @map("leave_request_id") @db.Uuid
+  note           String?
+  /// Makes automatic entries safe to repeat, e.g. "grant:<employeeId>:<typeId>:<year>". Null for manual adjustments.
+  idempotencyKey String?        @unique @map("idempotency_key")
+  createdById    String?        @map("created_by_id") @db.Uuid
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  employee     Employee      @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  leaveType    LeaveType     @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+  leaveRequest LeaveRequest? @relation(fields: [leaveRequestId], references: [id], onDelete: Restrict)
+  createdBy    User?         @relation("LeaveEntryCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([employeeId, leaveTypeId, year])
+  @@index([leaveRequestId])
+  @@map("leave_balance_entries")
+}
+
+model LeaveRequest {
+  id                String             @id @default(uuid()) @db.Uuid
+  employeeId        String             @map("employee_id") @db.Uuid
+  leaveTypeId       String             @map("leave_type_id") @db.Uuid
+  startDate         DateTime           @map("start_date") @db.Date
+  endDate           DateTime           @map("end_date") @db.Date
+  /// Half-day on the first day of the range (FULL = the whole day).
+  startHalf         LeaveHalf          @default(FULL) @map("start_half")
+  /// Half-day on the last day of the range.
+  endHalf           LeaveHalf          @default(FULL) @map("end_half")
+  /// Leave days counted, worked out by the server (weekly offs and holidays excluded unless the type counts them).
+  days              Decimal            @db.Decimal(5, 1)
+  /// The same days split by leave year, e.g. {"2026": 2, "2027": 1.5}. Frozen when the request is made.
+  daysByYear        Json               @map("days_by_year")
+  reason            String?
+  status            LeaveRequestStatus @default(PENDING)
+  approvalRequestId String?            @unique @map("approval_request_id") @db.Uuid
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  decidedAt         DateTime?          @map("decided_at") @db.Timestamptz(6)
+  cancelledAt       DateTime?          @map("cancelled_at") @db.Timestamptz(6)
+  cancelReason      String?            @map("cancel_reason")
+
+  employee        Employee            @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  leaveType       LeaveType           @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+  approvalRequest ApprovalRequest?    @relation(fields: [approvalRequestId], references: [id], onDelete: SetNull)
+  entries         LeaveBalanceEntry[]
+
+  @@index([employeeId, status])
+  @@index([status, startDate])
+  @@index([startDate, endDate])
+  @@index([leaveTypeId])
+  @@map("leave_requests")
+}

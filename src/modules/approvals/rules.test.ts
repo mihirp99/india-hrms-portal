@@ -119,6 +119,11 @@ describe("canCancel", () => {
     assert.equal(canCancel({ actor: { id: HR_USER, role: "HR" }, request: request() }).ok, false);
     assert.equal(canCancel({ actor: { id: OTHER, role: "FINANCE" }, request: request() }).ok, false);
   });
+  it("lets a module name extra roles that may cancel on the requester's behalf (leave: HR)", () => {
+    assert.equal(canCancel({ actor: { id: HR_USER, role: "HR" }, request: request(), allowRoles: ["HR"] }).ok, true);
+    assert.equal(canCancel({ actor: { id: OTHER, role: "FINANCE" }, request: request(), allowRoles: ["HR"] }).ok, false);
+    assert.equal(canCancel({ actor: { id: HR_USER, role: "HR" }, request: request({ status: "APPROVED" }), allowRoles: ["HR"] }).ok, false);
+  });
   it("refuses once decided", () => {
     for (const status of ["APPROVED", "REJECTED", "CANCELLED"] as const) {
       assert.equal(canCancel({ actor: { id: REQUESTER, role: "STAFF" }, request: request({ status }) }).ok, false);

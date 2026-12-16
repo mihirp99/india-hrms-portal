@@ -64,15 +64,17 @@ model Employee {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  user             User?              @relation("EmployeeUser", fields: [userId], references: [id], onDelete: SetNull)
-  createdBy        User?              @relation("EmployeeCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  department       Department         @relation(fields: [departmentId], references: [id], onDelete: Restrict)
-  designation      Designation        @relation(fields: [designationId], references: [id], onDelete: Restrict)
-  location         Location           @relation(fields: [locationId], references: [id], onDelete: Restrict)
-  reportingManager Employee?          @relation("ReportingLine", fields: [reportingManagerId], references: [id], onDelete: SetNull)
-  directReports    Employee[]         @relation("ReportingLine")
+  user             User?               @relation("EmployeeUser", fields: [userId], references: [id], onDelete: SetNull)
+  createdBy        User?               @relation("EmployeeCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  department       Department          @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  designation      Designation         @relation(fields: [designationId], references: [id], onDelete: Restrict)
+  location         Location            @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  reportingManager Employee?           @relation("ReportingLine", fields: [reportingManagerId], references: [id], onDelete: SetNull)
+  directReports    Employee[]          @relation("ReportingLine")
   sensitive        EmployeeSensitive?
-  onboarding       Onboarding?        @relation("EmployeeOnboarding")
+  onboarding       Onboarding?         @relation("EmployeeOnboarding")
+  leaveEntries     LeaveBalanceEntry[]
+  leaveRequests    LeaveRequest[]
 
   @@index([status])
   @@index([departmentId])

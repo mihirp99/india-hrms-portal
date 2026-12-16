@@ -91,10 +91,10 @@ export function checkComment(decision: Decision, comment: string | null | undefi
 }
 
 /** Only the requester or an Admin may withdraw a request, and only while it is pending. */
-export function canCancel(input: { actor: RuleActor; request: Pick<RuleRequest, "requesterId" | "status"> }): { ok: true } | { ok: false; reason: string } {
+export function canCancel(input: { actor: RuleActor; request: Pick<RuleRequest, "requesterId" | "status">; allowRoles?: readonly Role[] }): { ok: true } | { ok: false; reason: string } {
   const { actor, request } = input;
   if (request.status !== "PENDING") return { ok: false, reason: `This request is already ${request.status.toLowerCase()} and can no longer be cancelled.` };
-  if (actor.id !== request.requesterId && actor.role !== "ADMIN") return { ok: false, reason: "Only the person who made the request, or an Admin, can cancel it." };
+  if (actor.id !== request.requesterId && actor.role !== "ADMIN" && !input.allowRoles?.includes(actor.role)) return { ok: false, reason: "Only the person who made the request, or an Admin, can cancel it." };
   return { ok: true };
 }
 

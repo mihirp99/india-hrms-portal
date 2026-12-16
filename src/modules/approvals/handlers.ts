@@ -62,6 +62,23 @@ export interface ApprovalHandler {
   describe(request: ApprovalRequestInfo): Promise<ApprovalDescription> | ApprovalDescription;
 }
 
+/**
+ * Throw this from onApproved / onRejected / onCancelled when the business rule says "not possible" (for example
+ * "not enough leave balance"). The decision is rolled back exactly as for any other error, but the approver is
+ * shown YOUR message instead of the generic "could not be saved" text. Keep the message plain English, no secrets.
+ */
+export class HandlerRefusal extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "HandlerRefusal";
+  }
+}
+
+/** True for a HandlerRefusal even when the class was loaded twice by the bundler (compares the name, not the identity). */
+export function isHandlerRefusal(error: unknown): error is HandlerRefusal {
+  return error instanceof Error && error.name === "HandlerRefusal";
+}
+
 const TYPE_KEY = /^[a-z][a-z0-9_-]{0,49}$/;
 
 // Next.js can load a module more than once (one copy per route bundle), so the registry lives on globalThis.

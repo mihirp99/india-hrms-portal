@@ -35,6 +35,14 @@ erDiagram
     users |o--o{ onboarding_tasks : "manager assigned (assignee_user_id, set null)"
     users |o--o{ onboarding_tasks : "completed by (completed_by_id, set null)"
 
+    employees ||--o{ leave_balance_entries : "ledger of (employee_id, restrict)"
+    employees ||--o{ leave_requests : "applies (employee_id, restrict)"
+    leave_types ||--o{ leave_balance_entries : "kind of leave (leave_type_id, restrict)"
+    leave_types ||--o{ leave_requests : "kind of leave (leave_type_id, restrict)"
+    leave_requests |o--o{ leave_balance_entries : "debits and reversals (leave_request_id, restrict)"
+    approval_requests |o--o| leave_requests : "decides (approval_request_id, unique, set null)"
+    users |o--o{ leave_balance_entries : "written by (created_by_id, set null)"
+
     users {
         uuid id PK
         text email UK
@@ -206,6 +214,65 @@ erDiagram
         timestamptz created_at
         timestamptz updated_at
     }
+    leave_types {
+        uuid id PK
+        text name UK
+        text code UK
+        numeric annual_quota
+        boolean is_paid
+        boolean allow_half_day
+        numeric carry_forward_limit
+        boolean allow_negative_balance
+        int max_consecutive_days
+        int min_notice_days
+        boolean requires_reason_always
+        int attachment_required_after_days
+        boolean count_weekends_and_holidays
+        Gender applicable_gender
+        boolean is_active
+        int sort_order
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    leave_requests {
+        uuid id PK
+        uuid employee_id FK
+        uuid leave_type_id FK
+        date start_date
+        date end_date
+        LeaveHalf start_half
+        LeaveHalf end_half
+        numeric days
+        jsonb days_by_year
+        text reason
+        LeaveRequestStatus status
+        uuid approval_request_id FK
+        timestamptz created_at
+        timestamptz decided_at
+        timestamptz cancelled_at
+        text cancel_reason
+    }
+    leave_balance_entries {
+        uuid id PK
+        uuid employee_id FK
+        uuid leave_type_id FK
+        int year
+        LeaveEntryKind kind
+        numeric days
+        uuid leave_request_id FK
+        text note
+        text idempotency_key UK
+        uuid created_by_id FK
+        timestamptz created_at
+    }
+    holidays {
+        uuid id PK
+        date date UK
+        text name
+        boolean is_optional
+        timestamptz created_at
+        timestamptz updated_at
+    }
     onboarding_tasks {
         uuid id PK
         uuid onboarding_id FK
@@ -240,6 +307,9 @@ erDiagram
 | `OnboardingOwnerRole` | `ADMIN`, `HR`, `FINANCE`, `MANAGER` | `onboarding_template_items.owner_role`, `onboarding_tasks.owner_role` |
 | `OnboardingStatus` | `NOT_STARTED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED` | `onboardings.status` |
 | `OnboardingTaskStatus` | `PENDING`, `DONE`, `SKIPPED` | `onboarding_tasks.status` |
+| `LeaveEntryKind` | `GRANT`, `DEBIT`, `REVERSAL`, `ADJUSTMENT`, `CARRY_FORWARD`, `EXPIRE` | `leave_balance_entries.kind` |
+| `LeaveRequestStatus` | `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED` | `leave_requests.status` |
+| `LeaveHalf` | `FULL`, `FIRST_HALF`, `SECOND_HALF` | `leave_requests.start_half`, `end_half` |
 
 ---
 
@@ -516,6 +586,79 @@ A template that was ever used cannot be deleted, only deactivated (`onboardings.
 Indexes: `(onboarding_id, sort_order)`, `(status, due_date)` for the dashboard and reminders, `(assignee_user_id, status)` for My tasks.
 
 ---
+
+## Leave (`prisma/schema/leave.prisma`, owner Mihir) and holidays (`prisma/schema/holidays.prisma`, owner Vaibhav, interim version by Mihir)
+
+How the module works is in [LEAVE.md](LEAVE.md). Leave types are **data**: no migration or seed inserts any. Dates are calendar days (`date`, no time zone). Quantities of days are numeric with one decimal (half days).
+
+### `leave_types`
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | uuid | no | generated | Primary key |
+| `name` / `code` | text | no | | Both unique (case-insensitively checked by the screen). Example: Casual leave / CL |
+| `annual_quota` | numeric(5,1) | no | `0` | Days granted at the start of each leave year. 0 = HR adds days manually (comp-off) |
+| `is_paid` | boolean | no | `true` | Information for payroll later |
+| `allow_half_day` | boolean | no | `true` | |
+| `carry_forward_limit` | numeric(5,1) | no | `0` | Most days carried into the next year by the carry-forward job. 0 = unused days lapse |
+| `allow_negative_balance` | boolean | no | `false` | For unpaid leave and similar |
+| `max_consecutive_days` | int | yes | | Longest stretch of counted leave days per request. Null = no limit |
+| `min_notice_days` | int | no | `0` | |
+| `requires_reason_always` | boolean | no | `true` | |
+| `attachment_required_after_days` | int | yes | | Only produces a warning today (no uploads yet) |
+| `count_weekends_and_holidays` | boolean | no | `false` | When true, weekly offs and holidays inside the leave are counted |
+| `applicable_gender` | `Gender` | yes | | Null = everyone |
+| `is_active` | boolean | no | `true` | Inactive types cannot be applied for; history is kept |
+| `sort_order` | int | no | `0` | |
+| `created_at` / `updated_at` | timestamptz | no | now | |
+
+A type that has balances or requests is never deleted (foreign keys are `RESTRICT`); deactivate it.
+
+### `leave_requests`
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | uuid | no | generated | Primary key |
+| `employee_id` | uuid | no | | FK `employees.id`, restrict |
+| `leave_type_id` | uuid | no | | FK `leave_types.id`, restrict |
+| `start_date` / `end_date` | date | no | | Inclusive |
+| `start_half` / `end_half` | `LeaveHalf` | no | `FULL` | First day may be a second half, last day a first half; a single day uses `start_half` |
+| `days` | numeric(5,1) | no | | Counted leave days (weekly offs and holidays excluded unless the type counts them) |
+| `days_by_year` | jsonb | no | | `[{"year":2026,"days":2}]`, how the days split over leave years |
+| `reason` | text | yes | | |
+| `status` | `LeaveRequestStatus` | no | `PENDING` | `PENDING` -> `APPROVED` / `REJECTED` / `CANCELLED`; `APPROVED` -> `CANCELLED` |
+| `approval_request_id` | uuid | yes | | Unique. FK `approval_requests.id`, set null. The engine request that decides it |
+| `created_at` | timestamptz | no | now | |
+| `decided_at` / `cancelled_at` | timestamptz | yes | | |
+| `cancel_reason` | text | yes | | |
+
+### `leave_balance_entries` (the ledger)
+
+Append-only: the app never updates or deletes a row. A balance = the sum of `days` for an employee, type and year.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | uuid | no | generated | Primary key |
+| `employee_id` | uuid | no | | FK `employees.id`, restrict |
+| `leave_type_id` | uuid | no | | FK `leave_types.id`, restrict |
+| `year` | int | no | | The leave year (calendar year) the entry belongs to |
+| `kind` | `LeaveEntryKind` | no | | See [LEAVE.md](LEAVE.md) |
+| `days` | numeric(6,1) | no | | Signed: grants, reversals and carry-forward are positive, debits negative |
+| `leave_request_id` | uuid | yes | | FK `leave_requests.id`, restrict. Set on `DEBIT` and `REVERSAL` |
+| `note` | text | yes | | For adjustments: the mandatory reason |
+| `idempotency_key` | text | yes | | Unique. `grant:<employee>:<type>:<year>`, `carry:...`, `debit:<request>:<year>`, `reversal:<request>:<year>` so a repeated job writes nothing |
+| `created_by_id` | uuid | yes | | FK `users.id`, set null. Null for automatic grants |
+| `created_at` | timestamptz | no | now | |
+
+### `holidays`
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | uuid | no | generated | Primary key |
+| `date` | date | no | | Unique |
+| `name` | text | no | | |
+| `is_optional` | boolean | no | `false` | Restricted holiday: shown, but not a day off for everybody |
+| `created_at` / `updated_at` | timestamptz | no | now | |
 
 ## Rules for changing the schema
 

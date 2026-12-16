@@ -30,7 +30,7 @@ responsibility an employee has (approving their team's requests), added later.
 | 6 | New joiner & Day-1 onboarding (`onboarding`) | Register a joiner (or pick an existing employee), Day-1 checklist with due dates and owners, optional portal login, welcome message, "My onboarding tasks" for managers. See [Onboarding](#onboarding-how-it-works) below | Admin, HR (My tasks: every signed-in role, own tasks only) | **Live** |
 | 7 | Attendance (`attendance`) | Check-in / check-out on server time, breaks, working hours | all | Planned |
 | 8 | Attendance regularisation (`regularisation`) | Correct a wrong punch with approval | all | Planned |
-| 9 | Leave management (`leave`) | Leave types, apply, approve, cancel, balance ledger | all | Planned |
+| 9 | Leave management (`leave`) | Admin/HR create leave types; everyone applies (with a live "this uses N days" preview), sees balances and cancels; reporting manager then HR approve; balances are an immutable ledger with upfront yearly grants, pro-rata for mid-year joiners, carry-forward and manual adjustments; Admin/HR get a team calendar, all-requests list and balances view. Needs a linked employee record to apply. See [LEAVE.md](LEAVE.md) | all (management screens Admin, HR) | **Live** |
 | 10 | Approval workflow engine (`approvals`) | Shared approve/reject chain used by leave, WFH, regularisation. Screens: To approve, My requests, All requests (Admin, HR). See [ENGINES.md](ENGINES.md) | all (engine + screens) | **Live** |
 | 11 | Notifications & email (`notifications`) | In-portal alerts (the bell) and transactional email. Admin sees the email outbox. See [ENGINES.md](ENGINES.md) | all (engine + screens) | **Live** |
 
@@ -55,7 +55,7 @@ responsibility an employee has (approving their team's requests), added later.
 | # | Module (`key`) | What it does | Roles |
 |---|---|---|---|
 | 1 | Organisation masters (`org-masters`) | Departments, designations, office locations (simple lists). **Live as an interim version seeded by Mihir** so the Employee master was not blocked: add, edit, deactivate, delete only while unused. Vaibhav owns it from here, see [HANDOFF_ORG_MASTERS.md](HANDOFF_ORG_MASTERS.md) | Admin, HR |
-| 2 | Holiday calendar (`holidays`) | HR publishes holidays; everyone views the calendar | all |
+| 2 | Holiday calendar (`holidays`) | HR publishes holidays; everyone views the calendar. **Live as an interim version built by Mihir** so Leave could skip holidays: Admin/HR add, edit, delete; everyone reads. Vaibhav owns it from here, see [HANDOFF_HOLIDAYS.md](HANDOFF_HOLIDAYS.md) | all |
 | 3 | Policies & acknowledgment (`policies`) | HR uploads policies; staff read and acknowledge | all |
 | 4 | HR document library (`documents`) | Upload / download HR documents and forms | all |
 | 5 | Work-from-home requests (`wfh`) | Request WFH days; approval uses Mihir's approvals engine | all |
@@ -108,7 +108,7 @@ Some modules need another module's data first. Build in this order and nobody is
    read [HANDOFF_ORG_MASTERS.md](HANDOFF_ORG_MASTERS.md)). Extend and restyle it as you like, but keep the model names
    `Department`, `Designation`, `Location` and the table names `departments`, `designations`, `locations` stable:
    `employees` points at them with restrict foreign keys.
-2. `holidays` -> 3. `announcements` -> 4. `policies` -> 5. `documents` -> 6. `settings`
+2. `holidays` - **a working interim version already exists** (read [HANDOFF_HOLIDAYS.md](HANDOFF_HOLIDAYS.md); keep the `Holiday` model and `holidays` table stable, Leave reads them) -> 3. `announcements` -> 4. `policies` -> 5. `documents` -> 6. `settings`
    (independent of everything else; only need the login that is already live).
 3. `my-profile` and `directory` - **after** Mihir finishes `employees` (they read employee data).
 4. `wfh` - **unblocked**: `approvals` and `notifications` are live. Read [ENGINES.md](ENGINES.md) for how to plug in.
@@ -119,7 +119,7 @@ Some modules need another module's data first. Build in this order and nobody is
 **Mihir's order**
 
 1. `users` and `audit` (viewer) -> 2. `employees` (**done**, uses the org masters) -> 3. `onboarding` (**done**)
-   -> 4. `notifications` (**done**) -> 5. `approvals` (**done**) -> 6. `leave` -> 7. `attendance` -> 8. `regularisation`.
+   -> 4. `notifications` (**done**) -> 5. `approvals` (**done**) -> 6. `leave` (**done**) -> 7. `attendance` -> 8. `regularisation`.
 2. Phase 2 after Phase 1 is live and tested: `reports`, `expenses`, `payroll`, `payslips`, `exit`,
    `security-backup`, `microsoft`.
 
@@ -161,3 +161,12 @@ Screens (all under `/modules/onboarding`): the dashboard (joiners this week and 
 
 Not built yet (next steps): creating the Microsoft / work email account automatically, e-signature of the offer letter and policies, document upload
 for the joining documents. Today these are manual checklist tasks.
+
+## Leave: how it works
+
+Details, policy decisions and set-up steps are in [LEAVE.md](LEAVE.md). In short: leave types are created by Admin or HR in the portal (nothing is pre-loaded; an optional button adds example types),
+the full yearly quota is granted upfront on 1 January (pro-rated for mid-year joiners), requests go to the reporting manager and then HR through the approvals engine, and every balance change is an
+append-only ledger row.
+
+**Heads-up for the live server:** the real Admin and the four `@hrms.test` accounts have **no employee records**, so they cannot apply for leave until HR creates an employee in Employee master and links the login.
+The My leave page says so. This is the same link the "reporting manager, then HR" approvals use.

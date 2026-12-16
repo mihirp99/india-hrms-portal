@@ -90,7 +90,7 @@ An approval is one **request** with one or more **steps**, decided strictly in o
 
 ### Step 1: register a handler for your request type
 
-A handler tells the engine what approval **means** for your module. Create `src/modules/leave/approval-handler.ts`:
+A handler tells the engine what approval **means** for your module. The real, working example is `src/modules/leave/approval-handler.ts` (Leave management): its `onApproved` locks the employee, re-checks the balance and writes the ledger rows in the same transaction. The simplified version below shows the shape:
 
 ```ts
 import { registerApprovalHandler } from "@/modules/approvals/handlers";
@@ -130,6 +130,8 @@ import "@/modules/leave/approval-handler";
 Rules for handlers:
 
 - `onApproved` / `onRejected` / `onCancelled` run in the **same transaction** as the decision. If one throws, the whole decision is rolled back and the approver sees "The decision could not be saved. Nothing was changed." So the approval and your business data can never get out of step.
+- To **refuse** an approval with a message the approver can read (for example "Not enough Casual leave left"), throw `HandlerRefusal` (exported from `handlers.ts`). The decision is rolled back exactly as for any other error, but the approver sees your message instead of the generic one. Leave uses it when a balance changed after the request was sent.
+- `cancel()` lets the requester and Admins cancel a pending request. A module may name extra roles that can cancel on the requester's behalf with `cancel({ requestId, actorId, allowRoles: ["HR"] })`; Leave passes HR so HR can withdraw someone's pending leave.
 - Do not send email from a handler. The engine already notifies everyone involved. Do not call `createApproval` from a handler.
 - Your handler file must import **only** `handlers.ts` (not `service.ts`), otherwise you create an import cycle.
 - A type key is lowercase letters, digits, `_` or `-`. Registering the same key twice replaces the earlier handler. `createApproval` refuses a type that has no handler, so approvals can never be approved without their business effect being applied.

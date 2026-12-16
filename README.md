@@ -15,6 +15,9 @@ If any step does not work, jump to [Troubleshooting](#troubleshooting).
 > an optional portal login with a one-time temporary password, a welcome message, and "My onboarding tasks" for reporting managers) is live too.
 > It comes with an interim **Organisation masters** screen (`/modules/org-masters`: departments, designations, locations),
 > which Vaibhav takes over - see [docs/HANDOFF_ORG_MASTERS.md](docs/HANDOFF_ORG_MASTERS.md).
+> **Leave management** (`/modules/leave`, all roles; Admin and HR also get the team calendar, all requests, balances and leave types) is live: leave types are
+> created in the portal (nothing is pre-loaded), balances are an append-only ledger with upfront yearly grants, requests go to the reporting manager and then HR.
+> It ships with an interim **Holiday calendar** (`/modules/holidays`) that Vaibhav takes over - see [docs/LEAVE.md](docs/LEAVE.md) and [docs/HANDOFF_HOLIDAYS.md](docs/HANDOFF_HOLIDAYS.md).
 > The remaining HR modules are built one by one - see [docs/MODULES.md](docs/MODULES.md) for who builds what, and
 > [docs/ENGINES.md](docs/ENGINES.md) for how leave, WFH and attendance corrections use the two engines.
 > Every table is described in [docs/DATABASE.md](docs/DATABASE.md).
@@ -240,7 +243,9 @@ india-hrms-portal/
 │  ├─ BUILDING_A_MODULE.md     step-by-step guide with code examples
 │  ├─ ENGINES.md               how to use notify() and the approvals engine from your module
 │  ├─ DATABASE.md              every table, column and relation (with an ER diagram)
-│  └─ HANDOFF_ORG_MASTERS.md   note to Vaibhav: the interim org-masters module and what to keep stable
+│  ├─ LEAVE.md                 leave management: policy decisions, ledger, how Admin sets it up
+│  ├─ HANDOFF_ORG_MASTERS.md   note to Vaibhav: the interim org-masters module and what to keep stable
+│  └─ HANDOFF_HOLIDAYS.md      note to Vaibhav: the interim holidays module and what to keep stable
 ├─ prisma/
 │  ├─ schema/
 │  │  ├─ _base.prisma          database connection + generator (do not edit)
@@ -250,10 +255,12 @@ india-hrms-portal/
 │  │  ├─ org-masters.prisma    departments, designations, locations (Vaibhav; interim version by Mihir)
 │  │  ├─ employees.prisma      employees + encrypted sensitive details (Mihir)
 │  │  ├─ onboarding.prisma     onboarding templates, onboardings and their tasks (Mihir)
+│  │  ├─ leave.prisma          leave types, balance ledger, leave requests (Mihir)
+│  │  ├─ holidays.prisma       company holidays (Vaibhav; interim version by Mihir)
 │  │  └─ <module>.prisma       ONE file per module (you add yours)
 │  ├─ migrations/              generated database changes (committed, never hand-edited)
 │  └─ seed.ts                  creates the 4 test users
-├─ scripts/                    check-db.ts, rbac-smoke.ts, engines-integration.ts, employees-integration.ts, onboarding-integration.ts
+├─ scripts/                    check-db.ts, rbac-smoke.ts, engines-integration.ts, employees-integration.ts, onboarding-integration.ts, leave-integration.ts
 ├─ public/                     static files (logo)
 ├─ src/
 │  ├─ app/
@@ -355,6 +362,7 @@ Your assigned modules are listed in [docs/MODULES.md](docs/MODULES.md). To build
 | `npm run test:engines` | Integration test of the approvals and notifications engines against your **local** database (refuses any non-local `DATABASE_URL`) |
 | `npm run test:employees` | Integration test of the Employee master (encryption at rest, masks, tamper checks, approval resolver) against your **local** database (refuses any non-local `DATABASE_URL`; uses a throw-away key) |
 | `npm run test:onboarding` | Integration test of onboarding (templates, due dates, owners, notifications, My tasks scoping, completion rules, reminders) against your **local** database (refuses any non-local `DATABASE_URL`) |
+| `npm run test:leave` | Integration test of leave (apply, approvals, ledger debit, cancel and reversal, insufficient balance, approval race, idempotent grants and carry-forward, pro-rata, holidays) against your **local** database (refuses any non-local `DATABASE_URL`; leaves no rows) |
 | `npm run onboarding:reminders` | Announce onboarding tasks that are due today (each task once). Optional: the portal also does this by itself while people use it |
 | `npm run secret` | Print a random secret for `AUTH_SECRET` |
 | `npm run secret:field` | Print a new random `FIELD_ENCRYPTION_KEY` (see above) |

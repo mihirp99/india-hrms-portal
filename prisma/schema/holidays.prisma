@@ -1,0 +1,18 @@
+// Module owner: Vaibhav (holidays). INTERIM VERSION built by Mihir so Leave management could count working days.
+// See docs/HANDOFF_HOLIDAYS.md. Vaibhav may extend this file, but please keep the model name `Holiday`, the table
+// name `holidays` and the field names below stable: the Leave module reads them through src/modules/leave/calendar.ts.
+
+model Holiday {
+  id         String   @id @default(uuid()) @db.Uuid
+  /// The calendar day (no time, no time zone).
+  date       DateTime @db.Date
+  name       String
+  /// An optional (restricted / floating) holiday is shown on the calendar but is NOT a day off for everybody,
+  /// so Leave management does not skip it when counting leave days.
+  isOptional Boolean  @default(false) @map("is_optional")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([date])
+  @@map("holidays")
+}

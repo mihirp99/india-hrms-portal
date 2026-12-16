@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { approvalTypeLabel, clearApprovalHandlersForTests, getApprovalHandler, listApprovalTypes, registerApprovalHandler, type ApprovalHandler } from "./handlers";
+import { HandlerRefusal, approvalTypeLabel, clearApprovalHandlersForTests, getApprovalHandler, isHandlerRefusal, listApprovalTypes, registerApprovalHandler, type ApprovalHandler } from "./handlers";
 import { clearApproverResolversForTests, defaultResolver, registerApproverResolver, resolveApprovers } from "./resolver";
 
 const noop = () => undefined;
@@ -47,6 +47,15 @@ describe("approval handler registry", () => {
     await h.onApproved({ request, tx: {} as never, actorId: "a" });
     assert.deepEqual(calls, ["approved:s1"]);
     assert.deepEqual(await h.describe(request), { details: [{ label: "Subject", value: "s1" }] });
+  });
+});
+
+describe("handler refusals", () => {
+  it("recognises HandlerRefusal, so its message (not a generic error) reaches the approver", () => {
+    assert.equal(isHandlerRefusal(new HandlerRefusal("Not enough leave left.")), true);
+    assert.equal(isHandlerRefusal(new Error("boom")), false);
+    assert.equal(isHandlerRefusal("text"), false);
+    assert.equal(new HandlerRefusal("x").message, "x");
   });
 });
 

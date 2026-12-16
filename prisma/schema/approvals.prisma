@@ -33,8 +33,10 @@ model ApprovalRequest {
   createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   decidedAt   DateTime?      @map("decided_at") @db.Timestamptz(6)
 
-  requester User           @relation("ApprovalRequester", fields: [requesterId], references: [id], onDelete: Cascade)
-  steps     ApprovalStep[]
+  requester    User           @relation("ApprovalRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  steps        ApprovalStep[]
+  /// Back-link for leave management (at most one leave request per approval).
+  leaveRequest LeaveRequest?
 
   @@index([requesterId, createdAt])
   @@index([status, createdAt])

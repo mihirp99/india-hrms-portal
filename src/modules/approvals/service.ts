@@ -7,7 +7,7 @@ import { ROLE_LABELS, type Role } from "@/lib/rbac/roles";
 import { sanitizeLinkPath } from "@/modules/notifications/links";
 import { notify } from "@/modules/notifications/service";
 import { APPROVALS_PAGE_SIZE } from "./filters";
-import { approvalTypeLabel, getApprovalHandler, type ApprovalDescription, type ApprovalRequestInfo } from "./handlers";
+import { approvalTypeLabel, getApprovalHandler, isHandlerRefusal, type ApprovalDescription, type ApprovalRequestInfo } from "./handlers";
 import "./register";
 import {
   canCancel,
@@ -262,13 +262,17 @@ export async function decide(input: { requestId: string; actorId: string; decisi
       message: transition.final === "APPROVED" ? "Request approved." : transition.final === "REJECTED" ? "Request rejected." : "Step approved. The request moves on to the next approver.",
     };
   } catch (error) {
-    if (error instanceof Refusal) return { ok: false, error: error.message };
+    if (error instanceof Refusal || isHandlerRefusal(error)) return { ok: false, error: error.message };
     console.error("[approvals] decide failed:", error instanceof Error ? error.message : "unknown error");
     return { ok: false, error: "The decision could not be saved. Nothing was changed. Please try again." };
   }
 }
 
-export async function cancel(input: { requestId: string; actorId: string }): Promise<ApprovalResult> {
+/**
+ * `allowRoles` lets a module let more roles than the requester and Admin withdraw a pending request (leave lets HR do it).
+ * The roles are decided by the calling module, never by the browser.
+ */
+export async function cancel(input: { requestId: string; actorId: string; allowRoles?: readonly Role[] }): Promise<ApprovalResult> {
   const ids = z.object({ requestId: z.uuid(), actorId: z.uuid() }).safeParse(input);
   if (!ids.success) return { ok: false, error: "This request could not be found." };
   const { requestId, actorId } = ids.data;
@@ -281,7 +285,7 @@ export async function cancel(input: { requestId: string; actorId: string }): Pro
       ]);
       if (!actor || actor.status !== "ACTIVE") refuse("Your account cannot cancel requests.");
       if (!request) refuse("This request could not be found.");
-      const check = canCancel({ actor, request });
+      const check = canCancel({ actor, request, allowRoles: input.allowRoles });
       if (!check.ok) refuse(check.reason);
       const handler = getApprovalHandler(request.typeKey);
       if (!handler) refuse("This type of request cannot be processed right now. Please tell the portal administrator.");
@@ -308,7 +312,7 @@ export async function cancel(input: { requestId: string; actorId: string }): Pro
     }
     return { ok: true, status: "CANCELLED", message: "Request cancelled." };
   } catch (error) {
-    if (error instanceof Refusal) return { ok: false, error: error.message };
+    if (error instanceof Refusal || isHandlerRefusal(error)) return { ok: false, error: error.message };
     console.error("[approvals] cancel failed:", error instanceof Error ? error.message : "unknown error");
     return { ok: false, error: "The request could not be cancelled. Nothing was changed. Please try again." };
   }

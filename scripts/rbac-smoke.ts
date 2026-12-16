@@ -62,6 +62,10 @@ async function main() {
     check(`anonymous ${path} redirects to /login`, isRedirectTo(await get(path), "/login"));
   }
 
+  for (const path of ["/modules/leave", "/modules/leave/calendar", "/modules/leave/requests", "/modules/leave/balances", "/modules/leave/types", "/modules/leave/00000000-0000-4000-8000-000000000000", "/modules/leave/balances/00000000-0000-4000-8000-000000000000", "/modules/holidays"]) {
+    check(`anonymous ${path} redirects to /login`, isRedirectTo(await get(path), "/login"));
+  }
+
   // ---- bad logins
   check("unknown email is rejected", (await login("nobody@hrms.test", "whatever")).status === 401);
   check("wrong password is rejected", (await login("staff@hrms.test", "wrong-password")).status === 401);
@@ -148,6 +152,35 @@ async function main() {
     check(`${role}: /modules/onboarding/my-tasks is 200`, myTasks.status === 200, `status ${myTasks.status}`);
     check(`${role}: my-tasks shows its heading and no template controls`, myTasks.text.includes("My onboarding tasks") && !myTasks.text.includes("Create default Day-1 template"));
     if (staffBlocked) check(`${role}: the sidebar has no link to the Admin/HR onboarding module`, !myTasks.text.includes('href="/modules/onboarding"'));
+
+    // Leave: every role opens the module and sees its own leave page. The management screens (team calendar, all requests,
+    // balances, leave types) are Admin and HR only. A leave request id that is unknown (or not yours) is a 404, never a leak.
+    const leavePages: Array<[string, number]> = [
+      ["/modules/leave/calendar?month=2026-12", 200],
+      ["/modules/leave/calendar?month=zzz", 200],
+      ["/modules/leave/requests?status=PENDING&page=2", 200],
+      ["/modules/leave/requests?status=%3Cscript%3E&from=nope", 200],
+      ["/modules/leave/balances?year=2026&q=asha", 200],
+      ["/modules/leave/balances?year=abc", 200],
+      ["/modules/leave/types", 200],
+      [`/modules/leave/balances/${unknownEmployee}`, 404],
+      ["/modules/leave/balances/not-an-id", 404],
+    ];
+    for (const [path, allowedStatus] of leavePages) {
+      const res = await get(path, cookie);
+      if (staffBlocked) check(`${role}: ${path} is blocked`, isRedirectTo(res, "/forbidden"), `status ${res.status} ${res.location}`);
+      else check(`${role}: ${path} is ${allowedStatus}`, res.status === allowedStatus, `status ${res.status}`);
+    }
+    check(`${role}: /modules/leave?year=1999 is 200`, (await get("/modules/leave?year=1999", cookie)).status === 200);
+    check(`${role}: unknown leave request is 404`, (await get(`/modules/leave/${unknownEmployee}`, cookie)).status === 404);
+    check(`${role}: malformed leave request id is 404`, (await get("/modules/leave/not-an-id", cookie)).status === 404);
+    const leaveHome = await getBody("/modules/leave", cookie);
+    check(`${role}: /modules/leave shows the My leave tab`, leaveHome.status === 200 && leaveHome.text.includes("My leave"));
+    check(`${role}: management tabs are ${staffBlocked ? "hidden" : "shown"}`, staffBlocked ? !leaveHome.text.includes("/modules/leave/types") : leaveHome.text.includes("/modules/leave/types"));
+    // Holidays: everyone may read the calendar; only Admin and HR see the editing controls.
+    const holidays = await getBody("/modules/holidays", cookie);
+    check(`${role}: /modules/holidays is 200`, holidays.status === 200, `status ${holidays.status}`);
+    check(`${role}: holiday editing controls are ${staffBlocked ? "hidden" : "shown"}`, staffBlocked ? !holidays.text.includes("Add holiday") : holidays.text.includes("Add holiday"));
 
     check(`${role}: /modules/does-not-exist is 404`, (await get("/modules/does-not-exist", cookie)).status === 404);
     check(`${role}: /login redirects to own dashboard`, isRedirectTo(await get("/login", cookie), ROLE_HOME[role]));
