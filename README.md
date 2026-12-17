@@ -349,6 +349,30 @@ Your assigned modules are listed in [docs/MODULES.md](docs/MODULES.md). To build
 5. Test your screens as **every** role, on desktop and on a phone-sized window.
 6. Finish with the commands in [Git workflow](#git-workflow-every-day) and open a pull request.
 
+### Building with Cursor (so everyone's modules look and behave the same)
+
+This repository ships instructions that Cursor loads automatically, so your AI assistant works to the same standards as
+the one that built the first modules:
+
+- `.cursor/rules/hrms-standards.mdc` - always-on rules: stack, folder layout, security, design system, IST and company
+  policy facts, database safety, git workflow and the definition of done.
+- `AGENTS.md` - the reading order and non-negotiables for any AI assistant.
+
+How to start:
+
+1. Open the project folder in Cursor (File > Open Folder) after `git pull origin main`. Check in Cursor Settings > Rules
+   that **hrms-standards** shows as active.
+2. Start every module with a prompt like this, replacing the module key:
+
+   > Build the `wfh` module (Work-from-home requests). First read `src/modules/registry.ts`, `docs/MODULES.md`,
+   > `docs/BUILDING_A_MODULE.md` and `docs/ENGINES.md`, and use the `leave` module as the template for structure, design
+   > and approval flow. Follow `.cursor/rules/hrms-standards.mdc`. Work on a `feature/wfh-requests` branch, use the local
+   > database only, write unit tests, run lint, typecheck, test, build and `test:rbac`, and update the docs.
+
+3. When the assistant is unsure about a company rule, let it write the assumption into the module doc and mention it in
+   the pull request. Do not let it invent policy silently.
+4. Do not edit or delete `.cursor/rules/` or `AGENTS.md` in a module pull request. If a rule seems wrong, ask Mihir.
+
 ## Useful commands
 
 | Command | What it does |

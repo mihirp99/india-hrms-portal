@@ -1,0 +1,87 @@
+---
+description: SolidCAM India HRMS working standards - how every module (Mihir's and Vaibhav's) must be built so code, design and behaviour stay identical.
+alwaysApply: true
+---
+
+# SolidCAM India HRMS: working standards
+
+You are helping build the SolidCAM India HRMS portal. Two people build modules (Mihir and Vaibhav) and the result
+must look and behave as if one person wrote it. Follow this file on every task. The full human-readable version is
+in `AGENTS.md`, `docs/BUILDING_A_MODULE.md`, `docs/ENGINES.md` and `docs/MODULES.md`.
+
+## Before you write anything
+
+1. Read `src/modules/registry.ts`. The module's `key`, `roles`, `owner` and `status` are the source of truth. Never change `roles` of a module.
+2. Read the module's entry in `docs/MODULES.md` and, if it exists, its handoff note in `docs/HANDOFF_*.md`.
+3. Read `docs/BUILDING_A_MODULE.md` and, when you need approvals or notifications, `docs/ENGINES.md`.
+4. Open ONE finished module as your template and copy its structure, naming and tone:
+   - simple list + admin form: `src/modules/holidays` and `src/app/(portal)/modules/holidays`
+   - request + approval flow: `src/modules/leave` (apply, approve, cancel, ledger) and `src/app/(portal)/modules/leave`
+   - master data CRUD: `src/modules/org-masters`
+   - sensitive fields: `src/modules/employees`
+5. Next.js here is v16 with breaking changes: read the relevant guide in `node_modules/next/dist/docs/` before using an API you are not sure about.
+
+## Stack (do not add alternatives)
+
+Next.js 16 App Router, React 19, TypeScript, MUI 9, Prisma 7 with PostgreSQL, zod, nodemailer. No second UI library, no
+Tailwind, no CSS-in-JS other than MUI `sx`, no extra state or form libraries, no new date library. Ask before adding any
+dependency.
+
+## File layout per module
+
+- `prisma/schema/<key>.prisma` - own schema file, plural lower-case tables with `@@map`, `String @id @default(uuid()) @db.Uuid`, every foreign key to a user or id is `@db.Uuid`. Only edit another schema file to add a back-relation line.
+- `src/modules/<key>/schema.ts` (zod), `rules.ts` (pure business rules, NO `server-only`, so `tsx --test` can import it), `queries.ts` (`import "server-only"`), `actions.ts` (`"use server"`), `service.ts` (shared logic), `<name>.test.ts`.
+- `src/app/(portal)/modules/<key>/page.tsx` plus small `"use client"` components next to it. Folder name equals the registry `key`.
+- API routes only when something outside the page needs JSON: `src/app/api/...` with `withModule` / `withRole`.
+- Constants shared by server and client pages live in a plain module without `"use client"` (never export non-component constants from a client component file).
+
+## Security and correctness (every module, every time)
+
+- Page: first line `await requireModule("<key>")`. Server action: first line `requireModule`, then a role check for writes. API route: `withModule` / `withRole`. Hiding a button is not security.
+- Validate all input with zod on the server. "My own data" screens filter by the signed-in `user.id` on the server.
+- Never return or log `passwordHash`, tokens or secrets. Never put secrets in code, docs, tests or commits. The repo is PUBLIC.
+- Sensitive writes call `logAudit(...)` with ids and field names only, never values of sensitive fields.
+- Sensitive personal data (PAN, Aadhaar, bank, UAN) uses `src/lib/crypto/field-encryption.ts` and is visible to Admin and HR only.
+- Notifications: use `notify()`. Approvals: use `createApproval()` and `registerApprovalHandler()`. Never build your own bell, emails or approve/reject screens.
+- Business rules that change money or balances must be done in one database transaction and be idempotent where they can be repeated.
+
+## Design system (identical look everywhere)
+
+- Theme is `src/theme.ts`: SolidCAM red `#d31a22` primary, near-black secondary, warm paper background `#f7f4ef`, radius 12, headings in Sora, body in IBM Plex Sans, buttons not upper-case. Do not hard-code other colours; use `primary`, `secondary`, `text.secondary`, `divider` and the exported `brand` tokens. Status uses MUI `Chip` with `color` success / warning / error / default and `size="small"`.
+- Use MUI components and the `sx` prop only. Pages are Server Components; keep `"use client"` files small (forms, dialogs, tabs) and pass data as props.
+- Page skeleton: `<Stack spacing={3}>` with an `<h1>` (`Typography variant="h4" component="h1"`), a one-paragraph `text.secondary` description that says who can do what, then the content. Set `export const metadata = { title: "..." }`.
+- Links that look like buttons use `LinkButton` from `src/components/LinkButton.tsx`.
+- Tables inside `TableContainer`; cards use the default outlined `Card`. Dialogs for create/edit, confirm dialogs for destructive actions.
+- Every screen has real copy (no lorem), an empty state, an error state with a friendly message, and a loading/pending state on buttons. It must work at 390px wide (no horizontal page overflow) and at desktop.
+- Accessible: labelled inputs, buttons with text or `aria-label`, keyboard-usable dialogs, no colour-only meaning.
+- Forms keep user input after a validation error (controlled state) and show the server's error message in an `Alert`.
+- Plain, friendly English for HR users. Messages say what to do next. No technical jargon, no raw ids.
+
+## India-specific rules
+
+- All times are shown in IST (`src/lib/format.ts`); dates stored as `@db.Date` for calendar days. Never use the browser time zone. Never call `Date.now()` during render (lint rule `react-hooks/purity`); compute it on the server.
+- Leave year is the calendar year. Attendance cycle is 25th to 24th of the next month. Weekly offs are Sundays and the 2nd and 4th Saturdays (`isWeeklyOff` in `src/modules/leave/rules.ts`); use it, do not rewrite it. Business hours: 10:00 to 18:00 IST. Company policy source: `docs/LEAVE.md`.
+
+## Database and deployment safety
+
+- Local development uses the local Postgres only. NEVER run `db:migrate:dev`, `db:seed`, tests or e2e scripts against the live Hetzner database, and never put live credentials in files.
+- Migrations are additive: create new tables/columns, never drop or rewrite existing data. One migration per pull request. Never edit a merged migration.
+- Mihir applies migrations to the live database and deploys. Do not deploy yourself.
+
+## Git workflow
+
+- Never work directly on `main`. Branch `feature/<module>-<what>`, small commits with the module as prefix (`wfh: add request form`), open a pull request with the template, Mihir reviews and merges.
+- `main` always passes `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
+
+## Definition of done (check before saying a task is finished)
+
+1. `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` all pass.
+2. Pure rules have unit tests; if the module has its own flow, add an integration script like `scripts/leave-integration.ts` (refuses non-local databases, leaves no rows behind).
+3. `npm run test:rbac` passes and has checks for the module's pages (allowed roles open it, others get "You do not have access").
+4. You clicked through it in the browser as each role, on desktop and a phone-width window, including empty and error states.
+5. Registry `status` is `live` only when complete; `docs/MODULES.md`, `docs/DATABASE.md` (ER diagram) and the README feature list are updated; a short module doc exists if the module has rules (see `docs/LEAVE.md`).
+6. If you build on or replace an interim module, update its `docs/HANDOFF_*.md`.
+
+## When something is unclear
+
+If the registry, docs and existing modules do not answer it, or the company policy is ambiguous, do not guess silently: write the assumption in the module doc under "Assumptions to confirm" and tell Mihir in the pull request description.
