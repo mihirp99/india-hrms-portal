@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Box from "@mui/material/Box";
-import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
+import ColorModeToggle from "@/components/ColorModeToggle";
+import { AuthCard, AuthPageShell } from "@/components/ThemeAwareSurface";
 import { ROLE_LABELS } from "@/lib/rbac/roles";
 import { TEST_PASSWORD, TEST_USERS } from "@/lib/test-users";
 import { companyLogoSrc } from "@/modules/settings/queries";
@@ -20,18 +21,11 @@ export default async function LoginPage() {
   const logoSrc = await companyLogoSrc();
 
   return (
-    <Box
-      component="main"
-      sx={{
-        minHeight: "100vh",
-        display: "grid",
-        placeItems: "center",
-        p: 2,
-        background:
-          "radial-gradient(900px 380px at 0% -10%, rgba(211,26,34,0.12), transparent 55%), radial-gradient(700px 340px at 100% 0%, rgba(227,210,173,0.4), transparent 50%), #f7f4ef",
-      }}
-    >
-      <Card sx={{ width: "100%", maxWidth: 440, boxShadow: "0 18px 50px rgba(29,29,27,0.10)" }}>
+    <AuthPageShell>
+      <Box sx={{ position: "absolute", top: 16, right: 16 }}>
+        <ColorModeToggle />
+      </Box>
+      <AuthCard>
         <CardContent sx={{ p: { xs: 3, sm: 4 } }}>
           {logoSrc.startsWith("/api/") ? (
             // The uploaded logo is served by our own route, so it is not passed through the image optimizer.
@@ -48,7 +42,7 @@ export default async function LoginPage() {
           </Typography>
           <LoginForm quickLogins={quickLogins} />
         </CardContent>
-      </Card>
-    </Box>
+      </AuthCard>
+    </AuthPageShell>
   );
 }
