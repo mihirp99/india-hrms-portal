@@ -67,6 +67,9 @@ model User {
   announcementsCreated Announcement[] @relation("AnnouncementCreatedBy")
   announcementsUpdated Announcement[] @relation("AnnouncementUpdatedBy")
 
+  // Back-link for company settings (Vaibhav).
+  companySettingsUpdated CompanySettings[] @relation("CompanySettingsUpdatedBy")
+
   // Back-links for attendance.
   attendanceProfilesUpdated    EmployeeAttendanceProfile[]  @relation("AttendanceProfileUpdatedBy")
   attendancePunchesCreated     AttendancePunch[]            @relation("AttendancePunchCreatedBy")

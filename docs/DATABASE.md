@@ -49,6 +49,7 @@ erDiagram
     users |o--o{ wfh_requests : "applied on behalf (applied_by_id, set null)"
     users ||--o{ announcements : "posted (created_by_id, restrict)"
     users |o--o{ announcements : "last updated (updated_by_id, set null)"
+    users |o--o{ company_settings : "last updated (updated_by_id, set null)"
 
     users {
         uuid id PK
@@ -866,5 +867,24 @@ How the module works is in [ANNOUNCEMENTS.md](ANNOUNCEMENTS.md).
 | `is_published` | boolean | no | `true` | Hidden notices are Admin and HR only |
 | `published_at` | timestamptz | yes | | Set when the notice is published. Refreshed if a hidden notice is published again |
 | `created_by_id` | uuid | no | | FK `users.id`, restrict |
+| `updated_by_id` | uuid | yes | | FK `users.id`, set null |
+| `created_at` / `updated_at` | timestamptz | no | now | |
+
+## Company settings (`prisma/schema/settings.prisma`, owner Vaibhav)
+
+How the module works is in [SETTINGS.md](SETTINGS.md). There is one row.
+
+### `company_settings`
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | uuid | no | | Fixed id of the single row |
+| `company_name` | text | no | | |
+| `legal_name` | text | yes | | |
+| `address` / `city` / `state` / `pin_code` | text | yes | | |
+| `phone` / `email` / `website` | text | yes | | |
+| `time_zone` | text | no | `Asia/Kolkata` | Portal times stay in IST |
+| `logo_stored_name` | text | yes | | File name under the uploads folder |
+| `logo_content_type` | text | yes | | |
 | `updated_by_id` | uuid | yes | | FK `users.id`, set null |
 | `created_at` / `updated_at` | timestamptz | no | now | |

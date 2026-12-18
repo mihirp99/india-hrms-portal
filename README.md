@@ -26,6 +26,7 @@ If any step does not work, jump to [Troubleshooting](#troubleshooting).
 > **My profile** (`/modules/my-profile`, all roles) is live: each person sees their own employee details and can update contact fields - see [docs/MY_PROFILE.md](docs/MY_PROFILE.md).
 > **Employee directory** (`/modules/directory`, all roles) is live: a searchable, read-only list of colleagues - see [docs/DIRECTORY.md](docs/DIRECTORY.md).
 > **Announcements** (`/modules/announcements`, all roles; Admin and HR post) is live: company notices everyone can read - see [docs/ANNOUNCEMENTS.md](docs/ANNOUNCEMENTS.md).
+> **Company settings** (`/modules/settings`, Admin only) is live: company profile and logo - see [docs/SETTINGS.md](docs/SETTINGS.md).
 > The remaining HR modules are built one by one - see [docs/MODULES.md](docs/MODULES.md) for who builds what, and
 > [docs/ENGINES.md](docs/ENGINES.md) for how leave, WFH and attendance corrections use the two engines.
 > Every table is described in [docs/DATABASE.md](docs/DATABASE.md).

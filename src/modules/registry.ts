@@ -60,7 +60,7 @@ export const MODULES: readonly HrmsModule[] = [
   { key: "my-profile", name: "My profile", description: "Employee views own details and edits allowed fields.", owner: "vaibhav", phase: 1, status: "live", roles: ALL, hasScreen: true },
   { key: "directory", name: "Employee directory", description: "Searchable read-only list of colleagues (name, department, work contact).", owner: "vaibhav", phase: 1, status: "live", roles: ALL, hasScreen: true },
   { key: "announcements", name: "Announcements", description: "HR posts company notices; everyone reads them.", owner: "vaibhav", phase: 1, status: "live", roles: ALL, hasScreen: true },
-  { key: "settings", name: "Company settings", description: "Company profile and basic configuration (working days, time zone, logo).", owner: "vaibhav", phase: 1, status: "planned", roles: ["ADMIN"], hasScreen: true },
+  { key: "settings", name: "Company settings", description: "Company profile and basic configuration (working days, time zone, logo).", owner: "vaibhav", phase: 1, status: "live", roles: ["ADMIN"], hasScreen: true },
   { key: "celebrations", name: "Birthdays & anniversaries", description: "Friendly automatic wishes and a small celebrations widget.", owner: "vaibhav", phase: 2, status: "planned", roles: ALL, hasScreen: true },
 ] as const;
 

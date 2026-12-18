@@ -53,6 +53,8 @@ async function main() {
   check("anonymous /api/notifications is 401", (await get("/api/notifications")).status === 401);
   check("anonymous /modules/notifications redirects to /login", isRedirectTo(await get("/modules/notifications"), "/login"));
   check("anonymous /modules/notifications/outbox redirects to /login", isRedirectTo(await get("/modules/notifications/outbox"), "/login"));
+  check("anonymous /modules/settings redirects to /login", isRedirectTo(await get("/modules/settings"), "/login"));
+  check("anonymous company logo is 404 when none is saved", (await get("/api/settings/logo")).status === 404);
   check("anonymous /modules/approvals redirects to /login", isRedirectTo(await get("/modules/approvals"), "/login"));
   for (const path of ["/modules/employees", "/modules/employees/new", "/modules/employees/00000000-0000-4000-8000-000000000000", "/modules/employees/00000000-0000-4000-8000-000000000000/edit", "/modules/org-masters"]) {
     check(`anonymous ${path} redirects to /login`, isRedirectTo(await get(path), "/login"));
@@ -221,6 +223,10 @@ async function main() {
     check(`${role}: /modules/directory is 200`, directory.status === 200, `status ${directory.status}`);
     check(`${role}: directory does not show sensitive identity fields`, !directory.text.includes("PAN") && !directory.text.includes("Aadhaar") && !directory.text.includes("UAN"));
     check(`${role}: /modules/directory?department=nope is 200`, (await get("/modules/directory?department=nope&page=abc", cookie)).status === 200);
+
+    const settingsPage = await get("/modules/settings", cookie);
+    if (role === "ADMIN") check("ADMIN: /modules/settings is 200", settingsPage.status === 200, `status ${settingsPage.status}`);
+    else check(`${role}: /modules/settings is blocked`, isRedirectTo(settingsPage, "/forbidden"), `status ${settingsPage.status} ${settingsPage.location}`);
 
     const announcements = await getBody("/modules/announcements", cookie);
     check(`${role}: /modules/announcements is 200`, announcements.status === 200, `status ${announcements.status}`);
