@@ -56,6 +56,10 @@ model User {
   policyVersionsPublished   PolicyVersion[]        @relation("PolicyVersionPublishedBy")
   policyAcknowledgments     PolicyAcknowledgment[]
 
+  // Back-links for the HR document library (Vaibhav).
+  hrDocumentsCreated HrDocument[] @relation("HrDocumentCreatedBy")
+  hrDocumentsUpdated HrDocument[] @relation("HrDocumentUpdatedBy")
+
   @@map("users")
 }
 

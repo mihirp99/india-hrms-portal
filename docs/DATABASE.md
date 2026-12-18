@@ -42,6 +42,8 @@ erDiagram
     leave_requests |o--o{ leave_balance_entries : "debits and reversals (leave_request_id, restrict)"
     approval_requests |o--o| leave_requests : "decides (approval_request_id, unique, set null)"
     users |o--o{ leave_balance_entries : "written by (created_by_id, set null)"
+    users ||--o{ hr_documents : "uploaded (created_by_id, restrict)"
+    users |o--o{ hr_documents : "last updated (updated_by_id, set null)"
 
     users {
         uuid id PK
@@ -749,3 +751,25 @@ erDiagram
     timestamptz acknowledged_at
   }
 ```
+
+## HR document library (`prisma/schema/documents.prisma`, owner Vaibhav)
+
+How the module works is in [DOCUMENTS.md](DOCUMENTS.md). File bytes are stored on disk under `uploads/documents/`, not in the database.
+
+### `hr_documents`
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | uuid | no | generated | Primary key; also used in the on-disk file name |
+| `title` | text | no | | |
+| `description` | text | yes | | Short summary for the list |
+| `category` | `DocumentCategory` | no | `OTHER` | `FORM`, `HANDBOOK`, `LETTER`, `OTHER` |
+| `visibility` | `DocumentVisibility` | no | `EVERYONE` | Who may download an active file |
+| `is_active` | boolean | no | `true` | Hidden files are Admin/HR only |
+| `original_file_name` | text | no | | Name the uploader chose |
+| `stored_file_name` | text | no | | `<id>.<ext>` under `uploads/documents/` |
+| `content_type` | text | no | | MIME type from the file extension |
+| `byte_size` | int | no | | Size in bytes (max 10 MB enforced in the app) |
+| `created_by_id` | uuid | no | | FK `users.id`, restrict |
+| `updated_by_id` | uuid | yes | | FK `users.id`, set null |
+| `created_at` / `updated_at` | timestamptz | no | now | |

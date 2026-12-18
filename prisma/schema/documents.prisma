@@ -1,0 +1,39 @@
+// Module owner: Vaibhav (documents). HR uploads forms and library files; everyone downloads
+// what their access rule allows. File bytes live on disk, not in the database. See docs/DOCUMENTS.md.
+
+enum DocumentCategory {
+  FORM
+  HANDBOOK
+  LETTER
+  OTHER
+}
+
+enum DocumentVisibility {
+  EVERYONE
+  ADMIN_HR
+  ADMIN_HR_FINANCE
+}
+
+model HrDocument {
+  id               String             @id @default(uuid()) @db.Uuid
+  title            String
+  description      String?
+  category         DocumentCategory   @default(OTHER)
+  visibility       DocumentVisibility @default(EVERYONE)
+  isActive         Boolean            @default(true) @map("is_active")
+  originalFileName String             @map("original_file_name")
+  storedFileName   String             @map("stored_file_name")
+  contentType      String             @map("content_type")
+  byteSize         Int                @map("byte_size")
+  createdById      String             @map("created_by_id") @db.Uuid
+  updatedById      String?            @map("updated_by_id") @db.Uuid
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy User  @relation("HrDocumentCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy User? @relation("HrDocumentUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([isActive, visibility])
+  @@index([category])
+  @@map("hr_documents")
+}

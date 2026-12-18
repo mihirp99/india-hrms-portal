@@ -57,7 +57,7 @@ responsibility an employee has (approving their team's requests), added later.
 | 1 | Organisation masters (`org-masters`) | Departments, designations, office locations (simple lists). **Live as an interim version seeded by Mihir** so the Employee master was not blocked: add, edit, deactivate, delete only while unused. Vaibhav owns it from here, see [HANDOFF_ORG_MASTERS.md](HANDOFF_ORG_MASTERS.md) | Admin, HR |
 | 2 | Holiday calendar (`holidays`) | HR publishes holidays; everyone views the calendar. **Live as an interim version built by Mihir** so Leave could skip holidays: Admin/HR add, edit, delete; everyone reads. Vaibhav owns it from here, see [HANDOFF_HOLIDAYS.md](HANDOFF_HOLIDAYS.md) | all |
 | 3 | Policies & acknowledgment (`policies`) | HR publishes PDF policy versions; every active portal user reads and acknowledges the latest published version. See [POLICIES.md](POLICIES.md) | all | **Live** |
-| 4 | HR document library (`documents`) | Upload / download HR documents and forms | all |
+| 4 | HR document library (`documents`) | Upload / download HR documents and forms with simple access rules. See [DOCUMENTS.md](DOCUMENTS.md) | all | **Live** |
 | 5 | Work-from-home requests (`wfh`) | Request WFH days; approval uses Mihir's approvals engine | all |
 | 6 | My profile (`my-profile`) | Employee sees own details and edits allowed fields | all |
 | 7 | Employee directory (`directory`) | Searchable, read-only colleague list | all |
@@ -110,10 +110,11 @@ Some modules need another module's data first. Build in this order and nobody is
    `employees` points at them with restrict foreign keys.
 2. `holidays` - **a working interim version already exists** (read [HANDOFF_HOLIDAYS.md](HANDOFF_HOLIDAYS.md); keep the `Holiday` model and `holidays` table stable, Leave reads them).
 3. `policies` - **Live**. See [POLICIES.md](POLICIES.md).
-4. Next: `announcements` -> `documents` -> `settings` (independent of everything else; only need the login that is already live).
-5. `my-profile` and `directory` - **after** Mihir finishes `employees` (they read employee data; employees is live).
-6. `wfh` - **unblocked**: `approvals` and `notifications` are live. Read [ENGINES.md](ENGINES.md) for how to plug in.
-7. Phase 2: `celebrations` - after `employees`.
+4. `documents` - **Live**. See [DOCUMENTS.md](DOCUMENTS.md).
+5. Next: `announcements` -> `settings` (independent of everything else; only need the login that is already live).
+6. `my-profile` and `directory` - **after** Mihir finishes `employees` (they read employee data; employees is live).
+7. `wfh` - **unblocked**: `approvals` and `notifications` are live. Read [ENGINES.md](ENGINES.md) for how to plug in.
+8. Phase 2: `celebrations` - after `employees`.
 
 **Current scope: Phase 1 only.** Phase 2 modules stay listed for planning but are not started until every Phase 1 module is live and tested.
 
