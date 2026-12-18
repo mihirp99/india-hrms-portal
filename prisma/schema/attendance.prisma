@@ -1,0 +1,119 @@
+// Module owner: Mihir (attendance). Check-in / check-out with server time, working hours,
+// weekly offs / holidays / approved leave, and rotational-shift hour deficits.
+// See docs/ATTENDANCE.md. Regularisation is a separate module that will write punches with source REGULARISATION.
+
+enum AttendanceScheduleKind {
+  STANDARD
+  ROTATIONAL
+}
+
+enum AttendanceDayStatus {
+  /// Working day in progress (checked in, or not yet finalised).
+  OPEN
+  PRESENT
+  HALF_DAY
+  ABSENT
+  ON_LEAVE
+  WEEKLY_OFF
+  HOLIDAY
+}
+
+enum AttendancePunchKind {
+  CHECK_IN
+  CHECK_OUT
+  BREAK_START
+  BREAK_END
+}
+
+enum AttendancePunchSource {
+  SELF
+  ADMIN
+  SYSTEM
+  REGULARISATION
+}
+
+/// Per-employee attendance settings. Missing row = STANDARD schedule with policy defaults.
+model EmployeeAttendanceProfile {
+  employeeId           String                 @id @map("employee_id") @db.Uuid
+  scheduleKind         AttendanceScheduleKind @default(STANDARD) @map("schedule_kind")
+  /// Expected paid minutes in a full working day for deficit math (rotational default 9h = 540).
+  expectedMinutesPerDay Int                   @default(540) @map("expected_minutes_per_day")
+  updatedById          String?                @map("updated_by_id") @db.Uuid
+  createdAt            DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  employee  Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  updatedBy User?    @relation("AttendanceProfileUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("employee_attendance_profiles")
+}
+
+/// One row per employee per calendar day (IST). Punches update this row; status is derived.
+model AttendanceDay {
+  id              String              @id @default(uuid()) @db.Uuid
+  employeeId      String              @map("employee_id") @db.Uuid
+  date            DateTime            @db.Date
+  status          AttendanceDayStatus @default(OPEN)
+  checkInAt       DateTime?           @map("check_in_at") @db.Timestamptz(6)
+  checkOutAt      DateTime?           @map("check_out_at") @db.Timestamptz(6)
+  breakMinutes    Int                 @default(0) @map("break_minutes")
+  workedMinutes   Int                 @default(0) @map("worked_minutes")
+  expectedMinutes Int?                @map("expected_minutes")
+  deficitMinutes  Int                 @default(0) @map("deficit_minutes")
+  /// Day-level leave charge suggested by the rotational rules (0, 0.5 or 1). Applied at cycle close.
+  dayLeaveCharge  Decimal             @default(0) @map("day_leave_charge") @db.Decimal(4, 1)
+  note            String?
+  finalizedAt     DateTime?           @map("finalized_at") @db.Timestamptz(6)
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  employee Employee          @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  punches  AttendancePunch[]
+
+  @@unique([employeeId, date])
+  @@index([date])
+  @@index([status])
+  @@map("attendance_days")
+}
+
+model AttendancePunch {
+  id          String                 @id @default(uuid()) @db.Uuid
+  employeeId  String                 @map("employee_id") @db.Uuid
+  dayId       String                 @map("day_id") @db.Uuid
+  kind        AttendancePunchKind
+  punchedAt   DateTime               @map("punched_at") @db.Timestamptz(6)
+  source      AttendancePunchSource  @default(SELF)
+  note        String?
+  createdById String?                @map("created_by_id") @db.Uuid
+  createdAt   DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  employee  Employee      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  day       AttendanceDay @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  createdBy User?         @relation("AttendancePunchCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([employeeId, punchedAt])
+  @@index([dayId])
+  @@map("attendance_punches")
+}
+
+/// Idempotent record of applying a cycle's hour deficit to Annual Leave (rotational staff).
+model AttendanceCycleSettlement {
+  id               String   @id @default(uuid()) @db.Uuid
+  employeeId       String   @map("employee_id") @db.Uuid
+  /// "YYYY-MM-DD_YYYY-MM-DD" for the 25th–24th cycle.
+  cycleKey         String   @map("cycle_key")
+  deficitMinutes   Int      @map("deficit_minutes")
+  leaveDaysCharged Decimal  @map("leave_days_charged") @db.Decimal(5, 1)
+  /// Unique key so repeats cannot double-charge: settle:{employeeId}:{cycleKey}
+  idempotencyKey   String   @unique @map("idempotency_key")
+  note             String?
+  createdById      String   @map("created_by_id") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  employee  Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  createdBy User     @relation("AttendanceSettlementCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@unique([employeeId, cycleKey])
+  @@index([cycleKey])
+  @@map("attendance_cycle_settlements")
+}
