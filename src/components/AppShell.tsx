@@ -92,12 +92,14 @@ interface Props {
   logoutAction: () => Promise<void>;
   /** Extra controls in the top bar before the role chip (the notification bell). */
   topBarExtra?: ReactNode;
+  /** Company logo from settings, or the built-in SolidCAM logo. */
+  logoSrc?: string;
   children: ReactNode;
 }
 
 const DRAWER_WIDTH = 272;
 
-export default function AppShell({ user, nav, logoutAction, topBarExtra, children }: Props) {
+export default function AppShell({ user, nav, logoutAction, topBarExtra, logoSrc = "/solidcam-logo.svg", children }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
 
@@ -148,7 +150,13 @@ export default function AppShell({ user, nav, logoutAction, topBarExtra, childre
             <Menu />
           </IconButton>
           <Link href="/" aria-label="SolidCAM India HRMS home" style={{ display: "flex", alignItems: "center" }}>
-            <Image src="/solidcam-logo.svg" alt="SolidCAM" width={150} height={32} priority style={{ height: 28, width: "auto" }} />
+            {logoSrc.startsWith("/api/") ? (
+              // The uploaded logo is served by our own route, so it is not passed through the image optimizer.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={logoSrc} alt="Company logo" height={28} style={{ height: 28, width: "auto", maxWidth: 150, objectFit: "contain" }} />
+            ) : (
+              <Image src={logoSrc} alt="SolidCAM" width={150} height={32} priority style={{ height: 28, width: "auto" }} />
+            )}
           </Link>
           <Typography variant="subtitle2" color="text.secondary" sx={{ display: { xs: "none", sm: "block" }, fontWeight: 700, letterSpacing: "0.08em" }}>
             INDIA HRMS
