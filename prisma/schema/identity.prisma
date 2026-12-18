@@ -51,6 +51,11 @@ model User {
   leaveEntriesCreated LeaveBalanceEntry[] @relation("LeaveEntryCreatedBy")
   leaveAppliedBy      LeaveRequest[]      @relation("LeaveAppliedBy")
 
+  // Back-links for policies (Vaibhav).
+  policiesCreated           Policy[]               @relation("PolicyCreatedBy")
+  policyVersionsPublished   PolicyVersion[]        @relation("PolicyVersionPublishedBy")
+  policyAcknowledgments     PolicyAcknowledgment[]
+
   @@map("users")
 }
 

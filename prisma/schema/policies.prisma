@@ -1,0 +1,60 @@
+// Module owner: Vaibhav (policies). HR publishes PDF policy versions; every ACTIVE portal user
+// acknowledges the latest published version. See docs/POLICIES.md.
+
+enum PolicyVersionStatus {
+  DRAFT
+  PUBLISHED
+}
+
+model Policy {
+  id          String   @id @default(uuid()) @db.Uuid
+  title       String
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  createdById String   @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy User            @relation("PolicyCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  versions  PolicyVersion[]
+
+  @@index([isActive])
+  @@map("policies")
+}
+
+model PolicyVersion {
+  id               String               @id @default(uuid()) @db.Uuid
+  policyId         String               @map("policy_id") @db.Uuid
+  version          Int
+  originalFileName String               @map("original_file_name")
+  storedFileName   String               @map("stored_file_name")
+  contentType      String               @map("content_type")
+  byteSize         Int                  @map("byte_size")
+  status           PolicyVersionStatus  @default(DRAFT)
+  publishedAt      DateTime?            @map("published_at") @db.Timestamptz(6)
+  publishedById    String?              @map("published_by_id") @db.Uuid
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  policy          Policy                  @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  publishedBy     User?                   @relation("PolicyVersionPublishedBy", fields: [publishedById], references: [id], onDelete: SetNull)
+  acknowledgments PolicyAcknowledgment[]
+
+  @@unique([policyId, version])
+  @@index([policyId, status])
+  @@map("policy_versions")
+}
+
+model PolicyAcknowledgment {
+  id              String   @id @default(uuid()) @db.Uuid
+  policyVersionId String   @map("policy_version_id") @db.Uuid
+  userId          String   @map("user_id") @db.Uuid
+  acknowledgedAt  DateTime @default(now()) @map("acknowledged_at") @db.Timestamptz(6)
+
+  policyVersion PolicyVersion @relation(fields: [policyVersionId], references: [id], onDelete: Cascade)
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([policyVersionId, userId])
+  @@index([userId])
+  @@map("policy_acknowledgments")
+}

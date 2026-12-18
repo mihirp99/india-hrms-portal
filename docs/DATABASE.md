@@ -42,6 +42,11 @@ erDiagram
     leave_requests |o--o{ leave_balance_entries : "debits and reversals (leave_request_id, restrict)"
     approval_requests |o--o| leave_requests : "decides (approval_request_id, unique, set null)"
     users |o--o{ leave_balance_entries : "written by (created_by_id, set null)"
+    users ||--o{ policies : "created (created_by_id, restrict)"
+    users |o--o{ policy_versions : "published (published_by_id, set null)"
+    users ||--o{ policy_acknowledgments : "acknowledges (user_id, cascade)"
+    policies ||--o{ policy_versions : "has versions (policy_id, cascade)"
+    policy_versions ||--o{ policy_acknowledgments : "acked as (policy_version_id, cascade)"
 
     users {
         uuid id PK
@@ -704,6 +709,46 @@ Append-only: the app never updates or deletes a row. A balance = the sum of `day
 | `name` | text | no | | |
 | `is_optional` | boolean | no | `false` | Restricted holiday: shown, but not a day off for everybody |
 | `created_at` / `updated_at` | timestamptz | no | now | |
+
+## Policies (`prisma/schema/policies.prisma`, owner Vaibhav)
+
+How the module works is in [POLICIES.md](POLICIES.md). PDF bytes are **not** stored in the database; they live under `uploads/policies/` on disk. The “latest” published version for acknowledgment is the row with the highest `version` among `PUBLISHED` versions for that policy.
+
+### `policies`
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | uuid | no | generated | Primary key |
+| `title` | text | no | | |
+| `description` | text | yes | | Short summary for the list |
+| `is_active` | boolean | no | `true` | Inactive policies leave the needs-acknowledgment list |
+| `created_by_id` | uuid | no | | FK `users.id`, restrict |
+| `created_at` / `updated_at` | timestamptz | no | now | |
+
+### `policy_versions`
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | uuid | no | generated | Primary key; also used in the on-disk file name |
+| `policy_id` | uuid | no | | FK `policies.id`, cascade |
+| `version` | int | no | | Unique per policy; starts at 1 |
+| `original_file_name` | text | no | | Name the uploader chose |
+| `stored_file_name` | text | no | | `<versionId>.pdf` under `uploads/policies/<policyId>/` |
+| `content_type` | text | no | | `application/pdf` |
+| `byte_size` | int | no | | Size in bytes (max 10 MB enforced in the app) |
+| `status` | `PolicyVersionStatus` | no | `DRAFT` | `DRAFT` or `PUBLISHED` |
+| `published_at` | timestamptz | yes | | Set when published |
+| `published_by_id` | uuid | yes | | FK `users.id`, set null |
+| `created_at` / `updated_at` | timestamptz | no | now | |
+
+### `policy_acknowledgments`
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | uuid | no | generated | Primary key |
+| `policy_version_id` | uuid | no | | FK `policy_versions.id`, cascade |
+| `user_id` | uuid | no | | FK `users.id`, cascade |
+| `acknowledged_at` | timestamptz | no | now | Unique per (`policy_version_id`, `user_id`) |
 
 ## Rules for changing the schema
 

@@ -18,6 +18,7 @@ If any step does not work, jump to [Troubleshooting](#troubleshooting).
 > **Leave management** (`/modules/leave`, all roles; Admin and HR also get the team calendar, all requests, balances and leave types) is live: leave types are
 > data (nothing is pre-loaded; one Admin/HR button loads the SolidCAM Leave and Attendance Policy types), balances are an append-only ledger with monthly accruals (Annual Leave 1.25 a month), upfront yearly grants (Casual Leave), event leave and HR exceptions with an audited reason; requests go to the reporting manager and then HR.
 > It ships with an interim **Holiday calendar** (`/modules/holidays`) that Vaibhav takes over - see [docs/LEAVE.md](docs/LEAVE.md) and [docs/HANDOFF_HOLIDAYS.md](docs/HANDOFF_HOLIDAYS.md).
+> **Policies & acknowledgment** (`/modules/policies`, all roles; Admin and HR publish PDF versions) is live: every active login acknowledges the latest published version - see [docs/POLICIES.md](docs/POLICIES.md).
 > The remaining HR modules are built one by one - see [docs/MODULES.md](docs/MODULES.md) for who builds what, and
 > [docs/ENGINES.md](docs/ENGINES.md) for how leave, WFH and attendance corrections use the two engines.
 > Every table is described in [docs/DATABASE.md](docs/DATABASE.md).

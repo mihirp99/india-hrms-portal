@@ -24,6 +24,9 @@
 .DS_Store
 *.pem
 
+# uploaded policy PDFs (and future module uploads) — never commit binary content
+/uploads/
+
 # debug
 npm-debug.log*
 yarn-debug.log*

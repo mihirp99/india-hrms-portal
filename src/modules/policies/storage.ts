@@ -1,0 +1,36 @@
+import "server-only";
+
+import { mkdir, unlink, writeFile } from "node:fs/promises";
+import path from "node:path";
+
+/**
+ * Policy PDFs live under uploads/policies/<policyId>/<versionId>.pdf
+ * (gitignored). Never serve these from public/.
+ */
+
+const ROOT = path.join(process.cwd(), "uploads", "policies");
+
+export function policyPdfAbsolutePath(policyId: string, versionId: string): string {
+  return path.join(ROOT, policyId, `${versionId}.pdf`);
+}
+
+export function policyPdfStoredFileName(versionId: string): string {
+  return `${versionId}.pdf`;
+}
+
+export async function savePolicyPdf(policyId: string, versionId: string, bytes: Buffer): Promise<string> {
+  const dir = path.join(ROOT, policyId);
+  await mkdir(dir, { recursive: true });
+  const filePath = policyPdfAbsolutePath(policyId, versionId);
+  await writeFile(filePath, bytes);
+  return policyPdfStoredFileName(versionId);
+}
+
+export async function deletePolicyPdf(policyId: string, versionId: string): Promise<void> {
+  try {
+    await unlink(policyPdfAbsolutePath(policyId, versionId));
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code !== "ENOENT") throw error;
+  }
+}
