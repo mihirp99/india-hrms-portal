@@ -27,6 +27,7 @@
     "test:engines": "tsx --conditions=react-server scripts/engines-integration.ts",
     "test:employees": "tsx --conditions=react-server scripts/employees-integration.ts",
     "test:leave": "tsx --conditions=react-server scripts/leave-integration.ts",
+    "test:wfh": "tsx --conditions=react-server scripts/wfh-integration.ts",
     "test:onboarding": "tsx --conditions=react-server scripts/onboarding-integration.ts",
     "onboarding:reminders": "tsx --conditions=react-server scripts/onboarding-reminders.ts"
   },

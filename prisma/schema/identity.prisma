@@ -60,6 +60,9 @@ model User {
   hrDocumentsCreated HrDocument[] @relation("HrDocumentCreatedBy")
   hrDocumentsUpdated HrDocument[] @relation("HrDocumentUpdatedBy")
 
+  // Back-link for work-from-home requests (Vaibhav).
+  wfhAppliedBy WfhRequest[] @relation("WfhAppliedBy")
+
   // Back-links for attendance.
   attendanceProfilesUpdated    EmployeeAttendanceProfile[]  @relation("AttendanceProfileUpdatedBy")
   attendancePunchesCreated     AttendancePunch[]            @relation("AttendancePunchCreatedBy")

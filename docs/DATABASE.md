@@ -44,6 +44,9 @@ erDiagram
     users |o--o{ leave_balance_entries : "written by (created_by_id, set null)"
     users ||--o{ hr_documents : "uploaded (created_by_id, restrict)"
     users |o--o{ hr_documents : "last updated (updated_by_id, set null)"
+    employees ||--o{ wfh_requests : "requests (employee_id, restrict)"
+    approval_requests |o--o| wfh_requests : "decides (approval_request_id, unique, set null)"
+    users |o--o{ wfh_requests : "applied on behalf (applied_by_id, set null)"
 
     users {
         uuid id PK
@@ -335,6 +338,7 @@ erDiagram
 | `LeaveAccrualMode` | `UPFRONT`, `MONTHLY`, `EVENT` | `leave_types.accrual_mode` |
 | `LeaveRequestStatus` | `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED` | `leave_requests.status` |
 | `LeaveHalf` | `FULL`, `FIRST_HALF`, `SECOND_HALF` | `leave_requests.start_half`, `end_half` |
+| `WfhRequestStatus` | `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED` | `wfh_requests.status` |
 
 ---
 
@@ -824,3 +828,23 @@ How the module works is in [DOCUMENTS.md](DOCUMENTS.md). File bytes are stored o
 | `created_by_id` | uuid | no | | FK `users.id`, restrict |
 | `updated_by_id` | uuid | yes | | FK `users.id`, set null |
 | `created_at` / `updated_at` | timestamptz | no | now | |
+
+## Work from home (`prisma/schema/wfh.prisma`, owner Vaibhav)
+
+How the module works is in [WFH.md](WFH.md).
+
+### `wfh_requests`
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | uuid | no | generated | Primary key |
+| `employee_id` | uuid | no | | FK `employees.id`, restrict |
+| `start_date` / `end_date` | date | no | | Inclusive |
+| `days` | int | no | | Working days counted by the server |
+| `reason` | text | no | | Required |
+| `status` | `WfhRequestStatus` | no | `PENDING` | |
+| `approval_request_id` | uuid | yes | | Unique. FK `approval_requests.id`, set null |
+| `applied_by_id` | uuid | yes | | FK `users.id`, set null. Who submitted the request |
+| `created_at` | timestamptz | no | now | |
+| `decided_at` / `cancelled_at` | timestamptz | yes | | |
+| `cancel_reason` | text | yes | | |

@@ -62,7 +62,7 @@ async function main() {
     check(`anonymous ${path} redirects to /login`, isRedirectTo(await get(path), "/login"));
   }
 
-  for (const path of ["/modules/leave", "/modules/leave/calendar", "/modules/leave/requests", "/modules/leave/balances", "/modules/leave/types", "/modules/leave/00000000-0000-4000-8000-000000000000", "/modules/leave/balances/00000000-0000-4000-8000-000000000000", "/modules/holidays", "/modules/policies", "/modules/policies/00000000-0000-4000-8000-000000000000", "/api/policies/00000000-0000-4000-8000-000000000000/file", "/modules/documents", "/api/documents/00000000-0000-4000-8000-000000000000/file"]) {
+  for (const path of ["/modules/leave", "/modules/leave/calendar", "/modules/leave/requests", "/modules/leave/balances", "/modules/leave/types", "/modules/leave/00000000-0000-4000-8000-000000000000", "/modules/leave/balances/00000000-0000-4000-8000-000000000000", "/modules/holidays", "/modules/policies", "/modules/policies/00000000-0000-4000-8000-000000000000", "/api/policies/00000000-0000-4000-8000-000000000000/file", "/modules/documents", "/api/documents/00000000-0000-4000-8000-000000000000/file", "/modules/wfh", "/modules/wfh/requests", "/modules/wfh/00000000-0000-4000-8000-000000000000"]) {
     check(`anonymous ${path} redirects to /login`, path.startsWith("/api/") ? (await get(path)).status === 401 : isRedirectTo(await get(path), "/login"));
   }
 
@@ -201,6 +201,17 @@ async function main() {
     check(`${role}: /modules/documents is 200`, documents.status === 200, `status ${documents.status}`);
     check(`${role}: document upload controls are ${staffBlocked ? "hidden" : "shown"}`, staffBlocked ? !documents.text.includes("Upload document") : documents.text.includes("Upload document"));
     check(`${role}: unknown document file is 404`, (await get("/api/documents/00000000-0000-4000-8000-000000000000/file", cookie)).status === 404);
+
+    // Work from home: every role opens the module. All requests is Admin and HR only. Unknown ids are 404.
+    const wfhHome = await getBody("/modules/wfh", cookie);
+    check(`${role}: /modules/wfh is 200`, wfhHome.status === 200, `status ${wfhHome.status}`);
+    check(`${role}: /modules/wfh shows My requests`, wfhHome.text.includes("My requests"));
+    check(`${role}: WFH management tab is ${staffBlocked ? "hidden" : "shown"}`, staffBlocked ? !wfhHome.text.includes("/modules/wfh/requests") : wfhHome.text.includes("/modules/wfh/requests"));
+    const wfhAll = await get("/modules/wfh/requests", cookie);
+    if (staffBlocked) check(`${role}: /modules/wfh/requests is blocked`, isRedirectTo(wfhAll, "/forbidden"), `status ${wfhAll.status} ${wfhAll.location}`);
+    else check(`${role}: /modules/wfh/requests is 200`, wfhAll.status === 200, `status ${wfhAll.status}`);
+    check(`${role}: unknown WFH request is 404`, (await get("/modules/wfh/00000000-0000-4000-8000-000000000000", cookie)).status === 404);
+    check(`${role}: malformed WFH request id is 404`, (await get("/modules/wfh/not-an-id", cookie)).status === 404);
 
     check(`${role}: /modules/does-not-exist is 404`, (await get("/modules/does-not-exist", cookie)).status === 404);
     check(`${role}: /login redirects to own dashboard`, isRedirectTo(await get("/login", cookie), ROLE_HOME[role]));

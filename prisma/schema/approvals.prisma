@@ -37,6 +37,8 @@ model ApprovalRequest {
   steps        ApprovalStep[]
   /// Back-link for leave management (at most one leave request per approval).
   leaveRequest LeaveRequest?
+  /// Back-link for work-from-home requests (at most one WFH request per approval).
+  wfhRequest   WfhRequest?
 
   @@index([requesterId, createdAt])
   @@index([status, createdAt])
