@@ -44,6 +44,12 @@ erDiagram
     users |o--o{ leave_balance_entries : "written by (created_by_id, set null)"
     users ||--o{ hr_documents : "uploaded (created_by_id, restrict)"
     users |o--o{ hr_documents : "last updated (updated_by_id, set null)"
+    employees ||--o{ wfh_requests : "requests (employee_id, restrict)"
+    approval_requests |o--o| wfh_requests : "decides (approval_request_id, unique, set null)"
+    users |o--o{ wfh_requests : "applied on behalf (applied_by_id, set null)"
+    users ||--o{ announcements : "posted (created_by_id, restrict)"
+    users |o--o{ announcements : "last updated (updated_by_id, set null)"
+    users |o--o{ company_settings : "last updated (updated_by_id, set null)"
 
     users {
         uuid id PK
@@ -335,6 +341,7 @@ erDiagram
 | `LeaveAccrualMode` | `UPFRONT`, `MONTHLY`, `EVENT` | `leave_types.accrual_mode` |
 | `LeaveRequestStatus` | `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED` | `leave_requests.status` |
 | `LeaveHalf` | `FULL`, `FIRST_HALF`, `SECOND_HALF` | `leave_requests.start_half`, `end_half` |
+| `WfhRequestStatus` | `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED` | `wfh_requests.status` |
 
 ---
 
@@ -842,5 +849,62 @@ How the module works is in [DOCUMENTS.md](DOCUMENTS.md). File bytes are stored o
 | `content_type` | text | no | | MIME type from the file extension |
 | `byte_size` | int | no | | Size in bytes (max 10 MB enforced in the app) |
 | `created_by_id` | uuid | no | | FK `users.id`, restrict |
+| `updated_by_id` | uuid | yes | | FK `users.id`, set null |
+| `created_at` / `updated_at` | timestamptz | no | now | |
+
+## Work from home (`prisma/schema/wfh.prisma`, owner Vaibhav)
+
+How the module works is in [WFH.md](WFH.md).
+
+### `wfh_requests`
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | uuid | no | generated | Primary key |
+| `employee_id` | uuid | no | | FK `employees.id`, restrict |
+| `start_date` / `end_date` | date | no | | Inclusive |
+| `days` | int | no | | Working days counted by the server |
+| `reason` | text | no | | Required |
+| `status` | `WfhRequestStatus` | no | `PENDING` | |
+| `approval_request_id` | uuid | yes | | Unique. FK `approval_requests.id`, set null |
+| `applied_by_id` | uuid | yes | | FK `users.id`, set null. Who submitted the request |
+| `created_at` | timestamptz | no | now | |
+| `decided_at` / `cancelled_at` | timestamptz | yes | | |
+| `cancel_reason` | text | yes | | |
+
+## Announcements (`prisma/schema/announcements.prisma`, owner Vaibhav)
+
+How the module works is in [ANNOUNCEMENTS.md](ANNOUNCEMENTS.md).
+
+### `announcements`
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | uuid | no | generated | Primary key |
+| `title` | text | no | | |
+| `body` | text | no | | Plain text |
+| `is_pinned` | boolean | no | `false` | Pinned notices are listed first |
+| `is_published` | boolean | no | `true` | Hidden notices are Admin and HR only |
+| `published_at` | timestamptz | yes | | Set when the notice is published. Refreshed if a hidden notice is published again |
+| `created_by_id` | uuid | no | | FK `users.id`, restrict |
+| `updated_by_id` | uuid | yes | | FK `users.id`, set null |
+| `created_at` / `updated_at` | timestamptz | no | now | |
+
+## Company settings (`prisma/schema/settings.prisma`, owner Vaibhav)
+
+How the module works is in [SETTINGS.md](SETTINGS.md). There is one row.
+
+### `company_settings`
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | uuid | no | | Fixed id of the single row |
+| `company_name` | text | no | | |
+| `legal_name` | text | yes | | |
+| `address` / `city` / `state` / `pin_code` | text | yes | | |
+| `phone` / `email` / `website` | text | yes | | |
+| `time_zone` | text | no | `Asia/Kolkata` | Portal times stay in IST |
+| `logo_stored_name` | text | yes | | File name under the uploads folder |
+| `logo_content_type` | text | yes | | |
 | `updated_by_id` | uuid | yes | | FK `users.id`, set null |
 | `created_at` / `updated_at` | timestamptz | no | now | |

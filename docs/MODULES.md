@@ -58,11 +58,11 @@ responsibility an employee has (approving their team's requests), added later.
 | 2 | Holiday calendar (`holidays`) | HR publishes holidays; everyone views the calendar. **Live as an interim version built by Mihir** so Leave could skip holidays: Admin/HR add, edit, delete; everyone reads. Vaibhav owns it from here, see [HANDOFF_HOLIDAYS.md](HANDOFF_HOLIDAYS.md) | all |
 | 3 | Policies & acknowledgment (`policies`) | HR publishes PDF policy versions; every active portal user reads and acknowledges the latest published version. See [POLICIES.md](POLICIES.md) | all | **Live** |
 | 4 | HR document library (`documents`) | Upload / download HR documents and forms with simple access rules. See [DOCUMENTS.md](DOCUMENTS.md) | all | **Live** |
-| 5 | Work-from-home requests (`wfh`) | Request WFH days; approval uses Mihir's approvals engine | all |
-| 6 | My profile (`my-profile`) | Employee sees own details and edits allowed fields | all |
-| 7 | Employee directory (`directory`) | Searchable, read-only colleague list | all |
-| 8 | Announcements (`announcements`) | HR posts notices; everyone reads | all |
-| 9 | Company settings (`settings`) | Company profile, working days, time zone, logo | Admin |
+| 5 | Work-from-home requests (`wfh`) | Request WFH days; approval uses Mihir's approvals engine. See [WFH.md](WFH.md) | all | **Live** |
+| 6 | My profile (`my-profile`) | Employee sees own details and edits contact fields. See [MY_PROFILE.md](MY_PROFILE.md) | all | **Live** |
+| 7 | Employee directory (`directory`) | Searchable, read-only colleague list: name, department, work contact. See [DIRECTORY.md](DIRECTORY.md) | all | **Live** |
+| 8 | Announcements (`announcements`) | HR posts notices; everyone reads. See [ANNOUNCEMENTS.md](ANNOUNCEMENTS.md) | all | **Live** |
+| 9 | Company settings (`settings`) | Company profile, working days, time zone, logo. See [SETTINGS.md](SETTINGS.md) | Admin | **Live** |
 
 ### Phase 2
 
@@ -111,10 +111,12 @@ Some modules need another module's data first. Build in this order and nobody is
 2. `holidays` - **a working interim version already exists** (read [HANDOFF_HOLIDAYS.md](HANDOFF_HOLIDAYS.md); keep the `Holiday` model and `holidays` table stable, Leave reads them).
 3. `policies` - **Live**. See [POLICIES.md](POLICIES.md).
 4. `documents` - **Live**. See [DOCUMENTS.md](DOCUMENTS.md).
-5. Next: `announcements` -> `settings` (independent of everything else; only need the login that is already live).
-6. `my-profile` and `directory` - **after** Mihir finishes `employees` (they read employee data; employees is live).
-7. `wfh` - **unblocked**: `approvals` and `notifications` are live. Read [ENGINES.md](ENGINES.md) for how to plug in.
-8. Phase 2: `celebrations` - after `employees`.
+5. `announcements` - **Live**. See [ANNOUNCEMENTS.md](ANNOUNCEMENTS.md).
+6. `settings` - **Live**. See [SETTINGS.md](SETTINGS.md).
+7. `my-profile` - **Live**. See [MY_PROFILE.md](MY_PROFILE.md).
+8. `directory` - **Live**. See [DIRECTORY.md](DIRECTORY.md).
+9. `wfh` - **Live**. See [WFH.md](WFH.md).
+10. Phase 2: `celebrations` - after `employees`.
 
 **Current scope: Phase 1 only.** Phase 2 modules stay listed for planning but are not started until every Phase 1 module is live and tested.
 
