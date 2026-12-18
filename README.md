@@ -22,6 +22,11 @@ If any step does not work, jump to [Troubleshooting](#troubleshooting).
 > It ships with an interim **Holiday calendar** (`/modules/holidays`) that Vaibhav takes over - see [docs/LEAVE.md](docs/LEAVE.md) and [docs/HANDOFF_HOLIDAYS.md](docs/HANDOFF_HOLIDAYS.md).
 > **Policies & acknowledgment** (`/modules/policies`, all roles; Admin and HR publish PDF versions) is live: every active login acknowledges the latest published version - see [docs/POLICIES.md](docs/POLICIES.md).
 > **HR document library** (`/modules/documents`, all roles; Admin and HR upload) is live: forms and HR files with simple download rules - see [docs/DOCUMENTS.md](docs/DOCUMENTS.md).
+> **Work from home** (`/modules/wfh`, all roles; Admin and HR also see every request) is live: employees request working days, and the reporting manager then HR approve - see [docs/WFH.md](docs/WFH.md).
+> **My profile** (`/modules/my-profile`, all roles) is live: each person sees their own employee details and can update contact fields - see [docs/MY_PROFILE.md](docs/MY_PROFILE.md).
+> **Employee directory** (`/modules/directory`, all roles) is live: a searchable, read-only list of colleagues - see [docs/DIRECTORY.md](docs/DIRECTORY.md).
+> **Announcements** (`/modules/announcements`, all roles; Admin and HR post) is live: company notices everyone can read - see [docs/ANNOUNCEMENTS.md](docs/ANNOUNCEMENTS.md).
+> **Company settings** (`/modules/settings`, Admin only) is live: company profile and logo - see [docs/SETTINGS.md](docs/SETTINGS.md).
 > The remaining HR modules are built one by one - see [docs/MODULES.md](docs/MODULES.md) for who builds what, and
 > [docs/ENGINES.md](docs/ENGINES.md) for how leave, WFH and attendance corrections use the two engines.
 > Every table is described in [docs/DATABASE.md](docs/DATABASE.md).
@@ -390,6 +395,7 @@ How to start:
 | `npm run test:engines` | Integration test of the approvals and notifications engines against your **local** database (refuses any non-local `DATABASE_URL`) |
 | `npm run test:employees` | Integration test of the Employee master (encryption at rest, masks, tamper checks, approval resolver) against your **local** database (refuses any non-local `DATABASE_URL`; uses a throw-away key) |
 | `npm run test:onboarding` | Integration test of onboarding (templates, due dates, owners, notifications, My tasks scoping, completion rules, reminders) against your **local** database (refuses any non-local `DATABASE_URL`) |
+| `npm run test:wfh` | Integration test of work-from-home requests (apply, manager then HR approve, overlap and past dates refused, cancel) against your **local** database |
 | `npm run test:leave` | Integration test of leave (apply, approvals, ledger debit, cancel and reversal, insufficient balance, approval race, idempotent grants, monthly accruals and carry-forward, pro-rata, holidays, and the SolidCAM policy rules: loader, accrual cap, Annual and Casual Leave, no clubbing, event leave, HR exceptions, interns) against your **local** database (refuses any non-local `DATABASE_URL`; leaves no rows except the policy leave types it loads) |
 | `npm run onboarding:reminders` | Announce onboarding tasks that are due today (each task once). Optional: the portal also does this by itself while people use it |
 | `npm run secret` | Print a random secret for `AUTH_SECRET` |
