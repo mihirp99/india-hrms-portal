@@ -4,7 +4,6 @@ import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
 import Chip from "@mui/material/Chip";
-import Divider from "@mui/material/Divider";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import ArrowForward from "@mui/icons-material/ArrowForward";
@@ -14,6 +13,7 @@ import HomeWorkOutlined from "@mui/icons-material/HomeWorkOutlined";
 import PolicyOutlined from "@mui/icons-material/PolicyOutlined";
 import AttendanceTodayCard from "@/components/attendance/AttendanceTodayCard";
 import { LinkButton } from "@/components/LinkButton";
+import { DividedStack } from "@/components/dashboard/DividedStack";
 import { brand } from "@/brand";
 import type { StaffHomeData } from "@/modules/dashboard/queries";
 
@@ -191,7 +191,7 @@ export default function StaffDashboardView({ data }: { data: StaffHomeData }) {
           {data.myPendingRequests.length === 0 ? (
             <EmptyLine text="You have no open requests." />
           ) : (
-            <Stack divider={<Divider flexItem />}>
+            <DividedStack>
               {data.myPendingRequests.map((r) => (
                 <Stack key={r.id} direction="row" spacing={1.5} sx={{ py: 1.1, alignItems: "center" }}>
                   <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -205,7 +205,7 @@ export default function StaffDashboardView({ data }: { data: StaffHomeData }) {
                   <Chip size="small" label={r.status} variant="outlined" />
                 </Stack>
               ))}
-            </Stack>
+            </DividedStack>
           )}
         </Panel>
 
@@ -220,7 +220,7 @@ export default function StaffDashboardView({ data }: { data: StaffHomeData }) {
           {data.policies.length === 0 ? (
             <EmptyLine text="No policies waiting for your acknowledgment." />
           ) : (
-            <Stack divider={<Divider flexItem />}>
+            <DividedStack>
               {data.policies.map((p) => (
                 <Stack key={p.name} direction="row" sx={{ py: 1.1, justifyContent: "space-between", gap: 1 }}>
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>
@@ -229,7 +229,7 @@ export default function StaffDashboardView({ data }: { data: StaffHomeData }) {
                   <Chip size="small" label={p.version} variant="outlined" />
                 </Stack>
               ))}
-            </Stack>
+            </DividedStack>
           )}
         </Panel>
 
@@ -244,7 +244,7 @@ export default function StaffDashboardView({ data }: { data: StaffHomeData }) {
           {data.holidays.length === 0 ? (
             <EmptyLine text="No upcoming holidays listed." />
           ) : (
-            <Stack divider={<Divider flexItem />}>
+            <DividedStack>
               {data.holidays.map((h) => (
                 <Stack key={h.date + h.name} direction="row" spacing={1.5} sx={{ py: 1.1, alignItems: "center" }}>
                   <Box sx={{ width: 46, textAlign: "center", bgcolor: "#fbe6e7", color: brand.redDark, borderRadius: 2, py: 0.5, flexShrink: 0 }}>
@@ -262,7 +262,7 @@ export default function StaffDashboardView({ data }: { data: StaffHomeData }) {
                   {h.optional && <Chip size="small" label="Optional" variant="outlined" />}
                 </Stack>
               ))}
-            </Stack>
+            </DividedStack>
           )}
         </Panel>
       </Box>
@@ -271,7 +271,7 @@ export default function StaffDashboardView({ data }: { data: StaffHomeData }) {
         {data.announcements.length === 0 ? (
           <EmptyLine text="No announcements yet." />
         ) : (
-          <Stack divider={<Divider flexItem />}>
+          <DividedStack>
             {data.announcements.map((a) => (
               <Box key={a.title} sx={{ py: 1.25 }}>
                 <Stack direction="row" sx={{ justifyContent: "space-between", gap: 1 }}>
@@ -287,7 +287,7 @@ export default function StaffDashboardView({ data }: { data: StaffHomeData }) {
                 </Typography>
               </Box>
             ))}
-          </Stack>
+          </DividedStack>
         )}
       </Panel>
     </Stack>

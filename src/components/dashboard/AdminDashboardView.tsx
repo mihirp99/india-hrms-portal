@@ -3,7 +3,6 @@ import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
 import Chip from "@mui/material/Chip";
-import Divider from "@mui/material/Divider";
 import LinearProgress from "@mui/material/LinearProgress";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
@@ -17,6 +16,7 @@ import HowToRegOutlined from "@mui/icons-material/HowToRegOutlined";
 import PersonAddAltOutlined from "@mui/icons-material/PersonAddAltOutlined";
 import PersonOffOutlined from "@mui/icons-material/PersonOffOutlined";
 import { LinkButton } from "@/components/LinkButton";
+import { DividedStack } from "@/components/dashboard/DividedStack";
 import { brand } from "@/brand";
 import { AreaChart, BarChart, DonutChart, type Segment } from "./charts";
 
@@ -298,7 +298,7 @@ export default function AdminDashboardView({
           {data.approvals.length === 0 ? (
             <EmptyLine text="Nothing is waiting for you right now." />
           ) : (
-            <Stack divider={<Divider flexItem />} sx={{ mx: -0.5 }}>
+            <DividedStack sx={{ mx: -0.5 }}>
               {data.approvals.map((a) => (
                 <Stack key={a.id} direction="row" spacing={1.5} sx={{ py: 1.35, px: 0.5, alignItems: "center" }}>
                   <Initials name={a.name} />
@@ -313,7 +313,7 @@ export default function AdminDashboardView({
                   <Chip size="small" label={a.step} variant="outlined" />
                 </Stack>
               ))}
-            </Stack>
+            </DividedStack>
           )}
         </Panel>
       </Box>
@@ -336,7 +336,7 @@ export default function AdminDashboardView({
           {data.outToday.length === 0 ? (
             <EmptyLine text="Everyone is in today." />
           ) : (
-            <Stack divider={<Divider flexItem />}>
+            <DividedStack>
               {data.outToday.map((p) => (
                 <Stack key={p.name} direction="row" spacing={1.5} sx={{ py: 1.25, alignItems: "center" }}>
                   <Initials name={p.name} />
@@ -349,7 +349,7 @@ export default function AdminDashboardView({
                   </Typography>
                 </Stack>
               ))}
-            </Stack>
+            </DividedStack>
           )}
         </Panel>
 
@@ -365,7 +365,7 @@ export default function AdminDashboardView({
           {data.onboarding.length === 0 ? (
             <EmptyLine text="No one is being onboarded right now." />
           ) : (
-            <Stack divider={<Divider flexItem />}>
+            <DividedStack>
               {data.onboarding.map((o) => (
                 <Box key={o.name} sx={{ py: 1.35 }}>
                   <Stack direction="row" sx={{ justifyContent: "space-between", gap: 1 }}>
@@ -392,7 +392,7 @@ export default function AdminDashboardView({
                   </Stack>
                 </Box>
               ))}
-            </Stack>
+            </DividedStack>
           )}
         </Panel>
       </Box>
@@ -409,7 +409,7 @@ export default function AdminDashboardView({
           {data.holidays.length === 0 ? (
             <EmptyLine text="No upcoming holidays listed yet." />
           ) : (
-            <Stack divider={<Divider flexItem />}>
+            <DividedStack>
               {data.holidays.map((h) => (
                 <Stack key={h.date + h.name} direction="row" spacing={1.5} sx={{ py: 1.25, alignItems: "center" }}>
                   <Box sx={{ width: 52, textAlign: "center", bgcolor: "#fbe6e7", color: brand.redDark, borderRadius: 2.5, py: 0.75, flexShrink: 0 }}>
@@ -427,7 +427,7 @@ export default function AdminDashboardView({
                   {h.optional && <Chip size="small" label="Optional" variant="outlined" />}
                 </Stack>
               ))}
-            </Stack>
+            </DividedStack>
           )}
         </Panel>
 
@@ -435,7 +435,7 @@ export default function AdminDashboardView({
           {data.announcements.length === 0 ? (
             <EmptyLine text="No announcements yet." />
           ) : (
-            <Stack divider={<Divider flexItem />}>
+            <DividedStack>
               {data.announcements.map((a) => (
                 <Box key={a.title} sx={{ py: 1.35 }}>
                   <Stack direction="row" sx={{ justifyContent: "space-between", gap: 1 }}>
@@ -451,7 +451,7 @@ export default function AdminDashboardView({
                   </Typography>
                 </Box>
               ))}
-            </Stack>
+            </DividedStack>
           )}
         </Panel>
       </Box>
