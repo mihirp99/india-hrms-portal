@@ -749,3 +749,54 @@ erDiagram
     timestamptz acknowledged_at
   }
 ```
+
+## Attendance (Mihir)
+
+Tables: `employee_attendance_profiles`, `attendance_days`, `attendance_punches`, `attendance_cycle_settlements`. See [ATTENDANCE.md](ATTENDANCE.md).
+
+```mermaid
+erDiagram
+  Employee ||--o| EmployeeAttendanceProfile : has
+  Employee ||--o{ AttendanceDay : has
+  Employee ||--o{ AttendancePunch : punches
+  Employee ||--o{ AttendanceCycleSettlement : settles
+  AttendanceDay ||--o{ AttendancePunch : records
+  User |o--o{ EmployeeAttendanceProfile : updates
+  User |o--o{ AttendancePunch : creates
+  User ||--o{ AttendanceCycleSettlement : settles
+  EmployeeAttendanceProfile {
+    uuid employee_id PK
+    enum schedule_kind
+    int expected_minutes_per_day
+  }
+  AttendanceDay {
+    uuid id PK
+    uuid employee_id FK
+    date date
+    enum status
+    int worked_minutes
+    int deficit_minutes
+  }
+  AttendancePunch {
+    uuid id PK
+    uuid day_id FK
+    enum kind
+    timestamptz punched_at
+    enum source
+  }
+  AttendanceCycleSettlement {
+    uuid id PK
+    uuid employee_id FK
+    string cycle_key
+    int deficit_minutes
+    decimal leave_days_charged
+    string idempotency_key UK
+  }
+```
+
+| Table | Purpose |
+|---|---|
+| `employee_attendance_profiles` | Per-employee schedule (`STANDARD` / `ROTATIONAL`) and expected minutes |
+| `attendance_days` | One row per employee per IST day; derived status and totals |
+| `attendance_punches` | Append-only punch events linked to a day |
+| `attendance_cycle_settlements` | Idempotent 25th–24th cycle close → Annual Leave charge |
