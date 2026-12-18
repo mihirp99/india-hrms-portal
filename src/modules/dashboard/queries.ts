@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { AttendanceBoardView } from "@/components/attendance/types";
 import type { DashboardData } from "@/components/dashboard/AdminDashboardView";
 import type { CurrentUser } from "@/lib/auth/dal";
 import { db } from "@/lib/db";
@@ -280,6 +281,7 @@ export interface StaffHomeData {
   greeting: string;
   dateLabel: string;
   linked: boolean;
+  employeeLabel: string | null;
   todayStatus: string;
   todayWorked: string;
   checkedIn: boolean;
@@ -292,6 +294,7 @@ export interface StaffHomeData {
   announcements: { title: string; date: string; text: string }[];
   holidays: { name: string; date: string; day: string; optional?: boolean }[];
   policies: { name: string; version: string }[];
+  punchBoard: AttendanceBoardView | null;
 }
 
 export async function loadStaffHome(user: CurrentUser): Promise<StaffHomeData> {
@@ -314,6 +317,8 @@ export async function loadStaffHome(user: CurrentUser): Promise<StaffHomeData> {
   let leaveAvailable = "—";
   let leaveBalances: StaffHomeData["leaveBalances"] = [];
   let myPendingRequests: StaffHomeData["myPendingRequests"] = [];
+  let punchBoard: AttendanceBoardView | null = null;
+  const employeeLabel = linked ? `${linked.name} (${linked.code})` : null;
 
   if (linked) {
     const [board, balances, myLeave, myWfh] = await Promise.all([
@@ -334,6 +339,7 @@ export async function loadStaffHome(user: CurrentUser): Promise<StaffHomeData> {
         })
         .catch(() => [] as { id: string; startDate: Date; endDate: Date }[]),
     ]);
+    punchBoard = board;
     todayStatus = board.statusLabel;
     todayWorked = board.workedLabel;
     checkedIn = board.checkedIn || !!board.checkInAt;
@@ -369,6 +375,7 @@ export async function loadStaffHome(user: CurrentUser): Promise<StaffHomeData> {
     greeting: greetingFor(now),
     dateLabel: IST_LONG.format(now),
     linked: !!linked,
+    employeeLabel,
     todayStatus,
     todayWorked,
     checkedIn,
@@ -397,6 +404,7 @@ export async function loadStaffHome(user: CurrentUser): Promise<StaffHomeData> {
         name: p.title,
         version: p.latestVersion ? `v${p.latestVersion}` : "Latest",
       })),
+    punchBoard,
   };
 }
 

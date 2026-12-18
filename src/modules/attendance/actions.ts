@@ -12,6 +12,10 @@ function revalidateAttendance() {
   revalidatePath(`${PAGE}/team`);
   revalidatePath(`${PAGE}/cycle`);
   revalidatePath("/modules/leave", "layout");
+  revalidatePath("/staff");
+  revalidatePath("/admin");
+  revalidatePath("/hr");
+  revalidatePath("/finance");
 }
 
 export type AttendanceActionResult = AttendanceResult;
