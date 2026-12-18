@@ -803,6 +803,26 @@ erDiagram
 | `attendance_punches` | Append-only punch events linked to a day |
 | `attendance_cycle_settlements` | Idempotent 25th–24th cycle close → Annual Leave charge |
 
+## Attendance regularisation (`prisma/schema/regularisation.prisma`, owner Mihir)
+
+How the module works is in [REGULARISATION.md](REGULARISATION.md). Approved requests insert rows into `attendance_punches` with `source = REGULARISATION`.
+
+### `regularisation_requests`
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | uuid | no | generated | Primary key |
+| `employee_id` | uuid | no | | FK `employees.id`, restrict |
+| `date` | date | no | | IST calendar day being corrected |
+| `reason` | text | no | | |
+| `punches` | jsonb | no | | `[{ kind, punchedAt }]` ISO timestamps |
+| `status` | `RegularisationStatus` | no | `PENDING` | `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED` |
+| `approval_request_id` | uuid | yes | | FK `approval_requests.id`, unique, set null |
+| `applied_by_id` | uuid | no | | FK `users.id`, restrict |
+| `decided_at` / `cancelled_at` | timestamptz | yes | | |
+| `cancel_reason` | text | yes | | |
+| `created_at` / `updated_at` | timestamptz | no | now | |
+
 ## HR document library (`prisma/schema/documents.prisma`, owner Vaibhav)
 
 How the module works is in [DOCUMENTS.md](DOCUMENTS.md). File bytes are stored on disk under `uploads/documents/`, not in the database.

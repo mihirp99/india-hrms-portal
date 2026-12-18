@@ -51,6 +51,9 @@ model User {
   leaveEntriesCreated LeaveBalanceEntry[] @relation("LeaveEntryCreatedBy")
   leaveAppliedBy      LeaveRequest[]      @relation("LeaveAppliedBy")
 
+  // Back-link for attendance regularisation.
+  regularisationsApplied RegularisationRequest[] @relation("RegularisationAppliedBy")
+
   // Back-links for policies (Vaibhav).
   policiesCreated           Policy[]               @relation("PolicyCreatedBy")
   policyVersionsPublished   PolicyVersion[]        @relation("PolicyVersionPublishedBy")
