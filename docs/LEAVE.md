@@ -66,7 +66,7 @@ count weekly offs and holidays).
   function, `isWeeklyOff(date)` in `src/modules/leave/rules.ts`, owns this (tested in `leave.test.ts` and `policy.test.ts`). The Saturday number is
   the day of the month divided by 7, rounded up.
 - The **leave year is the calendar year**.
-- The **attendance cycle (25th to 24th)** is recorded as the constant `ATTENDANCE_CYCLE` and is not used by Leave. It is for the attendance module.
+- The **attendance cycle (25th to 24th)** is recorded as the constant `ATTENDANCE_CYCLE` and is not used by Leave. The attendance module uses it for rotational deficit settlement (see [ATTENDANCE.md](ATTENDANCE.md)).
 - Holidays and weekly offs are not leave days, unless the type counts them (the maternity family does).
 
 ## Annual Leave: monthly accrual
@@ -209,7 +209,7 @@ The policy leaves these open. Each is one field or one constant, so it is easy t
 13. **Notice period** is the Employee status `ON_NOTICE`; moving an employee to that status in Employee master turns the Annual Leave block on.
 14. **LOP** can be taken by interns and anyone else, with no limit.
 15. **Intern Leave** allows half days, and an intern's balance carries over without limit during training.
-16. **The attendance cycle (25th to 24th)** is only a constant here. Leave stays on calendar months.
+16. **The attendance cycle (25th to 24th)** is only a constant here. Leave stays on calendar months. Attendance settlement writes AL adjustments into this ledger.
 
 ## Policy questions still open
 

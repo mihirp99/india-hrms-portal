@@ -1,1 +1,173 @@
-# Modules placeholder
+# Modules and who builds what
+
+This is the agreed split between **Mihir** and **Vaibhav**. The machine-readable version is
+[`src/modules/registry.ts`](../src/modules/registry.ts) - if the two ever disagree, fix them together in one PR.
+
+**The rule of the split**
+
+- **Mihir** owns the modules listed under his name below.
+- **Vaibhav** owns the modules listed under his name below.
+- **No overlap**: every module has exactly one owner. The owner builds it end to end (database tables,
+  API, screen, tests). You do not edit the other person's module folders. If you need something from
+  their module, ask for it in a GitHub issue (see "Working across the line" below).
+
+Roles in the portal: **Admin**, **HR**, **Finance**, **Staff**. "Manager" is not a role - it is a
+responsibility an employee has (approving their team's requests), added later.
+
+---
+
+## Mihir - 18 modules
+
+### Phase 1
+
+| # | Module (`key`) | What it does | Roles | Status |
+|---|---|---|---|---|
+| 1 | Authentication & sessions (`auth`) | Login, logout, signed session cookie, lockout after 5 failed attempts | all | **Live** |
+| 2 | Roles & permissions (`rbac`) | Role checks on every page and API; module registry | all | **Live** |
+| 3 | User & access management (`users`) | Admin creates users, assigns roles, locks/unlocks, deactivates, resets passwords | Admin | **Live** |
+| 4 | Audit trail (`audit`) | Viewer for "who did what and when" (the log itself is already written) | Admin | **Live** |
+| 5 | Employee master (`employees`) | Employee records, reporting manager, sensitive fields protected (encrypted, masked, audited reveal). Also resolves "reporting manager, then HR" for approvals. See [ENGINES.md](ENGINES.md) | Admin, HR | **Live** |
+| 6 | New joiner & Day-1 onboarding (`onboarding`) | Register a joiner (or pick an existing employee), Day-1 checklist with due dates and owners, optional portal login, welcome message, "My onboarding tasks" for managers. See [Onboarding](#onboarding-how-it-works) below | Admin, HR (My tasks: every signed-in role, own tasks only) | **Live** |
+| 7 | Attendance (`attendance`) | Check-in / check-out on server time (IST), breaks, weekly offs and holidays, team view, rotational hour deficits settled to Annual Leave on the 25th–24th cycle. Needs a linked employee to punch. See [ATTENDANCE.md](ATTENDANCE.md) | all (cycle settlement Admin, HR) | **Live** |
+| 8 | Attendance regularisation (`regularisation`) | Correct a wrong punch with approval | all | Planned |
+| 9 | Leave management (`leave`) | Admin/HR create leave types; everyone applies (with a live "this uses N days" preview), sees balances and cancels; reporting manager then HR approve; implements the SolidCAM Leave and Attendance Policy (Annual Leave accrues 1.25 a month, Casual Leave 8 upfront with no clubbing, event leave for marriage, paternity, maternity family and bereavement, Intern Leave) through one button "Load SolidCAM policy leave types"; balances are an immutable ledger with monthly accruals, upfront grants, pro-rata for joiners, carry-forward and manual adjustments; HR can apply on behalf with an audited exception; Admin/HR get a team calendar, all-requests list and balances view. Needs a linked employee record to apply. See [LEAVE.md](LEAVE.md) | all (management screens Admin, HR) | **Live** |
+| 10 | Approval workflow engine (`approvals`) | Shared approve/reject chain used by leave, WFH, regularisation. Screens: To approve, My requests, All requests (Admin, HR). See [ENGINES.md](ENGINES.md) | all (engine + screens) | **Live** |
+| 11 | Notifications & email (`notifications`) | In-portal alerts (the bell) and transactional email. Admin sees the email outbox. See [ENGINES.md](ENGINES.md) | all (engine + screens) | **Live** |
+
+### Phase 2
+
+| # | Module (`key`) | What it does | Roles |
+|---|---|---|---|
+| 12 | Reports & Excel export (`reports`) | Attendance, leave and people reports | Admin, HR, Finance |
+| 13 | Expense claims (`expenses`) | Claim, approve, Finance pays or returns | all |
+| 14 | Payroll (`payroll`) | Payroll period, calculate, review, lock | Admin, Finance |
+| 15 | Salary slips (`payslips`) | PDF slip; employees see only their own | all |
+| 16 | Resignation & exit (`exit`) | Resignation, clearance checklist, access removal | all |
+| 17 | Data security & backup (`security-backup`) | Field encryption, backups, restore drills | Admin |
+| 18 | Microsoft account & sign-in (`microsoft`) | Create the Microsoft work account for new joiners, optional Microsoft login (skipped for now) | Admin |
+
+---
+
+## Vaibhav - 10 modules
+
+### Phase 1
+
+| # | Module (`key`) | What it does | Roles |
+|---|---|---|---|
+| 1 | Organisation masters (`org-masters`) | Departments, designations, office locations (simple lists). **Live as an interim version seeded by Mihir** so the Employee master was not blocked: add, edit, deactivate, delete only while unused. Vaibhav owns it from here, see [HANDOFF_ORG_MASTERS.md](HANDOFF_ORG_MASTERS.md) | Admin, HR |
+| 2 | Holiday calendar (`holidays`) | HR publishes holidays; everyone views the calendar. **Live as an interim version built by Mihir** so Leave could skip holidays: Admin/HR add, edit, delete; everyone reads. Vaibhav owns it from here, see [HANDOFF_HOLIDAYS.md](HANDOFF_HOLIDAYS.md) | all |
+| 3 | Policies & acknowledgment (`policies`) | HR publishes PDF policy versions; every active portal user reads and acknowledges the latest published version. See [POLICIES.md](POLICIES.md) | all | **Live** |
+| 4 | HR document library (`documents`) | Upload / download HR documents and forms | all |
+| 5 | Work-from-home requests (`wfh`) | Request WFH days; approval uses Mihir's approvals engine | all |
+| 6 | My profile (`my-profile`) | Employee sees own details and edits allowed fields | all |
+| 7 | Employee directory (`directory`) | Searchable, read-only colleague list | all |
+| 8 | Announcements (`announcements`) | HR posts notices; everyone reads | all |
+| 9 | Company settings (`settings`) | Company profile, working days, time zone, logo | Admin |
+
+### Phase 2
+
+| # | Module (`key`) | What it does | Roles |
+|---|---|---|---|
+| 10 | Birthdays & anniversaries (`celebrations`) | Friendly wishes and a small widget | all |
+
+---
+
+## Who touches which folders
+
+Every module lives in the same places, named after its `key`. **You only change the folders of modules you own.**
+
+| Layer | Where | Example for `holidays` |
+|---|---|---|
+| Screens | `src/app/(portal)/modules/<key>/` | `src/app/(portal)/modules/holidays/page.tsx` |
+| API (if needed) | `src/app/api/<key>/` | `src/app/api/holidays/route.ts` |
+| Logic, queries, validation | `src/modules/<key>/` | `src/modules/holidays/queries.ts` |
+| Database tables | `prisma/schema/<key>.prisma` | `prisma/schema/holidays.prisma` |
+| Tests | next to the code, `*.test.ts` | `src/modules/holidays/holidays.test.ts` |
+
+### Shared files (touch carefully)
+
+| File | Rule |
+|---|---|
+| `src/modules/registry.ts` | You may change **only your own module's** `status` (`planned` -> `in-progress` -> `live`). Changing `roles` (who can open it) is a security change: **Mihir reviews**. |
+| `prisma/schema/identity.prisma` (users, audit log) | Mihir only, with one exception: Prisma needs a back-link line on `User` (for example `holidays Holiday[]`) for each table that points at a user. Add just that line and mention it in the PR. |
+| `src/lib/**`, `src/proxy.ts`, `src/components/AppShell.tsx`, `src/theme.ts` | Mihir only. Open an issue or a small PR if you need a change. |
+| `prisma/migrations/**` | Generated, never hand-edited. One migration per PR, see [BUILDING_A_MODULE.md](BUILDING_A_MODULE.md). |
+| `package.json` | Adding a dependency is fine - mention why in the PR. |
+
+`.github/CODEOWNERS` enforces the "Mihir reviews" rows on GitHub.
+
+---
+
+## Dependencies and suggested order
+
+Some modules need another module's data first. Build in this order and nobody is blocked.
+
+**Vaibhav's order**
+
+1. `org-masters` - **a working interim version already exists** (Mihir seeded it so the Employee master could ship;
+   read [HANDOFF_ORG_MASTERS.md](HANDOFF_ORG_MASTERS.md)). Extend and restyle it as you like, but keep the model names
+   `Department`, `Designation`, `Location` and the table names `departments`, `designations`, `locations` stable:
+   `employees` points at them with restrict foreign keys.
+2. `holidays` - **a working interim version already exists** (read [HANDOFF_HOLIDAYS.md](HANDOFF_HOLIDAYS.md); keep the `Holiday` model and `holidays` table stable, Leave reads them).
+3. `policies` - **Live**. See [POLICIES.md](POLICIES.md).
+4. Next: `announcements` -> `documents` -> `settings` (independent of everything else; only need the login that is already live).
+5. `my-profile` and `directory` - **after** Mihir finishes `employees` (they read employee data; employees is live).
+6. `wfh` - **unblocked**: `approvals` and `notifications` are live. Read [ENGINES.md](ENGINES.md) for how to plug in.
+7. Phase 2: `celebrations` - after `employees`.
+
+**Current scope: Phase 1 only.** Phase 2 modules stay listed for planning but are not started until every Phase 1 module is live and tested.
+
+**Mihir's order**
+
+1. `users` and `audit` (viewer) -> 2. `employees` (**done**, uses the org masters) -> 3. `onboarding` (**done**)
+   -> 4. `notifications` (**done**) -> 5. `approvals` (**done**) -> 6. `leave` (**done**) -> 7. `attendance` (**done**) -> 8. `regularisation`.
+2. Phase 2 after Phase 1 is live and tested: `reports`, `expenses`, `payroll`, `payslips`, `exit`,
+   `security-backup`, `microsoft`.
+
+When a dependency is finished, the owner says so in the team chat and sets that module `live` in the registry.
+
+## Working across the line
+
+- Need a table, field, or function from the other person's module? Open a **GitHub issue** titled
+  `[needs] <module>: <what and why>` and assign it to the owner. Do not edit their files.
+- Found a bug in the other person's module? Open an issue with steps to reproduce.
+- Found a bug in a shared file? Tell Mihir before changing it.
+- Disagree on a boundary? Decide together, then update this file and the registry in the same PR.
+
+## Onboarding: how it works
+
+Screens (all under `/modules/onboarding`): the dashboard (joiners this week and in the next 30 days, overdue tasks, progress bars, status filters),
+`/new` (the wizard), `/<id>` (a joiner's checklist), `/templates` and `/templates/<id>` (template management, Admin only to edit) and `/my-tasks`.
+
+- **Access.** The module is Admin and HR only (registry roles). `/modules/onboarding/my-tasks` is the exception: it only needs a signed-in user and
+  the query filters on the current user, so a reporting manager with the Staff role can finish their own tasks without seeing anything else. The
+  sidebar shows a "My onboarding tasks" link, with the number of open tasks, only to people who have at least one.
+- **Task owners.** Each template item is owned by a role: `ADMIN`, `HR`, `FINANCE` or `MANAGER`. Admin, HR and the task owner role may close a task.
+  A `MANAGER` task is assigned to the joiner's reporting manager's linked portal user; if there is no manager, or the manager has no active login, it is
+  owned by HR and the joiner's page says so.
+- **Due dates** are the joining date plus the item's offset in calendar days (weekends and holidays are not adjusted). The joining date can be in the past.
+- **Notifications.** On creation the owner roles and the manager get one in-portal notification each (not one per task). On the day a task becomes due the
+  owner is notified again, once (`onboarding_tasks.due_notified_at`). HR is notified when every required task is done ("ready to complete") and when an
+  onboarding is completed. The welcome message goes to the joiner (portal and work/personal email) and **never contains a password**: HR shares the temporary
+  password separately from the one-time dialog.
+- **Reminders without a cron job.** The portal layout triggers `sendDueReminders()` after rendering, at most once every 10 minutes per server process.
+  If you also want them on days when nobody signs in early, schedule `npm run onboarding:reminders` daily (for example 08:00 IST); it is safe to run
+  repeatedly because every task is announced once.
+- **Default template.** "Standard Day-1 onboarding" (nine tasks) is created by an idempotent function, not seed data, when an Admin or HR opens the wizard or the
+  templates page with no template, or presses "Create default Day-1 template". Concurrent calls create it once.
+- **Completion.** An onboarding can be completed only when every required task is done (optional tasks may be skipped with a reason). Cancelling needs a
+  reason; a cancelled onboarding can be reopened. Completed and cancelled onboardings are read-only.
+- **Employee creation** in the wizard reuses `src/modules/employees/service.ts` (`createEmployeeRecord`, `createLoginForEmployee`), the same functions the Employee master uses.
+- **Audit.** Every change writes `onboarding.*` audit rows with names and flags only; task notes, cancel reasons and passwords are never put in the audit log.
+
+Not built yet (next steps): creating the Microsoft / work email account automatically, e-signature of the offer letter and policies, document upload
+for the joining documents. Today these are manual checklist tasks.
+
+## Leave: how it works
+
+Details, policy decisions and set-up steps are in [LEAVE.md](LEAVE.md). In short: leave types are data created by Admin or HR in the portal (nothing is pre-loaded; the button "Load SolidCAM policy leave types" creates the 13 types of the policy, safely and idempotently),
+Annual Leave is earned monthly (1.25), Casual and Special Leave are granted upfront on 1 January, event leave (marriage, paternity, maternity family, bereavement) has no balance, requests go to the reporting manager and then HR through the approvals engine, and every balance change is an
+append-only ledger row.
+
+**Heads-up for the live server:** the real Admin and the four `@hrms.test` accounts have **no employee records**, so they cannot apply for leave until HR creates an employee in Employee master and links the login.
+The My leave page says so. This is the same link the "reporting manager, then HR" approvals use.
