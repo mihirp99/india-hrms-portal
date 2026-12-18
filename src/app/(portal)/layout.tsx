@@ -9,6 +9,7 @@ import { countUnread } from "@/modules/notifications/service";
 import { countMyOpenTasks } from "@/modules/onboarding/queries";
 import { maybeSendDueReminders } from "@/modules/onboarding/service";
 import { modulesForRole } from "@/modules/registry";
+import { companyLogoSrc } from "@/modules/settings/queries";
 import { logoutAction } from "../login/actions";
 
 /** A failing counter must never take the whole portal down: show zero and carry on. */
@@ -24,10 +25,11 @@ async function safeCount(count: () => Promise<number>): Promise<number> {
 /** Every page inside (portal) requires a signed-in user and gets the menu + top bar. */
 export default async function PortalLayout({ children }: { children: ReactNode }) {
   const user = await requireUser();
-  const [unread, pendingApprovals, myOnboardingTasks] = await Promise.all([
+  const [unread, pendingApprovals, myOnboardingTasks, logoSrc] = await Promise.all([
     safeCount(() => countUnread(user.id)),
     safeCount(() => countPendingFor(user)),
     safeCount(() => countMyOpenTasks(user)),
+    companyLogoSrc(),
   ]);
   // Nothing runs on a schedule, so "task is due today" reminders are sent by whoever opens a page first (at most every 10 minutes).
   after(() => maybeSendDueReminders());
@@ -54,6 +56,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
       nav={nav}
       logoutAction={logoutAction}
       topBarExtra={<NotificationBell initialUnread={unread} />}
+      logoSrc={logoSrc}
     >
       {children}
     </AppShell>
