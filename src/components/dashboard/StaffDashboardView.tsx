@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Alert from "@mui/material/Alert";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
@@ -6,13 +7,12 @@ import Chip from "@mui/material/Chip";
 import Divider from "@mui/material/Divider";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import AccessTimeOutlined from "@mui/icons-material/AccessTimeOutlined";
 import ArrowForward from "@mui/icons-material/ArrowForward";
 import CelebrationOutlined from "@mui/icons-material/CelebrationOutlined";
 import EventAvailableOutlined from "@mui/icons-material/EventAvailableOutlined";
 import HomeWorkOutlined from "@mui/icons-material/HomeWorkOutlined";
 import PolicyOutlined from "@mui/icons-material/PolicyOutlined";
-import ScheduleOutlined from "@mui/icons-material/ScheduleOutlined";
+import AttendanceTodayCard from "@/components/attendance/AttendanceTodayCard";
 import { LinkButton } from "@/components/LinkButton";
 import { brand } from "@/brand";
 import type { StaffHomeData } from "@/modules/dashboard/queries";
@@ -85,37 +85,45 @@ export default function StaffDashboardView({ data }: { data: StaffHomeData }) {
             {data.greeting}, {data.firstName}
           </Typography>
           <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-            {data.dateLabel}. Your attendance, leave and requests for today.
+            {data.dateLabel}. Check in below, then manage leave and requests from here.
           </Typography>
         </Box>
-        <Chip
-          variant="outlined"
-          label={data.linked ? (data.checkedIn ? "Checked in" : "Not checked in") : "Employee record not linked"}
-          color={data.linked && data.checkedIn ? "success" : "default"}
-          sx={{ bgcolor: "#fff", alignSelf: { xs: "flex-start", md: "auto" } }}
+        <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1 }}>
+          <LinkButton href="/modules/leave" variant="outlined" color="secondary" size="small" startIcon={<EventAvailableOutlined />}>
+            Apply for leave
+          </LinkButton>
+          <LinkButton href="/modules/wfh" variant="outlined" color="secondary" size="small" startIcon={<HomeWorkOutlined />}>
+            Work from home
+          </LinkButton>
+          <LinkButton href="/modules/holidays" variant="outlined" color="secondary" size="small" startIcon={<CelebrationOutlined />}>
+            Holiday calendar
+          </LinkButton>
+        </Stack>
+      </Stack>
+
+      {data.punchBoard ? (
+        <AttendanceTodayCard board={data.punchBoard} variant="compact" employeeLabel={data.employeeLabel} />
+      ) : (
+        <Alert severity="warning">
+          Your login is not linked to an employee record, so you cannot punch yet. Ask HR to link your profile in Employee master.
+        </Alert>
+      )}
+
+      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" } }}>
+        <KpiCard
+          label="Leave available"
+          value={data.leaveAvailable}
+          note={data.leaveBalances.length ? data.leaveBalances.map((b) => `${b.code} ${b.available}`).join(" · ") : "Open Leave management"}
+          icon={<EventAvailableOutlined />}
+          tone="gold"
         />
-      </Stack>
-
-      <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1 }}>
-        <LinkButton href="/modules/attendance" variant="contained" size="small" startIcon={<AccessTimeOutlined />}>
-          Attendance
-        </LinkButton>
-        <LinkButton href="/modules/leave" variant="outlined" color="secondary" size="small" startIcon={<EventAvailableOutlined />}>
-          Apply for leave
-        </LinkButton>
-        <LinkButton href="/modules/wfh" variant="outlined" color="secondary" size="small" startIcon={<HomeWorkOutlined />}>
-          Work from home
-        </LinkButton>
-        <LinkButton href="/modules/holidays" variant="outlined" color="secondary" size="small" startIcon={<CelebrationOutlined />}>
-          Holiday calendar
-        </LinkButton>
-      </Stack>
-
-      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))", lg: "repeat(4, minmax(0, 1fr))" } }}>
-        <KpiCard label="Today" value={data.todayStatus} note={data.checkInAt ? `In at ${data.checkInAt}` : data.linked ? "Punch from Attendance" : "Ask HR to link your profile"} icon={<ScheduleOutlined />} tone={data.checkedIn ? "green" : "dark"} />
-        <KpiCard label="Hours today" value={data.todayWorked} note={data.linked ? "Worked so far" : "Unavailable until linked"} icon={<AccessTimeOutlined />} tone="dark" />
-        <KpiCard label="Leave available" value={data.leaveAvailable} note={data.leaveBalances.length ? data.leaveBalances.map((b) => `${b.code} ${b.available}`).join(" · ") : "Open Leave management"} icon={<EventAvailableOutlined />} tone="gold" />
-        <KpiCard label="Policies to ack" value={String(data.policiesPending)} note={data.policiesPending ? "Please read and acknowledge" : "You are up to date"} icon={<PolicyOutlined />} tone={data.policiesPending ? "red" : "green"} />
+        <KpiCard
+          label="Policies to ack"
+          value={String(data.policiesPending)}
+          note={data.policiesPending ? "Please read and acknowledge" : "You are up to date"}
+          icon={<PolicyOutlined />}
+          tone={data.policiesPending ? "red" : "green"}
+        />
       </Box>
 
       <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 7fr) minmax(0, 5fr)" } }}>
