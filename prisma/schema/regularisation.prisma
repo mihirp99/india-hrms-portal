@@ -1,0 +1,37 @@
+// Module owner: Mihir. Attendance regularisation: request missing or wrong punches; manager then HR approve.
+// On approval, punches are inserted with source REGULARISATION and the attendance day is refreshed.
+
+enum RegularisationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model RegularisationRequest {
+  id                String               @id @default(uuid()) @db.Uuid
+  employeeId        String               @map("employee_id") @db.Uuid
+  /// The IST calendar day being corrected (matches attendance_days.date).
+  date              DateTime             @db.Date
+  reason            String
+  /// Requested punches as JSON: [{ "kind": "CHECK_IN", "punchedAt": "2026-12-18T10:05:00+05:30" }, ...].
+  punches           Json
+  status            RegularisationStatus @default(PENDING)
+  approvalRequestId String?              @unique @map("approval_request_id") @db.Uuid
+  /// Who submitted (self or HR/Admin on behalf).
+  appliedById       String               @map("applied_by_id") @db.Uuid
+  createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  decidedAt         DateTime?            @map("decided_at") @db.Timestamptz(6)
+  cancelledAt       DateTime?            @map("cancelled_at") @db.Timestamptz(6)
+  cancelReason      String?              @map("cancel_reason")
+
+  employee        Employee         @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  approvalRequest ApprovalRequest? @relation(fields: [approvalRequestId], references: [id], onDelete: SetNull)
+  appliedBy       User             @relation("RegularisationAppliedBy", fields: [appliedById], references: [id], onDelete: Restrict)
+
+  @@index([employeeId, status])
+  @@index([status, date])
+  @@index([date])
+  @@map("regularisation_requests")
+}

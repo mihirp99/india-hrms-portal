@@ -41,7 +41,7 @@ A login with no linked employee can open the module but cannot punch. HR links t
 
 ## Punch rules
 
-Allowed sequence: check in → (optional break start → break end)* → check out. Another check-in may follow after checkout. Self punches always use server time; Admin/HR can record a punch for someone else with a mandatory note (and optional clock override) for corrections until regularisation ships.
+Allowed sequence: check in → (optional break start → break end)* → check out. Another check-in may follow after checkout. Self punches always use server time; Admin/HR can record a punch for someone else with a mandatory note (and optional clock override). Self-service corrections go through [Attendance regularisation](REGULARISATION.md) (approved punches use `source: REGULARISATION`).
 
 ## Data model (short)
 
@@ -54,7 +54,6 @@ See [DATABASE.md](DATABASE.md) for columns.
 
 ## Out of scope (this slice)
 
-- Attendance regularisation workflow (next module).
 - Biometric / device integrations.
 - Automatic background finalisation of yesterday (status is derived when viewed or punched; cycle settle refreshes days first).
 - Changing the live admin dashboard mock-up.

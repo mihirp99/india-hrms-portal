@@ -6,6 +6,7 @@
  */
 import "./sample-handler";
 import "@/modules/leave/approval-handler";
+import "@/modules/regularisation/approval-handler";
 import "@/modules/wfh/approval-handler";
 // Reporting-manager approvers (manager first, then HR) for the request types that opt in; see employees/approver-resolver.ts.
 import "@/modules/employees/approver-resolver";

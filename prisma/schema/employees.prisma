@@ -75,7 +75,8 @@ model Employee {
   onboarding       Onboarding?         @relation("EmployeeOnboarding")
   leaveEntries     LeaveBalanceEntry[]
   leaveRequests    LeaveRequest[]
-  wfhRequests      WfhRequest[]
+  wfhRequests            WfhRequest[]
+  regularisationRequests RegularisationRequest[]
 
   // Back-links for attendance.
   attendanceProfile     EmployeeAttendanceProfile?

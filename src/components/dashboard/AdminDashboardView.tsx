@@ -47,7 +47,7 @@ export interface DashboardData {
 }
 
 /** Which widget is backed by a finished module (shown only on the mock-up). */
-export type SourceNote = "live" | "needs-attendance" | "needs-announcements";
+export type SourceNote = "live";
 
 const TONES = {
   red: { fg: brand.red, bg: "#fbe6e7" },
@@ -58,8 +58,7 @@ const TONES = {
 
 function SourceChip({ note }: { note?: SourceNote }) {
   if (!note) return null;
-  const label = note === "live" ? "Live data" : note === "needs-attendance" ? "Needs Attendance module" : "Needs Announcements module";
-  return <Chip size="small" variant="outlined" label={label} color={note === "live" ? "success" : "default"} sx={{ height: 20, fontSize: 11 }} />;
+  return <Chip size="small" variant="outlined" label="Live data" color="success" sx={{ height: 20, fontSize: 11 }} />;
 }
 
 function Panel({ title, subtitle, action, source, children, sx }: { title: string; subtitle?: string; action?: ReactNode; source?: SourceNote; children: ReactNode; sx?: object }) {
@@ -132,10 +131,19 @@ function EmptyLine({ text }: { text: string }) {
 }
 
 const KPI_ICONS = [<BadgeOutlined key="a" />, <HowToRegOutlined key="b" />, <EventBusyOutlined key="c" />, <PersonOffOutlined key="d" />];
-const KPI_SOURCES: (SourceNote | undefined)[] = ["live", "needs-attendance", "live", "needs-attendance"];
 
-export default function AdminDashboardView({ data, showSources = false }: { data: DashboardData; showSources?: boolean }) {
+export default function AdminDashboardView({
+  data,
+  showSources = false,
+  variant = "admin",
+}: {
+  data: DashboardData;
+  showSources?: boolean;
+  variant?: "admin" | "hr";
+}) {
   const src = (n: SourceNote) => (showSources ? n : undefined);
+  const activityHref = variant === "admin" ? "/modules/audit" : "/modules/approvals";
+  const activityLabel = variant === "admin" ? "Audit trail" : "Approvals";
   return (
     <Stack spacing={3}>
       <Stack direction={{ xs: "column", md: "row" }} sx={{ justifyContent: "space-between", alignItems: { md: "flex-end" }, gap: 2 }}>
@@ -167,15 +175,15 @@ export default function AdminDashboardView({ data, showSources = false }: { data
 
       <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))", lg: "repeat(4, minmax(0, 1fr))" } }}>
         {data.kpis.map((k, i) => (
-          <Kpi key={k.label} kpi={k} icon={KPI_ICONS[i]} source={showSources ? KPI_SOURCES[i] : undefined} />
+          <Kpi key={k.label} kpi={k} icon={KPI_ICONS[i]} source={showSources ? "live" : undefined} />
         ))}
       </Box>
 
       <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 7fr) minmax(0, 5fr)" } }}>
-        <Panel title="Average working hours" subtitle="Per employee, last 7 working days" source={src("needs-attendance")}>
+        <Panel title="Average working hours" subtitle="Per employee, last 7 working days" source={src("live")}>
           <AreaChart labels={data.hours.labels} values={data.hours.values} target={8} targetLabel="8 h target" unit="hours per day" yMax={10} />
         </Panel>
-        <Panel title="Today's attendance" subtitle={`${data.today.total} active employees`} source={src("needs-attendance")}>
+        <Panel title="Today's attendance" subtitle={`${data.today.total} active employees`} source={src("live")}>
           <Stack direction={{ xs: "column", sm: "row" }} spacing={3} sx={{ alignItems: "center", justifyContent: "center", flex: 1, py: 1 }}>
             <DonutChart segments={data.today.segments} centerValue={data.today.presentPercent} centerLabel="present" />
             <Stack spacing={1.25} sx={{ minWidth: 170 }}>
@@ -233,7 +241,7 @@ export default function AdminDashboardView({ data, showSources = false }: { data
       </Box>
 
       <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))", lg: "repeat(3, minmax(0, 1fr))" } }}>
-        <Panel title="Announcements" source={src("needs-announcements")}>
+        <Panel title="Announcements" source={src("live")}>
           {data.announcements.length === 0 ? (
             <EmptyLine text="No announcements yet." />
           ) : (
@@ -354,11 +362,11 @@ export default function AdminDashboardView({ data, showSources = false }: { data
         </Panel>
         <Panel
           title="Recent activity"
-          subtitle="From the audit trail"
+          subtitle={variant === "admin" ? "From the audit trail" : "Latest portal activity"}
           source={src("live")}
           action={
-            <LinkButton href="/modules/audit" size="small" color="secondary" endIcon={<ArrowForward fontSize="small" />}>
-              Audit trail
+            <LinkButton href={activityHref} size="small" color="secondary" endIcon={<ArrowForward fontSize="small" />}>
+              {activityLabel}
             </LinkButton>
           }
         >

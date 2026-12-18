@@ -36,9 +36,10 @@ model ApprovalRequest {
   requester    User           @relation("ApprovalRequester", fields: [requesterId], references: [id], onDelete: Cascade)
   steps        ApprovalStep[]
   /// Back-link for leave management (at most one leave request per approval).
-  leaveRequest LeaveRequest?
+  leaveRequest          LeaveRequest?
   /// Back-link for work-from-home requests (at most one WFH request per approval).
-  wfhRequest   WfhRequest?
+  wfhRequest            WfhRequest?
+  regularisationRequest RegularisationRequest?
 
   @@index([requesterId, createdAt])
   @@index([status, createdAt])
