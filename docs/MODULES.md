@@ -56,7 +56,7 @@ responsibility an employee has (approving their team's requests), added later.
 |---|---|---|---|
 | 1 | Organisation masters (`org-masters`) | Departments, designations, office locations (simple lists). **Live as an interim version seeded by Mihir** so the Employee master was not blocked: add, edit, deactivate, delete only while unused. Vaibhav owns it from here, see [HANDOFF_ORG_MASTERS.md](HANDOFF_ORG_MASTERS.md) | Admin, HR |
 | 2 | Holiday calendar (`holidays`) | HR publishes holidays; everyone views the calendar. **Live as an interim version built by Mihir** so Leave could skip holidays: Admin/HR add, edit, delete; everyone reads. Vaibhav owns it from here, see [HANDOFF_HOLIDAYS.md](HANDOFF_HOLIDAYS.md) | all |
-| 3 | Policies & acknowledgment (`policies`) | HR uploads policies; staff read and acknowledge | all |
+| 3 | Policies & acknowledgment (`policies`) | HR publishes PDF policy versions; every active portal user reads and acknowledges the latest published version. See [POLICIES.md](POLICIES.md) | all | **Live** |
 | 4 | HR document library (`documents`) | Upload / download HR documents and forms | all |
 | 5 | Work-from-home requests (`wfh`) | Request WFH days; approval uses Mihir's approvals engine | all |
 | 6 | My profile (`my-profile`) | Employee sees own details and edits allowed fields | all |

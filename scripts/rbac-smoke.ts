@@ -62,8 +62,8 @@ async function main() {
     check(`anonymous ${path} redirects to /login`, isRedirectTo(await get(path), "/login"));
   }
 
-  for (const path of ["/modules/leave", "/modules/leave/calendar", "/modules/leave/requests", "/modules/leave/balances", "/modules/leave/types", "/modules/leave/00000000-0000-4000-8000-000000000000", "/modules/leave/balances/00000000-0000-4000-8000-000000000000", "/modules/holidays"]) {
-    check(`anonymous ${path} redirects to /login`, isRedirectTo(await get(path), "/login"));
+  for (const path of ["/modules/leave", "/modules/leave/calendar", "/modules/leave/requests", "/modules/leave/balances", "/modules/leave/types", "/modules/leave/00000000-0000-4000-8000-000000000000", "/modules/leave/balances/00000000-0000-4000-8000-000000000000", "/modules/holidays", "/modules/policies", "/modules/policies/00000000-0000-4000-8000-000000000000", "/api/policies/00000000-0000-4000-8000-000000000000/file"]) {
+    check(`anonymous ${path} redirects to /login`, path.startsWith("/api/") ? (await get(path)).status === 401 : isRedirectTo(await get(path), "/login"));
   }
 
   // ---- bad logins
@@ -187,6 +187,14 @@ async function main() {
     const holidays = await getBody("/modules/holidays", cookie);
     check(`${role}: /modules/holidays is 200`, holidays.status === 200, `status ${holidays.status}`);
     check(`${role}: holiday editing controls are ${staffBlocked ? "hidden" : "shown"}`, staffBlocked ? !holidays.text.includes("Add holiday") : holidays.text.includes("Add holiday"));
+
+    // Policies: everyone may open the list; only Admin and HR see manage controls. Unknown ids are 404.
+    const policies = await getBody("/modules/policies", cookie);
+    check(`${role}: /modules/policies is 200`, policies.status === 200, `status ${policies.status}`);
+    check(`${role}: policy manage controls are ${staffBlocked ? "hidden" : "shown"}`, staffBlocked ? !policies.text.includes("Add policy") : policies.text.includes("Add policy"));
+    check(`${role}: unknown policy is 404`, (await get("/modules/policies/00000000-0000-4000-8000-000000000000", cookie)).status === 404);
+    check(`${role}: malformed policy id is 404`, (await get("/modules/policies/not-an-id", cookie)).status === 404);
+    check(`${role}: unknown policy PDF is 404`, (await get("/api/policies/00000000-0000-4000-8000-000000000000/file", cookie)).status === 404);
 
     check(`${role}: /modules/does-not-exist is 404`, (await get("/modules/does-not-exist", cookie)).status === 404);
     check(`${role}: /login redirects to own dashboard`, isRedirectTo(await get("/login", cookie), ROLE_HOME[role]));
