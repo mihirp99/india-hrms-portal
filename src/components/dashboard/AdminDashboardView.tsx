@@ -7,15 +7,15 @@ import Divider from "@mui/material/Divider";
 import LinearProgress from "@mui/material/LinearProgress";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import BadgeOutlined from "@mui/icons-material/BadgeOutlined";
-import EventBusyOutlined from "@mui/icons-material/EventBusyOutlined";
-import HowToRegOutlined from "@mui/icons-material/HowToRegOutlined";
-import PersonOffOutlined from "@mui/icons-material/PersonOffOutlined";
-import PersonAddAltOutlined from "@mui/icons-material/PersonAddAltOutlined";
-import EventAvailableOutlined from "@mui/icons-material/EventAvailableOutlined";
-import CelebrationOutlined from "@mui/icons-material/CelebrationOutlined";
 import AddCircleOutline from "@mui/icons-material/AddCircleOutlined";
 import ArrowForward from "@mui/icons-material/ArrowForward";
+import BadgeOutlined from "@mui/icons-material/BadgeOutlined";
+import CelebrationOutlined from "@mui/icons-material/CelebrationOutlined";
+import EventAvailableOutlined from "@mui/icons-material/EventAvailableOutlined";
+import EventBusyOutlined from "@mui/icons-material/EventBusyOutlined";
+import HowToRegOutlined from "@mui/icons-material/HowToRegOutlined";
+import PersonAddAltOutlined from "@mui/icons-material/PersonAddAltOutlined";
+import PersonOffOutlined from "@mui/icons-material/PersonOffOutlined";
 import { LinkButton } from "@/components/LinkButton";
 import { brand } from "@/brand";
 import { AreaChart, BarChart, DonutChart, type Segment } from "./charts";
@@ -56,60 +56,93 @@ const TONES = {
   dark: { fg: brand.black, bg: "#ecebe8" },
 } as const;
 
-function SourceChip({ note }: { note?: SourceNote }) {
-  if (!note) return null;
-  return <Chip size="small" variant="outlined" label="Live data" color="success" sx={{ height: 20, fontSize: 11 }} />;
-}
+const KPI_ICONS = [<BadgeOutlined key="a" />, <HowToRegOutlined key="b" />, <EventBusyOutlined key="c" />, <PersonOffOutlined key="d" />];
 
-function Panel({ title, subtitle, action, source, children, sx }: { title: string; subtitle?: string; action?: ReactNode; source?: SourceNote; children: ReactNode; sx?: object }) {
+function Panel({
+  title,
+  subtitle,
+  action,
+  children,
+  soft = false,
+  sx,
+}: {
+  title: string;
+  subtitle?: string;
+  action?: ReactNode;
+  children: ReactNode;
+  soft?: boolean;
+  sx?: object;
+}) {
   return (
-    <Card sx={{ p: { xs: 2, sm: 2.5 }, display: "flex", flexDirection: "column", ...sx }}>
-      <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "flex-start", gap: 1, mb: 1.5, flexWrap: "wrap" }}>
+    <Card
+      sx={{
+        p: { xs: 2.25, md: 2.75 },
+        display: "flex",
+        flexDirection: "column",
+        height: "100%",
+        border: "1px solid",
+        borderColor: soft ? "rgba(211,26,34,0.1)" : "rgba(29,29,27,0.08)",
+        boxShadow: soft ? "0 10px 28px rgba(29,29,27,0.05)" : "0 4px 16px rgba(29,29,27,0.03)",
+        background: soft ? `linear-gradient(145deg, #fffdf9 0%, ${brand.goldSoft}40 55%, #fbe6e714 100%)` : "#fff",
+        ...sx,
+      }}
+    >
+      <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "flex-start", gap: 1, mb: 2, flexWrap: "wrap" }}>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 700, fontFamily: "var(--font-heading), Georgia, serif" }}>
             {title}
           </Typography>
           {subtitle && (
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
               {subtitle}
             </Typography>
           )}
         </Box>
-        <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexShrink: 0, flexWrap: "wrap" }}>
-          <SourceChip note={source} />
-          {action}
-        </Stack>
+        {action}
       </Stack>
-      {children}
+      <Box sx={{ flex: 1, minHeight: 0 }}>{children}</Box>
     </Card>
   );
 }
 
-function Kpi({ kpi, icon, source }: { kpi: DashboardKpi; icon: ReactNode; source?: SourceNote }) {
+function Kpi({ kpi, icon }: { kpi: DashboardKpi; icon: ReactNode }) {
   const tone = TONES[kpi.tone];
   return (
-    <Card sx={{ p: 2.25 }}>
-      <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "flex-start" }}>
-        <Box>
-          <Typography variant="overline" color="text.secondary" sx={{ letterSpacing: 0.8, lineHeight: 1.4 }}>
+    <Box
+      sx={{
+        p: 2.25,
+        borderRadius: 3,
+        bgcolor: "#fff",
+        border: "1px solid",
+        borderColor: "rgba(29,29,27,0.08)",
+        height: "100%",
+      }}
+    >
+      <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "flex-start", gap: 1 }}>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="overline" color="text.secondary" sx={{ letterSpacing: 0.9, lineHeight: 1.3 }}>
             {kpi.label}
           </Typography>
-          <Typography component="p" sx={{ fontFamily: "var(--font-heading), Georgia, serif", fontSize: 34, fontWeight: 700, lineHeight: 1.15, mt: 0.5 }}>
+          <Typography component="p" sx={{ fontFamily: "var(--font-heading), Georgia, serif", fontSize: { xs: 30, md: 36 }, fontWeight: 700, lineHeight: 1.1, mt: 0.75 }}>
             {kpi.value}
           </Typography>
         </Box>
-        <Avatar variant="rounded" sx={{ bgcolor: tone.bg, color: tone.fg, width: 40, height: 40, borderRadius: 2.5 }}>
+        <Avatar variant="rounded" sx={{ bgcolor: tone.bg, color: tone.fg, width: 44, height: 44, borderRadius: 2.5, flexShrink: 0 }}>
           {icon}
         </Avatar>
       </Stack>
-      {kpi.percent !== undefined && <LinearProgress variant="determinate" value={kpi.percent} aria-label={`${kpi.label} ${kpi.percent}%`} sx={{ mt: 1.5, height: 6, borderRadius: 3, bgcolor: "#f0ebe2", "& .MuiLinearProgress-bar": { bgcolor: tone.fg, borderRadius: 3 } }} />}
-      <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", mt: 1, flexWrap: "wrap", gap: 0.5 }}>
-        <Typography variant="caption" color="text.secondary">
-          {kpi.note}
-        </Typography>
-        {source && source !== "live" && <SourceChip note={source} />}
-      </Stack>
-    </Card>
+      {kpi.percent !== undefined && (
+        <LinearProgress
+          variant="determinate"
+          value={kpi.percent}
+          aria-label={`${kpi.label} ${kpi.percent}%`}
+          sx={{ mt: 2, height: 6, borderRadius: 3, bgcolor: "#f0ebe2", "& .MuiLinearProgress-bar": { bgcolor: tone.fg, borderRadius: 3 } }}
+        />
+      )}
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 1.25 }}>
+        {kpi.note}
+      </Typography>
+    </Box>
   );
 }
 
@@ -119,98 +152,143 @@ function Initials({ name }: { name: string }) {
     .map((p) => p[0])
     .slice(0, 2)
     .join("");
-  return <Avatar sx={{ width: 34, height: 34, fontSize: 13, fontWeight: 700, bgcolor: brand.goldSoft, color: brand.black }}>{letters}</Avatar>;
+  return <Avatar sx={{ width: 36, height: 36, fontSize: 13, fontWeight: 700, bgcolor: brand.goldSoft, color: brand.black }}>{letters}</Avatar>;
 }
 
 function EmptyLine({ text }: { text: string }) {
   return (
-    <Typography variant="body2" color="text.secondary" sx={{ py: 3, textAlign: "center" }}>
+    <Typography variant="body2" color="text.secondary" sx={{ py: 4, textAlign: "center", px: 2 }}>
       {text}
     </Typography>
   );
 }
 
-const KPI_ICONS = [<BadgeOutlined key="a" />, <HowToRegOutlined key="b" />, <EventBusyOutlined key="c" />, <PersonOffOutlined key="d" />];
-
 export default function AdminDashboardView({
   data,
-  showSources = false,
+  showSources: _showSources = false,
   variant = "admin",
 }: {
   data: DashboardData;
   showSources?: boolean;
   variant?: "admin" | "hr";
 }) {
-  const src = (n: SourceNote) => (showSources ? n : undefined);
   const activityHref = variant === "admin" ? "/modules/audit" : "/modules/approvals";
   const activityLabel = variant === "admin" ? "Audit trail" : "Approvals";
+  const heroLine =
+    variant === "hr"
+      ? "People, leave and onboarding for SolidCAM India today."
+      : "Workforce pulse for SolidCAM India today.";
+
   return (
-    <Stack spacing={3}>
-      <Stack direction={{ xs: "column", md: "row" }} sx={{ justifyContent: "space-between", alignItems: { md: "flex-end" }, gap: 2 }}>
-        <Box>
-          <Typography variant="h4" component="h1">
-            {data.greeting}, {data.firstName}
-          </Typography>
-          <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-            {data.dateLabel}. Here is what is happening at SolidCAM India today.
-          </Typography>
-        </Box>
-        <Chip variant="outlined" label={`Attendance cycle: ${data.cycleLabel}`} sx={{ bgcolor: "#fff", alignSelf: { xs: "flex-start", md: "auto" } }} />
-      </Stack>
+    <Stack spacing={{ xs: 3, md: 3.5 }}>
+      <Box
+        sx={{
+          position: "relative",
+          overflow: "hidden",
+          p: { xs: 2.5, md: 3.25 },
+          borderRadius: 3.5,
+          border: "1px solid",
+          borderColor: "rgba(211,26,34,0.12)",
+          background: `linear-gradient(125deg, #fff 0%, ${brand.paper} 48%, #fbe6e7 100%)`,
+        }}
+      >
+        <Box
+          aria-hidden
+          sx={{
+            position: "absolute",
+            right: -48,
+            top: -56,
+            width: 220,
+            height: 220,
+            borderRadius: "50%",
+            background: `radial-gradient(circle, ${brand.red}14 0%, transparent 70%)`,
+            pointerEvents: "none",
+          }}
+        />
+        <Stack direction={{ xs: "column", lg: "row" }} sx={{ justifyContent: "space-between", alignItems: { lg: "flex-end" }, gap: 2.5 }}>
+          <Box sx={{ minWidth: 0, maxWidth: 640 }}>
+            <Typography variant="overline" sx={{ color: brand.redDark, letterSpacing: 1.1, fontWeight: 700 }}>
+              {variant === "hr" ? "HR dashboard" : "Admin dashboard"}
+            </Typography>
+            <Typography variant="h4" component="h1" sx={{ fontFamily: "var(--font-heading), Georgia, serif", fontWeight: 700, mt: 0.5 }}>
+              {data.greeting}, {data.firstName}
+            </Typography>
+            <Typography color="text.secondary" sx={{ mt: 0.75 }}>
+              {data.dateLabel}. {heroLine}
+            </Typography>
+          </Box>
+          <Stack spacing={1.5} sx={{ alignItems: { xs: "flex-start", lg: "flex-end" } }}>
+            <Chip
+              variant="outlined"
+              label={`Attendance cycle · ${data.cycleLabel}`}
+              sx={{ bgcolor: "rgba(255,255,255,0.85)", borderColor: "rgba(29,29,27,0.12)", fontWeight: 600 }}
+            />
+            <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1, justifyContent: { lg: "flex-end" } }}>
+              <LinkButton href="/modules/employees/new" variant="contained" size="small" startIcon={<PersonAddAltOutlined />}>
+                Add employee
+              </LinkButton>
+              <LinkButton href="/modules/onboarding/new" variant="outlined" color="secondary" size="small" startIcon={<AddCircleOutline />}>
+                New joiner
+              </LinkButton>
+              <LinkButton href="/modules/leave" variant="outlined" color="secondary" size="small" startIcon={<EventAvailableOutlined />}>
+                Leave
+              </LinkButton>
+              <LinkButton href="/modules/holidays" variant="outlined" color="secondary" size="small" startIcon={<CelebrationOutlined />}>
+                Holidays
+              </LinkButton>
+            </Stack>
+          </Stack>
+        </Stack>
+      </Box>
 
-      <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1 }}>
-        <LinkButton href="/modules/employees/new" variant="contained" size="small" startIcon={<PersonAddAltOutlined />}>
-          Add employee
-        </LinkButton>
-        <LinkButton href="/modules/onboarding/new" variant="outlined" color="secondary" size="small" startIcon={<AddCircleOutline />}>
-          Register new joiner
-        </LinkButton>
-        <LinkButton href="/modules/leave" variant="outlined" color="secondary" size="small" startIcon={<EventAvailableOutlined />}>
-          Apply for leave
-        </LinkButton>
-        <LinkButton href="/modules/holidays" variant="outlined" color="secondary" size="small" startIcon={<CelebrationOutlined />}>
-          Holiday calendar
-        </LinkButton>
-      </Stack>
-
-      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))", lg: "repeat(4, minmax(0, 1fr))" } }}>
+      <Box
+        sx={{
+          display: "grid",
+          gap: 2,
+          gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))", xl: "repeat(4, minmax(0, 1fr))" },
+        }}
+      >
         {data.kpis.map((k, i) => (
-          <Kpi key={k.label} kpi={k} icon={KPI_ICONS[i]} source={showSources ? "live" : undefined} />
+          <Kpi key={k.label} kpi={k} icon={KPI_ICONS[i]} />
         ))}
       </Box>
 
-      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 7fr) minmax(0, 5fr)" } }}>
-        <Panel title="Average working hours" subtitle="Per employee, last 7 working days" source={src("live")}>
-          <AreaChart labels={data.hours.labels} values={data.hours.values} target={8} targetLabel="8 h target" unit="hours per day" yMax={10} />
-        </Panel>
-        <Panel title="Today's attendance" subtitle={`${data.today.total} active employees`} source={src("live")}>
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={3} sx={{ alignItems: "center", justifyContent: "center", flex: 1, py: 1 }}>
-            <DonutChart segments={data.today.segments} centerValue={data.today.presentPercent} centerLabel="present" />
-            <Stack spacing={1.25} sx={{ minWidth: 170 }}>
+      <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1.15fr) minmax(0, 0.85fr)" } }}>
+        <Panel title="Today's attendance" subtitle={`${data.today.total} active employees`} soft>
+          <Stack
+            direction={{ xs: "column", sm: "row" }}
+            spacing={{ xs: 2.5, sm: 4 }}
+            sx={{ alignItems: "center", justifyContent: "center", flex: 1, py: { xs: 1, md: 2 } }}
+          >
+            <DonutChart segments={data.today.segments} centerValue={data.today.presentPercent} centerLabel="present" size={188} />
+            <Stack spacing={1.5} sx={{ minWidth: 180, width: { xs: "100%", sm: "auto" } }}>
               {data.today.segments.map((s) => (
-                <Stack key={s.label} direction="row" sx={{ alignItems: "center", gap: 1 }}>
+                <Stack key={s.label} direction="row" sx={{ alignItems: "center", gap: 1.25 }}>
                   <Box sx={{ width: 10, height: 10, borderRadius: "50%", bgcolor: s.color, flexShrink: 0 }} />
                   <Typography variant="body2" sx={{ flex: 1 }}>
                     {s.label}
                   </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 700, minWidth: 24, textAlign: "right" }}>
                     {s.value}
                   </Typography>
                 </Stack>
               ))}
+              <Box sx={{ pt: 0.5 }}>
+                <LinkButton href="/modules/attendance/team" size="small" color="secondary" endIcon={<ArrowForward fontSize="small" />}>
+                  Team today
+                </LinkButton>
+              </Box>
             </Stack>
           </Stack>
         </Panel>
-      </Box>
 
-      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 7fr) minmax(0, 5fr)" } }}>
-        <Panel title="Leave days taken" subtitle={`Approved leave per month, ${data.leaveByMonth.year}`} source={src("live")}>
-          <BarChart labels={data.leaveByMonth.labels} values={data.leaveByMonth.values} highlightIndex={data.leaveByMonth.currentIndex} unit="leave days per month" />
-        </Panel>
         <Panel
           title="Waiting for approval"
-          subtitle={`${data.approvalsTotal} request${data.approvalsTotal === 1 ? "" : "s"} need a decision`}
-          source={src("live")}
+          subtitle={
+            data.approvalsTotal
+              ? `${data.approvalsTotal} request${data.approvalsTotal === 1 ? "" : "s"} need a decision`
+              : "Your approval inbox is clear"
+          }
           action={
             <LinkButton href="/modules/approvals" size="small" color="secondary" endIcon={<ArrowForward fontSize="small" />}>
               View all
@@ -218,18 +296,18 @@ export default function AdminDashboardView({
           }
         >
           {data.approvals.length === 0 ? (
-            <EmptyLine text="Nothing is waiting for you. Nice and clear." />
+            <EmptyLine text="Nothing is waiting for you right now." />
           ) : (
             <Stack divider={<Divider flexItem />} sx={{ mx: -0.5 }}>
               {data.approvals.map((a) => (
-                <Stack key={a.id} direction="row" spacing={1.5} sx={{ py: 1.25, px: 0.5, alignItems: "center" }}>
+                <Stack key={a.id} direction="row" spacing={1.5} sx={{ py: 1.35, px: 0.5, alignItems: "center" }}>
                   <Initials name={a.name} />
                   <Box sx={{ flex: 1, minWidth: 0 }}>
                     <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
                       {a.name}
                     </Typography>
                     <Typography variant="caption" color="text.secondary" noWrap sx={{ display: "block" }}>
-                      {a.type} &middot; {a.dates}
+                      {a.type} · {a.dates}
                     </Typography>
                   </Box>
                   <Chip size="small" label={a.step} variant="outlined" />
@@ -240,34 +318,88 @@ export default function AdminDashboardView({
         </Panel>
       </Box>
 
-      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))", lg: "repeat(3, minmax(0, 1fr))" } }}>
-        <Panel title="Announcements" source={src("live")}>
-          {data.announcements.length === 0 ? (
-            <EmptyLine text="No announcements yet." />
+      <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" } }}>
+        <Panel title="Average working hours" subtitle="Per employee, last 7 working days">
+          <Box sx={{ pt: 0.5 }}>
+            <AreaChart labels={data.hours.labels} values={data.hours.values} target={8} targetLabel="8 h target" unit="hours per day" yMax={10} />
+          </Box>
+        </Panel>
+        <Panel title="Leave days taken" subtitle={`Approved leave per month · ${data.leaveByMonth.year}`}>
+          <Box sx={{ pt: 0.5 }}>
+            <BarChart labels={data.leaveByMonth.labels} values={data.leaveByMonth.values} highlightIndex={data.leaveByMonth.currentIndex} unit="leave days per month" />
+          </Box>
+        </Panel>
+      </Box>
+
+      <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" } }}>
+        <Panel title="Out of office today" subtitle="Approved leave covering today">
+          {data.outToday.length === 0 ? (
+            <EmptyLine text="Everyone is in today." />
           ) : (
             <Stack divider={<Divider flexItem />}>
-              {data.announcements.map((a) => (
-                <Box key={a.title} sx={{ py: 1.25 }}>
-                  <Stack direction="row" sx={{ justifyContent: "space-between", gap: 1 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                      {a.title}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
-                      {a.date}
-                    </Typography>
-                  </Stack>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
-                    {a.text}
+              {data.outToday.map((p) => (
+                <Stack key={p.name} direction="row" spacing={1.5} sx={{ py: 1.25, alignItems: "center" }}>
+                  <Initials name={p.name} />
+                  <Typography variant="body2" sx={{ flex: 1, fontWeight: 600 }} noWrap>
+                    {p.name}
                   </Typography>
-                </Box>
+                  <Chip size="small" label={p.type} />
+                  <Typography variant="caption" color="text.secondary" sx={{ minWidth: 78, textAlign: "right" }}>
+                    until {p.until}
+                  </Typography>
+                </Stack>
               ))}
             </Stack>
           )}
         </Panel>
 
         <Panel
+          title="New joiners"
+          subtitle="Onboarding in progress"
+          action={
+            <LinkButton href="/modules/onboarding" size="small" color="secondary" endIcon={<ArrowForward fontSize="small" />}>
+              Open
+            </LinkButton>
+          }
+        >
+          {data.onboarding.length === 0 ? (
+            <EmptyLine text="No one is being onboarded right now." />
+          ) : (
+            <Stack divider={<Divider flexItem />}>
+              {data.onboarding.map((o) => (
+                <Box key={o.name} sx={{ py: 1.35 }}>
+                  <Stack direction="row" sx={{ justifyContent: "space-between", gap: 1 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                      {o.name}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      Joins {o.joining}
+                    </Typography>
+                  </Stack>
+                  <Typography variant="caption" color="text.secondary">
+                    {o.role}
+                  </Typography>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: "center", mt: 1 }}>
+                    <LinearProgress
+                      variant="determinate"
+                      value={(o.done / o.total) * 100}
+                      aria-label={`${o.name} onboarding ${o.done} of ${o.total} tasks`}
+                      sx={{ flex: 1, height: 6, borderRadius: 3, bgcolor: "#f0ebe2", "& .MuiLinearProgress-bar": { bgcolor: brand.red, borderRadius: 3 } }}
+                    />
+                    <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                      {o.done}/{o.total}
+                    </Typography>
+                  </Stack>
+                </Box>
+              ))}
+            </Stack>
+          )}
+        </Panel>
+      </Box>
+
+      <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" } }}>
+        <Panel
           title="Upcoming holidays"
-          source={src("live")}
           action={
             <LinkButton href="/modules/holidays" size="small" color="secondary" endIcon={<ArrowForward fontSize="small" />}>
               Calendar
@@ -275,13 +407,13 @@ export default function AdminDashboardView({
           }
         >
           {data.holidays.length === 0 ? (
-            <EmptyLine text="No upcoming holidays. HR can add them in the Holiday calendar." />
+            <EmptyLine text="No upcoming holidays listed yet." />
           ) : (
             <Stack divider={<Divider flexItem />}>
               {data.holidays.map((h) => (
-                <Stack key={h.date + h.name} direction="row" spacing={1.5} sx={{ py: 1.1, alignItems: "center" }}>
-                  <Box sx={{ width: 46, textAlign: "center", bgcolor: "#fbe6e7", color: brand.redDark, borderRadius: 2, py: 0.5, flexShrink: 0 }}>
-                    <Typography sx={{ fontSize: 17, fontWeight: 700, lineHeight: 1.1 }}>{h.date.split(" ")[0]}</Typography>
+                <Stack key={h.date + h.name} direction="row" spacing={1.5} sx={{ py: 1.25, alignItems: "center" }}>
+                  <Box sx={{ width: 52, textAlign: "center", bgcolor: "#fbe6e7", color: brand.redDark, borderRadius: 2.5, py: 0.75, flexShrink: 0 }}>
+                    <Typography sx={{ fontSize: 18, fontWeight: 700, lineHeight: 1.1 }}>{h.date.split(" ")[0]}</Typography>
                     <Typography sx={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: 0.6 }}>{h.date.split(" ")[1]}</Typography>
                   </Box>
                   <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -299,39 +431,24 @@ export default function AdminDashboardView({
           )}
         </Panel>
 
-        <Panel
-          title="New joiners"
-          subtitle="Onboarding in progress"
-          source={src("live")}
-          action={
-            <LinkButton href="/modules/onboarding" size="small" color="secondary" endIcon={<ArrowForward fontSize="small" />}>
-              Open
-            </LinkButton>
-          }
-        >
-          {data.onboarding.length === 0 ? (
-            <EmptyLine text="No one is being onboarded right now." />
+        <Panel title="Announcements">
+          {data.announcements.length === 0 ? (
+            <EmptyLine text="No announcements yet." />
           ) : (
             <Stack divider={<Divider flexItem />}>
-              {data.onboarding.map((o) => (
-                <Box key={o.name} sx={{ py: 1.25 }}>
+              {data.announcements.map((a) => (
+                <Box key={a.title} sx={{ py: 1.35 }}>
                   <Stack direction="row" sx={{ justifyContent: "space-between", gap: 1 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                      {o.name}
+                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                      {a.title}
                     </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      Joins {o.joining}
+                    <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
+                      {a.date}
                     </Typography>
                   </Stack>
-                  <Typography variant="caption" color="text.secondary">
-                    {o.role}
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                    {a.text}
                   </Typography>
-                  <Stack direction="row" spacing={1} sx={{ alignItems: "center", mt: 0.75 }}>
-                    <LinearProgress variant="determinate" value={(o.done / o.total) * 100} aria-label={`${o.name} onboarding ${o.done} of ${o.total} tasks`} sx={{ flex: 1, height: 6, borderRadius: 3, bgcolor: "#f0ebe2", "& .MuiLinearProgress-bar": { bgcolor: brand.red, borderRadius: 3 } }} />
-                    <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                      {o.done}/{o.total}
-                    </Typography>
-                  </Stack>
                 </Box>
               ))}
             </Stack>
@@ -339,53 +456,51 @@ export default function AdminDashboardView({
         </Panel>
       </Box>
 
-      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" } }}>
-        <Panel title="Out of office today" subtitle="Approved leave covering today" source={src("live")}>
-          {data.outToday.length === 0 ? (
-            <EmptyLine text="Everyone is in today." />
-          ) : (
-            <Stack divider={<Divider flexItem />}>
-              {data.outToday.map((p) => (
-                <Stack key={p.name} direction="row" spacing={1.5} sx={{ py: 1.1, alignItems: "center" }}>
-                  <Initials name={p.name} />
-                  <Typography variant="body2" sx={{ flex: 1, fontWeight: 600 }}>
-                    {p.name}
-                  </Typography>
-                  <Chip size="small" label={p.type} />
-                  <Typography variant="caption" color="text.secondary" sx={{ minWidth: 78, textAlign: "right" }}>
-                    until {p.until}
-                  </Typography>
-                </Stack>
-              ))}
-            </Stack>
-          )}
-        </Panel>
-        <Panel
-          title="Recent activity"
-          subtitle={variant === "admin" ? "From the audit trail" : "Latest portal activity"}
-          source={src("live")}
-          action={
-            <LinkButton href={activityHref} size="small" color="secondary" endIcon={<ArrowForward fontSize="small" />}>
-              {activityLabel}
-            </LinkButton>
-          }
-        >
-          {data.activity.length === 0 ? (
-            <EmptyLine text="No activity recorded yet." />
-          ) : (
-            <Stack divider={<Divider flexItem />}>
-              {data.activity.map((a, i) => (
-                <Stack key={i} direction="row" sx={{ py: 1.1, justifyContent: "space-between", gap: 2 }}>
-                  <Typography variant="body2">{a.text}</Typography>
-                  <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
-                    {a.when}
-                  </Typography>
-                </Stack>
-              ))}
-            </Stack>
-          )}
-        </Panel>
-      </Box>
+      <Panel
+        title="Recent activity"
+        subtitle={variant === "admin" ? "Latest events from the audit trail" : "Latest portal activity"}
+        action={
+          <LinkButton href={activityHref} size="small" color="secondary" endIcon={<ArrowForward fontSize="small" />}>
+            {activityLabel}
+          </LinkButton>
+        }
+      >
+        {data.activity.length === 0 ? (
+          <EmptyLine text="No activity recorded yet." />
+        ) : (
+          <Box
+            sx={{
+              display: "grid",
+              gap: 1,
+              gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" },
+            }}
+          >
+            {data.activity.slice(0, 8).map((a, i) => (
+              <Stack
+                key={i}
+                direction="row"
+                sx={{
+                  py: 1.25,
+                  px: 1.5,
+                  justifyContent: "space-between",
+                  gap: 2,
+                  borderRadius: 2,
+                  bgcolor: brand.paper,
+                  border: "1px solid",
+                  borderColor: "rgba(29,29,27,0.05)",
+                }}
+              >
+                <Typography variant="body2" sx={{ minWidth: 0 }}>
+                  {a.text}
+                </Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
+                  {a.when}
+                </Typography>
+              </Stack>
+            ))}
+          </Box>
+        )}
+      </Panel>
     </Stack>
   );
 }
