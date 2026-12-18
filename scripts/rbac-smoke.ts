@@ -53,6 +53,8 @@ async function main() {
   check("anonymous /api/notifications is 401", (await get("/api/notifications")).status === 401);
   check("anonymous /modules/notifications redirects to /login", isRedirectTo(await get("/modules/notifications"), "/login"));
   check("anonymous /modules/notifications/outbox redirects to /login", isRedirectTo(await get("/modules/notifications/outbox"), "/login"));
+  check("anonymous /modules/settings redirects to /login", isRedirectTo(await get("/modules/settings"), "/login"));
+  check("anonymous company logo is 404 when none is saved", (await get("/api/settings/logo")).status === 404);
   check("anonymous /modules/approvals redirects to /login", isRedirectTo(await get("/modules/approvals"), "/login"));
   for (const path of ["/modules/employees", "/modules/employees/new", "/modules/employees/00000000-0000-4000-8000-000000000000", "/modules/employees/00000000-0000-4000-8000-000000000000/edit", "/modules/org-masters"]) {
     check(`anonymous ${path} redirects to /login`, isRedirectTo(await get(path), "/login"));
@@ -62,7 +64,7 @@ async function main() {
     check(`anonymous ${path} redirects to /login`, isRedirectTo(await get(path), "/login"));
   }
 
-  for (const path of ["/modules/leave", "/modules/leave/calendar", "/modules/leave/requests", "/modules/leave/balances", "/modules/leave/types", "/modules/leave/00000000-0000-4000-8000-000000000000", "/modules/leave/balances/00000000-0000-4000-8000-000000000000", "/modules/holidays", "/modules/policies", "/modules/policies/00000000-0000-4000-8000-000000000000", "/api/policies/00000000-0000-4000-8000-000000000000/file", "/modules/documents", "/api/documents/00000000-0000-4000-8000-000000000000/file", "/modules/regularisation", "/modules/regularisation/requests", "/modules/regularisation/00000000-0000-4000-8000-000000000000", "/modules/attendance", "/modules/attendance/history", "/modules/attendance/team", "/modules/attendance/cycle"]) {
+  for (const path of ["/modules/leave", "/modules/leave/calendar", "/modules/leave/requests", "/modules/leave/balances", "/modules/leave/types", "/modules/leave/00000000-0000-4000-8000-000000000000", "/modules/leave/balances/00000000-0000-4000-8000-000000000000", "/modules/holidays", "/modules/policies", "/modules/policies/00000000-0000-4000-8000-000000000000", "/api/policies/00000000-0000-4000-8000-000000000000/file", "/modules/documents", "/api/documents/00000000-0000-4000-8000-000000000000/file", "/modules/regularisation", "/modules/regularisation/requests", "/modules/regularisation/00000000-0000-4000-8000-000000000000", "/modules/attendance", "/modules/attendance/history", "/modules/attendance/team", "/modules/attendance/cycle", "/modules/wfh", "/modules/wfh/requests", "/modules/wfh/00000000-0000-4000-8000-000000000000", "/modules/my-profile", "/modules/directory", "/modules/announcements"]) {
     check(`anonymous ${path} redirects to /login`, path.startsWith("/api/") ? (await get(path)).status === 401 : isRedirectTo(await get(path), "/login"));
   }
 
@@ -211,6 +213,34 @@ async function main() {
     else check(`${role}: /modules/regularisation/requests is 200`, regAll.status === 200, `status ${regAll.status}`);
     check(`${role}: unknown regularisation is 404`, (await get("/modules/regularisation/00000000-0000-4000-8000-000000000000", cookie)).status === 404);
     check(`${role}: malformed regularisation id is 404`, (await get("/modules/regularisation/not-an-id", cookie)).status === 404);
+
+    // Work from home: every role opens the module. All requests is Admin and HR only. Unknown ids are 404.
+    const wfhHome = await getBody("/modules/wfh", cookie);
+    check(`${role}: /modules/wfh is 200`, wfhHome.status === 200, `status ${wfhHome.status}`);
+    check(`${role}: /modules/wfh shows My requests`, wfhHome.text.includes("My requests"));
+    check(`${role}: WFH management tab is ${staffBlocked ? "hidden" : "shown"}`, staffBlocked ? !wfhHome.text.includes("/modules/wfh/requests") : wfhHome.text.includes("/modules/wfh/requests"));
+    const wfhAll = await get("/modules/wfh/requests", cookie);
+    if (staffBlocked) check(`${role}: /modules/wfh/requests is blocked`, isRedirectTo(wfhAll, "/forbidden"), `status ${wfhAll.status} ${wfhAll.location}`);
+    else check(`${role}: /modules/wfh/requests is 200`, wfhAll.status === 200, `status ${wfhAll.status}`);
+    check(`${role}: unknown WFH request is 404`, (await get("/modules/wfh/00000000-0000-4000-8000-000000000000", cookie)).status === 404);
+    check(`${role}: malformed WFH request id is 404`, (await get("/modules/wfh/not-an-id", cookie)).status === 404);
+
+    const profile = await getBody("/modules/my-profile", cookie);
+    check(`${role}: /modules/my-profile is 200`, profile.status === 200, `status ${profile.status}`);
+    check(`${role}: my profile does not show sensitive identity fields`, !profile.text.includes("PAN") && !profile.text.includes("Aadhaar") && !profile.text.includes("UAN"));
+
+    const directory = await getBody("/modules/directory?q=staff", cookie);
+    check(`${role}: /modules/directory is 200`, directory.status === 200, `status ${directory.status}`);
+    check(`${role}: directory does not show sensitive identity fields`, !directory.text.includes("PAN") && !directory.text.includes("Aadhaar") && !directory.text.includes("UAN"));
+    check(`${role}: /modules/directory?department=nope is 200`, (await get("/modules/directory?department=nope&page=abc", cookie)).status === 200);
+
+    const settingsPage = await get("/modules/settings", cookie);
+    if (role === "ADMIN") check("ADMIN: /modules/settings is 200", settingsPage.status === 200, `status ${settingsPage.status}`);
+    else check(`${role}: /modules/settings is blocked`, isRedirectTo(settingsPage, "/forbidden"), `status ${settingsPage.status} ${settingsPage.location}`);
+
+    const announcements = await getBody("/modules/announcements", cookie);
+    check(`${role}: /modules/announcements is 200`, announcements.status === 200, `status ${announcements.status}`);
+    check(`${role}: announcement posting controls are ${staffBlocked ? "hidden" : "shown"}`, staffBlocked ? !announcements.text.includes("Post announcement") : announcements.text.includes("Post announcement"));
 
     check(`${role}: /modules/does-not-exist is 404`, (await get("/modules/does-not-exist", cookie)).status === 404);
     check(`${role}: /login redirects to own dashboard`, isRedirectTo(await get("/login", cookie), ROLE_HOME[role]));
