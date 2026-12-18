@@ -108,11 +108,12 @@ Some modules need another module's data first. Build in this order and nobody is
    read [HANDOFF_ORG_MASTERS.md](HANDOFF_ORG_MASTERS.md)). Extend and restyle it as you like, but keep the model names
    `Department`, `Designation`, `Location` and the table names `departments`, `designations`, `locations` stable:
    `employees` points at them with restrict foreign keys.
-2. `holidays` - **a working interim version already exists** (read [HANDOFF_HOLIDAYS.md](HANDOFF_HOLIDAYS.md); keep the `Holiday` model and `holidays` table stable, Leave reads them) -> 3. `announcements` -> 4. `policies` -> 5. `documents` -> 6. `settings`
-   (independent of everything else; only need the login that is already live).
-3. `my-profile` and `directory` - **after** Mihir finishes `employees` (they read employee data).
-4. `wfh` - **unblocked**: `approvals` and `notifications` are live. Read [ENGINES.md](ENGINES.md) for how to plug in.
-5. Phase 2: `celebrations` - after `employees`.
+2. `holidays` - **a working interim version already exists** (read [HANDOFF_HOLIDAYS.md](HANDOFF_HOLIDAYS.md); keep the `Holiday` model and `holidays` table stable, Leave reads them).
+3. `policies` - **Live**. See [POLICIES.md](POLICIES.md).
+4. Next: `announcements` -> `documents` -> `settings` (independent of everything else; only need the login that is already live).
+5. `my-profile` and `directory` - **after** Mihir finishes `employees` (they read employee data; employees is live).
+6. `wfh` - **unblocked**: `approvals` and `notifications` are live. Read [ENGINES.md](ENGINES.md) for how to plug in.
+7. Phase 2: `celebrations` - after `employees`.
 
 **Current scope: Phase 1 only.** Phase 2 modules stay listed for planning but are not started until every Phase 1 module is live and tested.
 

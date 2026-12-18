@@ -20,7 +20,9 @@ Module key: `policies`. Owner: **Vaibhav**. Roles: everyone may open it; only **
 
 ## Storage
 
-PDF files live on disk under `uploads/policies/<policyId>/<versionId>.pdf` (gitignored). Only PDF, maximum **10 MB**. The authenticated file route is the only way to read them.
+PDF files live on disk under `<UPLOADS_DIR or ./uploads>/policies/<policyId>/<versionId>.pdf` (gitignored). Only PDF, maximum **10 MB**. The authenticated file route is the only way to read them.
+
+On the Hetzner host, set `UPLOADS_DIR=/usr/home/solidin/hrms-portal/uploads` in the app `.env` (outside the `app/` folder that deploy replaces). Locally the default `./uploads` is fine.
 
 ## Notifications
 

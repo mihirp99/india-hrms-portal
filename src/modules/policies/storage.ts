@@ -4,14 +4,26 @@ import { mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 /**
- * Policy PDFs live under uploads/policies/<policyId>/<versionId>.pdf
+ * Policy PDFs live under <uploadsRoot>/policies/<policyId>/<versionId>.pdf
  * (gitignored). Never serve these from public/.
+ *
+ * On the Hetzner host the app folder is replaced on every deploy, so set
+ * UPLOADS_DIR to a path outside the app (for example /usr/home/solidin/hrms-portal/uploads).
+ * Locally, files go under ./uploads in the project root.
  */
 
-const ROOT = path.join(process.cwd(), "uploads", "policies");
+function uploadsRoot(): string {
+  const fromEnv = process.env.UPLOADS_DIR?.trim();
+  if (fromEnv) return path.resolve(fromEnv);
+  return path.join(process.cwd(), "uploads");
+}
+
+function policiesRoot(): string {
+  return path.join(uploadsRoot(), "policies");
+}
 
 export function policyPdfAbsolutePath(policyId: string, versionId: string): string {
-  return path.join(ROOT, policyId, `${versionId}.pdf`);
+  return path.join(policiesRoot(), policyId, `${versionId}.pdf`);
 }
 
 export function policyPdfStoredFileName(versionId: string): string {
@@ -19,7 +31,7 @@ export function policyPdfStoredFileName(versionId: string): string {
 }
 
 export async function savePolicyPdf(policyId: string, versionId: string, bytes: Buffer): Promise<string> {
-  const dir = path.join(ROOT, policyId);
+  const dir = path.join(policiesRoot(), policyId);
   await mkdir(dir, { recursive: true });
   const filePath = policyPdfAbsolutePath(policyId, versionId);
   await writeFile(filePath, bytes);

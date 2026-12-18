@@ -17,6 +17,8 @@ interface LinkButtonProps {
   color?: ButtonProps["color"];
   size?: ButtonProps["size"];
   disabled?: ButtonProps["disabled"];
+  startIcon?: ReactNode;
+  endIcon?: ReactNode;
   sx?: ButtonProps["sx"];
 }
 

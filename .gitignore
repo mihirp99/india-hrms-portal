@@ -21,11 +21,11 @@
 /build
 
 # misc
-.DS_Store
-*.pem
 
 # uploaded policy PDFs (and future module uploads) — never commit binary content
 /uploads/
+.DS_Store
+*.pem
 
 # debug
 npm-debug.log*
