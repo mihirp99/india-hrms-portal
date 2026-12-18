@@ -62,7 +62,7 @@ async function main() {
     check(`anonymous ${path} redirects to /login`, isRedirectTo(await get(path), "/login"));
   }
 
-  for (const path of ["/modules/leave", "/modules/leave/calendar", "/modules/leave/requests", "/modules/leave/balances", "/modules/leave/types", "/modules/leave/00000000-0000-4000-8000-000000000000", "/modules/leave/balances/00000000-0000-4000-8000-000000000000", "/modules/holidays", "/modules/policies", "/modules/policies/00000000-0000-4000-8000-000000000000", "/api/policies/00000000-0000-4000-8000-000000000000/file", "/modules/documents", "/api/documents/00000000-0000-4000-8000-000000000000/file", "/modules/wfh", "/modules/wfh/requests", "/modules/wfh/00000000-0000-4000-8000-000000000000"]) {
+  for (const path of ["/modules/leave", "/modules/leave/calendar", "/modules/leave/requests", "/modules/leave/balances", "/modules/leave/types", "/modules/leave/00000000-0000-4000-8000-000000000000", "/modules/leave/balances/00000000-0000-4000-8000-000000000000", "/modules/holidays", "/modules/policies", "/modules/policies/00000000-0000-4000-8000-000000000000", "/api/policies/00000000-0000-4000-8000-000000000000/file", "/modules/documents", "/api/documents/00000000-0000-4000-8000-000000000000/file", "/modules/wfh", "/modules/wfh/requests", "/modules/wfh/00000000-0000-4000-8000-000000000000", "/modules/my-profile"]) {
     check(`anonymous ${path} redirects to /login`, path.startsWith("/api/") ? (await get(path)).status === 401 : isRedirectTo(await get(path), "/login"));
   }
 
@@ -212,6 +212,10 @@ async function main() {
     else check(`${role}: /modules/wfh/requests is 200`, wfhAll.status === 200, `status ${wfhAll.status}`);
     check(`${role}: unknown WFH request is 404`, (await get("/modules/wfh/00000000-0000-4000-8000-000000000000", cookie)).status === 404);
     check(`${role}: malformed WFH request id is 404`, (await get("/modules/wfh/not-an-id", cookie)).status === 404);
+
+    const profile = await getBody("/modules/my-profile", cookie);
+    check(`${role}: /modules/my-profile is 200`, profile.status === 200, `status ${profile.status}`);
+    check(`${role}: my profile does not show sensitive identity fields`, !profile.text.includes("PAN") && !profile.text.includes("Aadhaar") && !profile.text.includes("UAN"));
 
     check(`${role}: /modules/does-not-exist is 404`, (await get("/modules/does-not-exist", cookie)).status === 404);
     check(`${role}: /login redirects to own dashboard`, isRedirectTo(await get("/login", cookie), ROLE_HOME[role]));

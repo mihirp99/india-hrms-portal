@@ -59,7 +59,7 @@ responsibility an employee has (approving their team's requests), added later.
 | 3 | Policies & acknowledgment (`policies`) | HR publishes PDF policy versions; every active portal user reads and acknowledges the latest published version. See [POLICIES.md](POLICIES.md) | all | **Live** |
 | 4 | HR document library (`documents`) | Upload / download HR documents and forms with simple access rules. See [DOCUMENTS.md](DOCUMENTS.md) | all | **Live** |
 | 5 | Work-from-home requests (`wfh`) | Request WFH days; approval uses Mihir's approvals engine. See [WFH.md](WFH.md) | all | **Live** |
-| 6 | My profile (`my-profile`) | Employee sees own details and edits allowed fields | all |
+| 6 | My profile (`my-profile`) | Employee sees own details and edits contact fields. See [MY_PROFILE.md](MY_PROFILE.md) | all | **Live** |
 | 7 | Employee directory (`directory`) | Searchable, read-only colleague list | all |
 | 8 | Announcements (`announcements`) | HR posts notices; everyone reads | all |
 | 9 | Company settings (`settings`) | Company profile, working days, time zone, logo | Admin |
@@ -112,7 +112,7 @@ Some modules need another module's data first. Build in this order and nobody is
 3. `policies` - **Live**. See [POLICIES.md](POLICIES.md).
 4. `documents` - **Live**. See [DOCUMENTS.md](DOCUMENTS.md).
 5. Next: `announcements` -> `settings` (independent of everything else; only need the login that is already live).
-6. `my-profile` and `directory` - **after** Mihir finishes `employees` (they read employee data; employees is live).
+6. `my-profile` - **Live**. See [MY_PROFILE.md](MY_PROFILE.md). `directory` still reads employee data; employees is live.
 7. `wfh` - **Live**. See [WFH.md](WFH.md).
 8. Phase 2: `celebrations` - after `employees`.
 
