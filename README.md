@@ -404,6 +404,7 @@ How to start:
 | `npm run build:webhosting` | Standalone build used by `deploy/webhosting/build-bundle.sh` for the Hetzner webhosting bundle |
 | `npm run users:remove-test [-- --yes]` | Lists (and with `--yes` deletes) the `@hrms.test` demo accounts; refuses unless a real active Admin exists |
 | `npm run admin:create -- --email X --name "Y" [--reset]` | Create the first (or a replacement) Admin and print a one-time temporary password; `--reset` re-enables an existing person. Used in production, see docs/DEPLOYMENT.md |
+| `npm run user:create-linked -- --email X --name "Y" --role HR\|STAFF [--manager-email Z] [--reset]` | Create a real HR/Staff login **and** a linked employee record (so Attendance / Leave work). Seeds a basic department, designation and location when the live DB has none. Prints a one-time temporary password. |
 
 ## Rules we follow
 

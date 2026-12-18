@@ -20,6 +20,7 @@
     "secret:field": "node -e \"console.log(require('crypto').randomBytes(32).toString('base64'))\"",
     "db:check": "tsx scripts/check-db.ts",
     "admin:create": "tsx scripts/create-admin.ts",
+    "user:create-linked": "tsx scripts/create-linked-employee-user.ts",
     "users:remove-test": "tsx scripts/remove-test-users.ts",
     "db:setup": "prisma migrate deploy && prisma generate && prisma db seed",
     "test": "tsx --test \"src/**/*.test.ts\"",
