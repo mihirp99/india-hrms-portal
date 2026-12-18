@@ -30,8 +30,12 @@ function greetingFor(now = new Date()): string {
   return "Good evening";
 }
 
-function firstNameOf(name: string): string {
-  return name.trim().split(/\s+/)[0] || name;
+function displayNameOf(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) return "there";
+  // Seeded "Test Admin" / "Portal Staff" names look odd as a single first word in the greeting.
+  if (/^(test|portal)\b/i.test(trimmed)) return trimmed;
+  return trimmed.split(/\s+/)[0] || trimmed;
 }
 
 function relativeWhen(at: Date, now = new Date()): string {
@@ -173,7 +177,7 @@ export async function loadOpsDashboard(user: CurrentUser): Promise<DashboardData
   });
 
   return {
-    firstName: firstNameOf(user.name),
+    firstName: displayNameOf(user.name),
     greeting: greetingFor(now),
     dateLabel: IST_LONG.format(now),
     cycleLabel: `${IST_SHORT.format(new Date(`${cycle.start}T12:00:00+05:30`))} - ${IST_SHORT.format(new Date(`${cycle.end}T12:00:00+05:30`))}`,
@@ -361,7 +365,7 @@ export async function loadStaffHome(user: CurrentUser): Promise<StaffHomeData> {
   }
 
   return {
-    firstName: firstNameOf(user.name),
+    firstName: displayNameOf(user.name),
     greeting: greetingFor(now),
     dateLabel: IST_LONG.format(now),
     linked: !!linked,
@@ -442,7 +446,7 @@ export async function loadFinanceHome(user: CurrentUser): Promise<FinanceHomeDat
   ]);
 
   return {
-    firstName: firstNameOf(user.name),
+    firstName: displayNameOf(user.name),
     greeting: greetingFor(now),
     dateLabel: IST_LONG.format(now),
     headcount,
