@@ -61,7 +61,7 @@ responsibility an employee has (approving their team's requests), added later.
 | 5 | Work-from-home requests (`wfh`) | Request WFH days; approval uses Mihir's approvals engine. See [WFH.md](WFH.md) | all | **Live** |
 | 6 | My profile (`my-profile`) | Employee sees own details and edits contact fields. See [MY_PROFILE.md](MY_PROFILE.md) | all | **Live** |
 | 7 | Employee directory (`directory`) | Searchable, read-only colleague list: name, department, work contact. See [DIRECTORY.md](DIRECTORY.md) | all | **Live** |
-| 8 | Announcements (`announcements`) | HR posts notices; everyone reads | all |
+| 8 | Announcements (`announcements`) | HR posts notices; everyone reads. See [ANNOUNCEMENTS.md](ANNOUNCEMENTS.md) | all | **Live** |
 | 9 | Company settings (`settings`) | Company profile, working days, time zone, logo | Admin |
 
 ### Phase 2
@@ -111,7 +111,7 @@ Some modules need another module's data first. Build in this order and nobody is
 2. `holidays` - **a working interim version already exists** (read [HANDOFF_HOLIDAYS.md](HANDOFF_HOLIDAYS.md); keep the `Holiday` model and `holidays` table stable, Leave reads them).
 3. `policies` - **Live**. See [POLICIES.md](POLICIES.md).
 4. `documents` - **Live**. See [DOCUMENTS.md](DOCUMENTS.md).
-5. Next: `announcements` -> `settings` (independent of everything else; only need the login that is already live).
+5. `announcements` - **Live**. See [ANNOUNCEMENTS.md](ANNOUNCEMENTS.md). Next: `settings`.
 6. `my-profile` - **Live**. See [MY_PROFILE.md](MY_PROFILE.md).
 7. `directory` - **Live**. See [DIRECTORY.md](DIRECTORY.md).
 8. `wfh` - **Live**. See [WFH.md](WFH.md).

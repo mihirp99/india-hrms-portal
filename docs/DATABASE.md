@@ -47,6 +47,8 @@ erDiagram
     employees ||--o{ wfh_requests : "requests (employee_id, restrict)"
     approval_requests |o--o| wfh_requests : "decides (approval_request_id, unique, set null)"
     users |o--o{ wfh_requests : "applied on behalf (applied_by_id, set null)"
+    users ||--o{ announcements : "posted (created_by_id, restrict)"
+    users |o--o{ announcements : "last updated (updated_by_id, set null)"
 
     users {
         uuid id PK
@@ -848,3 +850,21 @@ How the module works is in [WFH.md](WFH.md).
 | `created_at` | timestamptz | no | now | |
 | `decided_at` / `cancelled_at` | timestamptz | yes | | |
 | `cancel_reason` | text | yes | | |
+
+## Announcements (`prisma/schema/announcements.prisma`, owner Vaibhav)
+
+How the module works is in [ANNOUNCEMENTS.md](ANNOUNCEMENTS.md).
+
+### `announcements`
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | uuid | no | generated | Primary key |
+| `title` | text | no | | |
+| `body` | text | no | | Plain text |
+| `is_pinned` | boolean | no | `false` | Pinned notices are listed first |
+| `is_published` | boolean | no | `true` | Hidden notices are Admin and HR only |
+| `published_at` | timestamptz | yes | | Set when the notice is published. Refreshed if a hidden notice is published again |
+| `created_by_id` | uuid | no | | FK `users.id`, restrict |
+| `updated_by_id` | uuid | yes | | FK `users.id`, set null |
+| `created_at` / `updated_at` | timestamptz | no | now | |

@@ -63,6 +63,10 @@ model User {
   // Back-link for work-from-home requests (Vaibhav).
   wfhAppliedBy WfhRequest[] @relation("WfhAppliedBy")
 
+  // Back-links for announcements (Vaibhav).
+  announcementsCreated Announcement[] @relation("AnnouncementCreatedBy")
+  announcementsUpdated Announcement[] @relation("AnnouncementUpdatedBy")
+
   // Back-links for attendance.
   attendanceProfilesUpdated    EmployeeAttendanceProfile[]  @relation("AttendanceProfileUpdatedBy")
   attendancePunchesCreated     AttendancePunch[]            @relation("AttendancePunchCreatedBy")

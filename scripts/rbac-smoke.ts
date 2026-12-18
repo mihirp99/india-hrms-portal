@@ -62,7 +62,7 @@ async function main() {
     check(`anonymous ${path} redirects to /login`, isRedirectTo(await get(path), "/login"));
   }
 
-  for (const path of ["/modules/leave", "/modules/leave/calendar", "/modules/leave/requests", "/modules/leave/balances", "/modules/leave/types", "/modules/leave/00000000-0000-4000-8000-000000000000", "/modules/leave/balances/00000000-0000-4000-8000-000000000000", "/modules/holidays", "/modules/policies", "/modules/policies/00000000-0000-4000-8000-000000000000", "/api/policies/00000000-0000-4000-8000-000000000000/file", "/modules/documents", "/api/documents/00000000-0000-4000-8000-000000000000/file", "/modules/wfh", "/modules/wfh/requests", "/modules/wfh/00000000-0000-4000-8000-000000000000", "/modules/my-profile", "/modules/directory"]) {
+  for (const path of ["/modules/leave", "/modules/leave/calendar", "/modules/leave/requests", "/modules/leave/balances", "/modules/leave/types", "/modules/leave/00000000-0000-4000-8000-000000000000", "/modules/leave/balances/00000000-0000-4000-8000-000000000000", "/modules/holidays", "/modules/policies", "/modules/policies/00000000-0000-4000-8000-000000000000", "/api/policies/00000000-0000-4000-8000-000000000000/file", "/modules/documents", "/api/documents/00000000-0000-4000-8000-000000000000/file", "/modules/wfh", "/modules/wfh/requests", "/modules/wfh/00000000-0000-4000-8000-000000000000", "/modules/my-profile", "/modules/directory", "/modules/announcements"]) {
     check(`anonymous ${path} redirects to /login`, path.startsWith("/api/") ? (await get(path)).status === 401 : isRedirectTo(await get(path), "/login"));
   }
 
@@ -221,6 +221,10 @@ async function main() {
     check(`${role}: /modules/directory is 200`, directory.status === 200, `status ${directory.status}`);
     check(`${role}: directory does not show sensitive identity fields`, !directory.text.includes("PAN") && !directory.text.includes("Aadhaar") && !directory.text.includes("UAN"));
     check(`${role}: /modules/directory?department=nope is 200`, (await get("/modules/directory?department=nope&page=abc", cookie)).status === 200);
+
+    const announcements = await getBody("/modules/announcements", cookie);
+    check(`${role}: /modules/announcements is 200`, announcements.status === 200, `status ${announcements.status}`);
+    check(`${role}: announcement posting controls are ${staffBlocked ? "hidden" : "shown"}`, staffBlocked ? !announcements.text.includes("Post announcement") : announcements.text.includes("Post announcement"));
 
     check(`${role}: /modules/does-not-exist is 404`, (await get("/modules/does-not-exist", cookie)).status === 404);
     check(`${role}: /login redirects to own dashboard`, isRedirectTo(await get("/login", cookie), ROLE_HOME[role]));
