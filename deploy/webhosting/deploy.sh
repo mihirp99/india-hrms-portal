@@ -101,6 +101,44 @@ RSYNC_SSH="ssh ${SSH_OPTS[*]}"
 remote() { ssh "${SSH_OPTS[@]}" "$SSH_USER@$SSH_HOST" "$@" </dev/null; }
 remote_script() { ssh "${SSH_OPTS[@]}" "$SSH_USER@$SSH_HOST" sh -s -- "$@"; }
 
+# Hetzner runs the app under systemd socket activation (LISTEN_FDS). Stopping the
+# current node process is enough: the next request (or an immediate health check)
+# starts a new one from the konsoleH working directory (hrms-portal/app). No konsoleH
+# click is required. Set HRMS_SKIP_RESTART=1 to leave the old process running.
+restart_remote_app() {
+  if [ "${HRMS_SKIP_RESTART:-0}" = "1" ]; then
+    say "Skipping process restart (HRMS_SKIP_RESTART=1). The old Node process is still running."
+    return 0
+  fi
+  say "Restarting the Node.js process over SSH (systemd socket activation picks up the new app/)"
+  remote_script <<'EOF'
+set -eu
+# Only our account's node processes. konsoleH starts them as bare "node".
+pids="$(pgrep -u "$(id -un)" -x node || true)"
+if [ -z "$pids" ]; then
+  echo "No node process was running; the next request will start one."
+  exit 0
+fi
+echo "Stopping node pid(s): $pids"
+# Prefer a graceful stop so in-flight requests can finish.
+# shellcheck disable=SC2086
+kill -TERM $pids 2>/dev/null || true
+i=0
+while [ "$i" -lt 20 ]; do
+  still="$(pgrep -u "$(id -un)" -x node || true)"
+  [ -z "$still" ] && break
+  i=$((i + 1))
+  sleep 0.25
+done
+still="$(pgrep -u "$(id -un)" -x node || true)"
+if [ -n "$still" ]; then
+  echo "Forcing stop of: $still"
+  # shellcheck disable=SC2086
+  kill -KILL $still 2>/dev/null || true
+fi
+EOF
+}
+
 say "Server: $SSH_USER@$SSH_HOST:$SSH_PORT, folder ~/$REMOTE_DIR$(dry && echo '  (DRY RUN: nothing will be changed)')"
 remote 'echo "connected as $(id -un), home $HOME, node $(node -v 2>/dev/null || echo missing)"' ||
   die "Could not log in. Check the password/key, and that the port is 222 (not 22)."
@@ -122,7 +160,12 @@ mv app app.rolledback
 mv app.previous app
 mv app.rolledback app.previous
 EOF
-  say "Rolled back. Now open konsoleH > Node.js for team.solidcam.in and press Restart/Save."
+  restart_remote_app
+  if command -v curl >/dev/null; then
+    sleep 1
+    code="$(curl -s -o /dev/null -m 15 -w '%{http_code}' "$PUBLIC_URL/api/health" 2>/dev/null || true)"
+    echo "Health after rollback restart: HTTP ${code:-none} (expect 200 and {\"status\":\"ok\"})"
+  fi
   exit 0
 fi
 
@@ -199,15 +242,22 @@ find incoming -mindepth 1 -maxdepth 1 -type d -exec rm -rf {} + 2>/dev/null || t
 echo "live: $(head -1 app/VERSION 2>/dev/null)   previous: $( [ -d app.previous ] && head -1 app.previous/VERSION 2>/dev/null || echo none)"
 EOF
 
+restart_remote_app
+
 cat <<EOF
 
-Uploaded and switched. The running app still serves the OLD version until it is restarted:
-  konsoleH > team.solidcam.in > Node.js > press the restart / save button.
-Then check: $PUBLIC_URL/api/health  (should answer {"status":"ok"})
-To undo this release: bash deploy/webhosting/deploy.sh --rollback  (then restart again)
+Uploaded, switched and restarted over SSH.
+Check: $PUBLIC_URL/api/health  (should answer {"status":"ok"})
+To undo this release: bash deploy/webhosting/deploy.sh --rollback
+(konsoleH is not needed for normal deploys; systemd socket activation starts the new process.)
 EOF
 
 if command -v curl >/dev/null; then
-  code="$(curl -s -o /dev/null -m 10 -w '%{http_code}' "$PUBLIC_URL/api/health" 2>/dev/null || true)"
-  echo "(health check right now, before the restart: HTTP ${code:-none})"
+  # First request after the kill starts the new process via the systemd socket.
+  sleep 1
+  code="$(curl -s -o /dev/null -m 15 -w '%{http_code}' "$PUBLIC_URL/api/health" 2>/dev/null || true)"
+  echo "Health after restart: HTTP ${code:-none}"
+  if [ "${code:-}" != "200" ]; then
+    echo "WARNING: health check did not return 200. Check ~/hrms-portal/logs/app.log on the server, or ask Michael to press Restart in konsoleH once."
+  fi
 fi

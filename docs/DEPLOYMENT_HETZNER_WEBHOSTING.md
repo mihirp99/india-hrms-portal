@@ -166,8 +166,10 @@ only. If you do not set `SSH_PASSWORD`, the script asks for it. The script:
 3. checks the upload is complete, moves the old `app/` to `app.previous/` and the new version to `app/`.
 
 It only ever touches the folder `hrms-portal` on the server (it refuses any other target). It does **not** change
-`.env` and does **not** touch the database. Then **restart** the app: konsoleH > `team.solidcam.in` > **Node.js**
-and press the restart button (or **Save settings** again if there is no restart button; that restarts it too).
+`.env` and does **not** touch the database. After switching `app/`, the script **restarts the Node.js process over SSH**
+by stopping the running `node` process; Hetzner's systemd socket activation starts a new one from `hrms-portal/app` on
+the next request. **You do not need konsoleH for normal deploys.** (Set `HRMS_SKIP_RESTART=1` to leave the old process
+running. If a restart ever fails, konsoleH > `team.solidcam.in` > **Node.js** > Restart/Save still works as a fallback.)
 Check `https://team.solidcam.in/api/health`.
 
 If an update contains database changes (a new folder in `prisma/migrations`), apply them **before** restarting, from
@@ -259,7 +261,7 @@ pg_dump --no-owner -Fc "$DATABASE_URL" > hrms-$(date +%F).dump
 | Login works but you are sent back to the login page | You are on `http://`; use `https://` (the cookie is Secure) or finish Step C. |
 | `deploy.sh`: "Could not log in" | Wrong password, or you are on port 22. The script uses 222 by default; `HRMS_SSH_PORT` overrides it. |
 | `deploy.sh`: "Bundle not found" | You used `--skip-build` before building once. Run it without `--skip-build`. |
-| After an update the old version still shows | You did not restart the app: Node.js menu > restart / save. |
+| After an update the old version still shows | The Node process was not restarted. Re-run the deploy (it restarts over SSH), or `kill` the account's `node` process over SSH port 222; systemd starts a new one from `app/` on the next request. konsoleH Restart is the fallback. |
 | Something else | Copy the last 50 lines of `hrms-portal/logs/app.log` (they contain no passwords) and send them to the developer. |
 
 ---
