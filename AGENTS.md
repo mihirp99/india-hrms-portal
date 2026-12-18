@@ -13,7 +13,7 @@ Read in this order before starting a module:
 3. `docs/BUILDING_A_MODULE.md` - step-by-step build guide and security checklist.
 4. `docs/ENGINES.md` - notifications and approvals engines you must reuse.
 5. A finished module to copy: `holidays` (simple), `leave` (requests, approvals, ledger), `org-masters` (CRUD), `employees` (sensitive data).
-6. `docs/LEAVE.md` for the company leave and attendance policy as implemented, and any `docs/HANDOFF_*.md` for your module.
+6. `docs/LEAVE.md` and `docs/ATTENDANCE.md` for the company leave and attendance policy as implemented, and any `docs/HANDOFF_*.md` for your module.
 
 Non-negotiables (details in the rules file):
 

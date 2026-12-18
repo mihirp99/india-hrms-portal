@@ -28,7 +28,7 @@ responsibility an employee has (approving their team's requests), added later.
 | 4 | Audit trail (`audit`) | Viewer for "who did what and when" (the log itself is already written) | Admin | **Live** |
 | 5 | Employee master (`employees`) | Employee records, reporting manager, sensitive fields protected (encrypted, masked, audited reveal). Also resolves "reporting manager, then HR" for approvals. See [ENGINES.md](ENGINES.md) | Admin, HR | **Live** |
 | 6 | New joiner & Day-1 onboarding (`onboarding`) | Register a joiner (or pick an existing employee), Day-1 checklist with due dates and owners, optional portal login, welcome message, "My onboarding tasks" for managers. See [Onboarding](#onboarding-how-it-works) below | Admin, HR (My tasks: every signed-in role, own tasks only) | **Live** |
-| 7 | Attendance (`attendance`) | Check-in / check-out on server time, breaks, working hours | all | Planned |
+| 7 | Attendance (`attendance`) | Check-in / check-out on server time (IST), breaks, weekly offs and holidays, team view, rotational hour deficits settled to Annual Leave on the 25th–24th cycle. Needs a linked employee to punch. See [ATTENDANCE.md](ATTENDANCE.md) | all (cycle settlement Admin, HR) | **Live** |
 | 8 | Attendance regularisation (`regularisation`) | Correct a wrong punch with approval | all | Planned |
 | 9 | Leave management (`leave`) | Admin/HR create leave types; everyone applies (with a live "this uses N days" preview), sees balances and cancels; reporting manager then HR approve; implements the SolidCAM Leave and Attendance Policy (Annual Leave accrues 1.25 a month, Casual Leave 8 upfront with no clubbing, event leave for marriage, paternity, maternity family and bereavement, Intern Leave) through one button "Load SolidCAM policy leave types"; balances are an immutable ledger with monthly accruals, upfront grants, pro-rata for joiners, carry-forward and manual adjustments; HR can apply on behalf with an audited exception; Admin/HR get a team calendar, all-requests list and balances view. Needs a linked employee record to apply. See [LEAVE.md](LEAVE.md) | all (management screens Admin, HR) | **Live** |
 | 10 | Approval workflow engine (`approvals`) | Shared approve/reject chain used by leave, WFH, regularisation. Screens: To approve, My requests, All requests (Admin, HR). See [ENGINES.md](ENGINES.md) | all (engine + screens) | **Live** |
@@ -121,7 +121,7 @@ Some modules need another module's data first. Build in this order and nobody is
 **Mihir's order**
 
 1. `users` and `audit` (viewer) -> 2. `employees` (**done**, uses the org masters) -> 3. `onboarding` (**done**)
-   -> 4. `notifications` (**done**) -> 5. `approvals` (**done**) -> 6. `leave` (**done**) -> 7. `attendance` -> 8. `regularisation`.
+   -> 4. `notifications` (**done**) -> 5. `approvals` (**done**) -> 6. `leave` (**done**) -> 7. `attendance` (**done**) -> 8. `regularisation`.
 2. Phase 2 after Phase 1 is live and tested: `reports`, `expenses`, `payroll`, `payslips`, `exit`,
    `security-backup`, `microsoft`.
 

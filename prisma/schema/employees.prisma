@@ -76,6 +76,12 @@ model Employee {
   leaveEntries     LeaveBalanceEntry[]
   leaveRequests    LeaveRequest[]
 
+  // Back-links for attendance.
+  attendanceProfile     EmployeeAttendanceProfile?
+  attendanceDays        AttendanceDay[]
+  attendancePunches     AttendancePunch[]
+  attendanceSettlements AttendanceCycleSettlement[]
+
   @@index([status])
   @@index([departmentId])
   @@index([designationId])

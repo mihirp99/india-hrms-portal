@@ -15,6 +15,8 @@ If any step does not work, jump to [Troubleshooting](#troubleshooting).
 > an optional portal login with a one-time temporary password, a welcome message, and "My onboarding tasks" for reporting managers) is live too.
 > It comes with an interim **Organisation masters** screen (`/modules/org-masters`: departments, designations, locations),
 > which Vaibhav takes over - see [docs/HANDOFF_ORG_MASTERS.md](docs/HANDOFF_ORG_MASTERS.md).
+> **Attendance** (`/modules/attendance`, all roles; Admin and HR also settle the 25th–24th cycle) is live: server-time check-in / out and breaks in IST, history for the current cycle, team today, and rotational hour deficits charged to Annual Leave. See [docs/ATTENDANCE.md](docs/ATTENDANCE.md).
+>
 > **Leave management** (`/modules/leave`, all roles; Admin and HR also get the team calendar, all requests, balances and leave types) is live: leave types are
 > data (nothing is pre-loaded; one Admin/HR button loads the SolidCAM Leave and Attendance Policy types), balances are an append-only ledger with monthly accruals (Annual Leave 1.25 a month), upfront yearly grants (Casual Leave), event leave and HR exceptions with an audited reason; requests go to the reporting manager and then HR.
 > It ships with an interim **Holiday calendar** (`/modules/holidays`) that Vaibhav takes over - see [docs/LEAVE.md](docs/LEAVE.md) and [docs/HANDOFF_HOLIDAYS.md](docs/HANDOFF_HOLIDAYS.md).

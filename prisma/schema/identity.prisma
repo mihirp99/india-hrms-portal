@@ -60,6 +60,11 @@ model User {
   hrDocumentsCreated HrDocument[] @relation("HrDocumentCreatedBy")
   hrDocumentsUpdated HrDocument[] @relation("HrDocumentUpdatedBy")
 
+  // Back-links for attendance.
+  attendanceProfilesUpdated    EmployeeAttendanceProfile[]  @relation("AttendanceProfileUpdatedBy")
+  attendancePunchesCreated     AttendancePunch[]            @relation("AttendancePunchCreatedBy")
+  attendanceSettlementsCreated AttendanceCycleSettlement[]  @relation("AttendanceSettlementCreatedBy")
+
   @@map("users")
 }
 
