@@ -1,0 +1,36 @@
+// Module owner: Vaibhav. Work-from-home requests.
+// One request covers a date range. The server counts working days (weekly offs and company holidays are not counted).
+// Approval uses the shared approvals engine (type key "wfh": reporting manager, then HR).
+
+enum WfhRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model WfhRequest {
+  id                String           @id @default(uuid()) @db.Uuid
+  employeeId        String           @map("employee_id") @db.Uuid
+  startDate         DateTime         @map("start_date") @db.Date
+  endDate           DateTime         @map("end_date") @db.Date
+  /// Working days counted by the server (weekly offs and non-optional holidays excluded).
+  days              Int
+  reason            String
+  status            WfhRequestStatus @default(PENDING)
+  approvalRequestId String?          @unique @map("approval_request_id") @db.Uuid
+  appliedById       String?          @map("applied_by_id") @db.Uuid
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  decidedAt         DateTime?        @map("decided_at") @db.Timestamptz(6)
+  cancelledAt       DateTime?        @map("cancelled_at") @db.Timestamptz(6)
+  cancelReason      String?          @map("cancel_reason")
+
+  employee        Employee         @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  approvalRequest ApprovalRequest? @relation(fields: [approvalRequestId], references: [id], onDelete: SetNull)
+  appliedBy       User?            @relation("WfhAppliedBy", fields: [appliedById], references: [id], onDelete: SetNull)
+
+  @@index([employeeId, status])
+  @@index([status, startDate])
+  @@index([startDate, endDate])
+  @@map("wfh_requests")
+}

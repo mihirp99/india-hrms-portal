@@ -36,7 +36,7 @@ export default async function AdminDashboardPage() {
             cards={[
               { title: "Users & roles", text: "Create accounts, assign Admin / HR / Finance / Staff, reset passwords, lock or deactivate people. Open User & access management in the menu." },
               { title: "Audit trail", text: "Every sign-in, failed sign-in, denied access and account change is recorded. Open Audit trail in the menu to search it." },
-              { title: "Company settings", text: "Company profile and configuration. Planned module." },
+              { title: "Company settings", text: "Company profile and logo. Open Company settings in the menu." },
             ]}
           />
           <Box>

@@ -1,0 +1,25 @@
+// Module owner: Vaibhav. Company profile shown on the Admin settings screen.
+// One row. The portal keeps India Standard Time and the SolidCAM weekly-off rule.
+
+model CompanySettings {
+  id              String   @id @db.Uuid
+  companyName     String   @map("company_name")
+  legalName       String?  @map("legal_name")
+  address         String?
+  city            String?
+  state           String?
+  pinCode         String?  @map("pin_code")
+  phone           String?
+  email           String?
+  website         String?
+  timeZone        String   @default("Asia/Kolkata") @map("time_zone")
+  logoStoredName  String?  @map("logo_stored_name")
+  logoContentType String?  @map("logo_content_type")
+  updatedById     String?  @map("updated_by_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  updatedBy User? @relation("CompanySettingsUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("company_settings")
+}
