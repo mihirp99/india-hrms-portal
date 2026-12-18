@@ -62,7 +62,7 @@ async function main() {
     check(`anonymous ${path} redirects to /login`, isRedirectTo(await get(path), "/login"));
   }
 
-  for (const path of ["/modules/leave", "/modules/leave/calendar", "/modules/leave/requests", "/modules/leave/balances", "/modules/leave/types", "/modules/leave/00000000-0000-4000-8000-000000000000", "/modules/leave/balances/00000000-0000-4000-8000-000000000000", "/modules/holidays", "/modules/policies", "/modules/policies/00000000-0000-4000-8000-000000000000", "/api/policies/00000000-0000-4000-8000-000000000000/file"]) {
+  for (const path of ["/modules/leave", "/modules/leave/calendar", "/modules/leave/requests", "/modules/leave/balances", "/modules/leave/types", "/modules/leave/00000000-0000-4000-8000-000000000000", "/modules/leave/balances/00000000-0000-4000-8000-000000000000", "/modules/holidays", "/modules/policies", "/modules/policies/00000000-0000-4000-8000-000000000000", "/api/policies/00000000-0000-4000-8000-000000000000/file", "/modules/documents", "/api/documents/00000000-0000-4000-8000-000000000000/file"]) {
     check(`anonymous ${path} redirects to /login`, path.startsWith("/api/") ? (await get(path)).status === 401 : isRedirectTo(await get(path), "/login"));
   }
 
@@ -195,6 +195,12 @@ async function main() {
     check(`${role}: unknown policy is 404`, (await get("/modules/policies/00000000-0000-4000-8000-000000000000", cookie)).status === 404);
     check(`${role}: malformed policy id is 404`, (await get("/modules/policies/not-an-id", cookie)).status === 404);
     check(`${role}: unknown policy PDF is 404`, (await get("/api/policies/00000000-0000-4000-8000-000000000000/file", cookie)).status === 404);
+
+    // Documents: everyone may open the list; only Admin and HR see upload controls. Unknown files are 404.
+    const documents = await getBody("/modules/documents", cookie);
+    check(`${role}: /modules/documents is 200`, documents.status === 200, `status ${documents.status}`);
+    check(`${role}: document upload controls are ${staffBlocked ? "hidden" : "shown"}`, staffBlocked ? !documents.text.includes("Upload document") : documents.text.includes("Upload document"));
+    check(`${role}: unknown document file is 404`, (await get("/api/documents/00000000-0000-4000-8000-000000000000/file", cookie)).status === 404);
 
     check(`${role}: /modules/does-not-exist is 404`, (await get("/modules/does-not-exist", cookie)).status === 404);
     check(`${role}: /login redirects to own dashboard`, isRedirectTo(await get("/login", cookie), ROLE_HOME[role]));
