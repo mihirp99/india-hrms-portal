@@ -24,6 +24,7 @@ If any step does not work, jump to [Troubleshooting](#troubleshooting).
 > **HR document library** (`/modules/documents`, all roles; Admin and HR upload) is live: forms and HR files with simple download rules - see [docs/DOCUMENTS.md](docs/DOCUMENTS.md).
 > **Work from home** (`/modules/wfh`, all roles; Admin and HR also see every request) is live: employees request working days, and the reporting manager then HR approve - see [docs/WFH.md](docs/WFH.md).
 > **My profile** (`/modules/my-profile`, all roles) is live: each person sees their own employee details and can update contact fields - see [docs/MY_PROFILE.md](docs/MY_PROFILE.md).
+> **Employee directory** (`/modules/directory`, all roles) is live: a searchable, read-only list of colleagues - see [docs/DIRECTORY.md](docs/DIRECTORY.md).
 > The remaining HR modules are built one by one - see [docs/MODULES.md](docs/MODULES.md) for who builds what, and
 > [docs/ENGINES.md](docs/ENGINES.md) for how leave, WFH and attendance corrections use the two engines.
 > Every table is described in [docs/DATABASE.md](docs/DATABASE.md).
