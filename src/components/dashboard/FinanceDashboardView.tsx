@@ -1,9 +1,10 @@
+"use client";
+
 import type { ReactNode } from "react";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
 import Chip from "@mui/material/Chip";
-import Divider from "@mui/material/Divider";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import ArrowForward from "@mui/icons-material/ArrowForward";
@@ -15,6 +16,7 @@ import PaymentsOutlined from "@mui/icons-material/PaymentsOutlined";
 import PeopleOutlined from "@mui/icons-material/PeopleOutlined";
 import ReceiptLongOutlined from "@mui/icons-material/ReceiptLongOutlined";
 import { LinkButton } from "@/components/LinkButton";
+import { DividedStack } from "@/components/dashboard/DividedStack";
 import { brand } from "@/brand";
 import type { FinanceHomeData } from "@/modules/dashboard/queries";
 
@@ -98,7 +100,7 @@ export default function FinanceDashboardView({ data }: { data: FinanceHomeData }
             {data.dateLabel}. Finance view for people inputs that feed payroll.
           </Typography>
         </Box>
-        <Chip variant="outlined" label="Payroll & claims: Phase 2" sx={{ bgcolor: "#fff", alignSelf: { xs: "flex-start", md: "auto" } }} />
+        <Chip variant="outlined" label="Payroll & claims: Phase 2" sx={{ bgcolor: "background.paper", alignSelf: { xs: "flex-start", md: "auto" } }} />
       </Stack>
 
       <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1 }}>
@@ -116,7 +118,7 @@ export default function FinanceDashboardView({ data }: { data: FinanceHomeData }
         </LinkButton>
       </Stack>
 
-      <Card sx={{ p: { xs: 2, sm: 2.5 }, bgcolor: "#fff8f0", border: "1px solid", borderColor: brand.gold }}>
+      <Card sx={{ p: { xs: 2, sm: 2.5 }, bgcolor: (theme) => (theme.palette.mode === "dark" ? "rgba(227,210,173,0.08)" : "#fff8f0"), border: "1px solid", borderColor: (theme) => (theme.palette.mode === "dark" ? "divider" : brand.gold) }}>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ alignItems: { sm: "center" } }}>
           <Avatar variant="rounded" sx={{ bgcolor: brand.goldSoft, color: brand.black, width: 44, height: 44, borderRadius: 2.5 }}>
             <PaymentsOutlined />
@@ -153,7 +155,7 @@ export default function FinanceDashboardView({ data }: { data: FinanceHomeData }
           {data.approvals.length === 0 ? (
             <EmptyLine text="Nothing is waiting for Finance right now." />
           ) : (
-            <Stack divider={<Divider flexItem />} sx={{ mx: -0.5 }}>
+            <DividedStack sx={{ mx: -0.5 }}>
               {data.approvals.map((a) => (
                 <Stack key={a.id} direction="row" spacing={1.5} sx={{ py: 1.25, px: 0.5, alignItems: "center" }}>
                   <Initials name={a.name} />
@@ -168,7 +170,7 @@ export default function FinanceDashboardView({ data }: { data: FinanceHomeData }
                   <Chip size="small" label={a.step} variant="outlined" />
                 </Stack>
               ))}
-            </Stack>
+            </DividedStack>
           )}
         </Panel>
 
@@ -176,7 +178,7 @@ export default function FinanceDashboardView({ data }: { data: FinanceHomeData }
           {data.activity.length === 0 ? (
             <EmptyLine text="No activity recorded yet." />
           ) : (
-            <Stack divider={<Divider flexItem />}>
+            <DividedStack>
               {data.activity.map((a, i) => (
                 <Stack key={i} direction="row" sx={{ py: 1.1, justifyContent: "space-between", gap: 2 }}>
                   <Typography variant="body2">{a.text}</Typography>
@@ -185,7 +187,7 @@ export default function FinanceDashboardView({ data }: { data: FinanceHomeData }
                   </Typography>
                 </Stack>
               ))}
-            </Stack>
+            </DividedStack>
           )}
         </Panel>
       </Box>
@@ -195,7 +197,7 @@ export default function FinanceDashboardView({ data }: { data: FinanceHomeData }
           {data.announcements.length === 0 ? (
             <EmptyLine text="No announcements yet." />
           ) : (
-            <Stack divider={<Divider flexItem />}>
+            <DividedStack>
               {data.announcements.map((a) => (
                 <Box key={a.title} sx={{ py: 1.25 }}>
                   <Stack direction="row" sx={{ justifyContent: "space-between", gap: 1 }}>
@@ -211,7 +213,7 @@ export default function FinanceDashboardView({ data }: { data: FinanceHomeData }
                   </Typography>
                 </Box>
               ))}
-            </Stack>
+            </DividedStack>
           )}
         </Panel>
 
@@ -226,10 +228,10 @@ export default function FinanceDashboardView({ data }: { data: FinanceHomeData }
           {data.holidays.length === 0 ? (
             <EmptyLine text="No upcoming holidays listed." />
           ) : (
-            <Stack divider={<Divider flexItem />}>
+            <DividedStack>
               {data.holidays.map((h) => (
                 <Stack key={h.date + h.name} direction="row" spacing={1.5} sx={{ py: 1.1, alignItems: "center" }}>
-                  <Box sx={{ width: 46, textAlign: "center", bgcolor: "#fbe6e7", color: brand.redDark, borderRadius: 2, py: 0.5, flexShrink: 0 }}>
+                  <Box sx={{ width: 46, textAlign: "center", bgcolor: (theme) => (theme.palette.mode === "dark" ? "rgba(211,26,34,0.2)" : "#fbe6e7"), color: (theme) => (theme.palette.mode === "dark" ? "#ff8a8a" : brand.redDark), borderRadius: 2, py: 0.5, flexShrink: 0 }}>
                     <Typography sx={{ fontSize: 17, fontWeight: 700, lineHeight: 1.1 }}>{h.date.split(" ")[0]}</Typography>
                     <Typography sx={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: 0.6 }}>{h.date.split(" ")[1]}</Typography>
                   </Box>
@@ -244,7 +246,7 @@ export default function FinanceDashboardView({ data }: { data: FinanceHomeData }
                   {h.optional && <Chip size="small" label="Optional" variant="outlined" />}
                 </Stack>
               ))}
-            </Stack>
+            </DividedStack>
           )}
         </Panel>
       </Box>
