@@ -60,7 +60,9 @@ export default function SensitivePanel({ employeeId, rows, canReveal }: { employ
   return (
     <Box>
       <Alert severity="info" variant="outlined" sx={{ mb: 2 }}>
-        Values are encrypted in the database and shown masked. Revealing one is recorded in the audit trail (who, which field, when - never the value) and it hides itself again after 30 seconds.
+        {canReveal
+          ? "Values are encrypted in the database and shown masked. Revealing one is recorded in the audit trail (who, which field, when - never the value) and it hides itself again after 30 seconds."
+          : "Values are encrypted in the database and shown masked. Admin and HR can reveal a value when they need it."}
       </Alert>
       {rows.map((row, index) => {
         const value = revealed[row.field];

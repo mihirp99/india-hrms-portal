@@ -113,23 +113,34 @@ async function main() {
     check(`${role}: unknown approval request is 404`, (await get("/modules/approvals/00000000-0000-4000-8000-000000000000", cookie)).status === 404);
     check(`${role}: malformed approval id is 404`, (await get("/modules/approvals/not-an-id", cookie)).status === 404);
 
-    // Employee master and organisation masters: Admin and HR only, including every sub-page. Other roles are sent to
-    // /forbidden before anything about employees is looked up (so an unknown id is not even a 404 for them).
+    // Employee master: Admin, HR and Finance can open the list and a record. Adding, editing and organisation
+    // masters stay Admin and HR. Staff is sent to /forbidden before anything about employees is looked up
+    // (so an unknown id is not even a 404 for Staff). Finance is sent to /forbidden on new and edit, including
+    // an unknown edit id, before the record is looked up.
     const unknownEmployee = "00000000-0000-4000-8000-000000000000";
     const staffBlocked = role !== "ADMIN" && role !== "HR";
-    const employeePages: Array<[string, number]> = [
+    const canViewEmployees = role === "ADMIN" || role === "HR" || role === "FINANCE";
+    const canManageEmployees = role === "ADMIN" || role === "HR";
+    const employeeViewPages: Array<[string, number]> = [
       ["/modules/employees?q=asha&status=ACTIVE&page=2", 200],
-      ["/modules/employees/new", 200],
       [`/modules/employees/${unknownEmployee}`, 404],
       [`/modules/employees/${unknownEmployee}?tab=sensitive`, 404],
-      [`/modules/employees/${unknownEmployee}/edit`, 404],
       ["/modules/employees/not-an-id", 404],
+    ];
+    for (const [path, allowedStatus] of employeeViewPages) {
+      const res = await get(path, cookie);
+      if (!canViewEmployees) check(`${role}: ${path} is blocked`, isRedirectTo(res, "/forbidden"), `status ${res.status} ${res.location}`);
+      else check(`${role}: ${path} is ${allowedStatus}`, res.status === allowedStatus, `status ${res.status}`);
+    }
+    const employeeManagePages: Array<[string, number]> = [
+      ["/modules/employees/new", 200],
+      [`/modules/employees/${unknownEmployee}/edit`, 404],
       ["/modules/org-masters?tab=location", 200],
       ["/modules/org-masters?tab=designation", 200],
     ];
-    for (const [path, allowedStatus] of employeePages) {
+    for (const [path, allowedStatus] of employeeManagePages) {
       const res = await get(path, cookie);
-      if (staffBlocked) check(`${role}: ${path} is blocked`, isRedirectTo(res, "/forbidden"), `status ${res.status} ${res.location}`);
+      if (!canManageEmployees) check(`${role}: ${path} is blocked`, isRedirectTo(res, "/forbidden"), `status ${res.status} ${res.location}`);
       else check(`${role}: ${path} is ${allowedStatus}`, res.status === allowedStatus, `status ${res.status}`);
     }
 

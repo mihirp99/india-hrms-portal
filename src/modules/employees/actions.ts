@@ -30,10 +30,10 @@ import { encryptSensitive, readSensitiveValue, storedFields } from "./sensitive"
 import { SENSITIVE_LABELS, isSensitiveField, type SensitiveField } from "./sensitive-fields";
 
 /**
- * Employee master actions. EVERY action starts with guard(): requireModule("employees") lets only Admin and HR through
- * (the registry decides), and canManageEmployees double-checks it. Input is validated with zod on the server, every
- * change is written to the audit trail with the NAMES of the changed fields only, and sensitive values are never
- * logged, returned or put in a notification.
+ * Employee master actions. EVERY action starts with guard(): requireModule("employees") lets Admin, HR and Finance
+ * open the module (the registry decides), and canManageEmployees then allows only Admin and HR to change records
+ * or reveal sensitive values. Input is validated with zod on the server, every change is written to the audit trail
+ * with the NAMES of the changed fields only, and sensitive values are never logged, returned or put in a notification.
  */
 
 export interface EmployeeActionResult {
