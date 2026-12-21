@@ -15,7 +15,7 @@ import { formatDateTimeIST } from "@/lib/format";
 import { ROLE_LABELS } from "@/lib/rbac/roles";
 import { describeActivity } from "@/modules/employees/activity";
 import { ACTIVITY_LIMIT, getEmployee, listEmployeeActivity, listEmployeeBriefs, listLinkableUsers, listManagerOptions, loadManagerMap, type EmployeeDetail } from "@/modules/employees/queries";
-import { assignableLoginRoles, fullName, managerChain } from "@/modules/employees/rules";
+import { assignableLoginRoles, canManageEmployees, fullName, managerChain } from "@/modules/employees/rules";
 import { EMPLOYMENT_TYPE_LABELS, GENDER_LABELS, WORK_MODE_LABELS, formatCalendarDate, formatIndianMobile, idSchema } from "@/modules/employees/schema";
 import { isEncryptionConfigured, readSensitiveView, storedFields } from "@/modules/employees/sensitive";
 import { getProfileDetails } from "@/modules/my-profile/queries";
@@ -68,6 +68,7 @@ const dash = <Typography component="span" variant="body2" color="text.secondary"
 
 export default async function EmployeeDetailPage({ params, searchParams }: PageProps<"/modules/employees/[id]">) {
   const viewer = await requireModule("employees");
+  const canManage = canManageEmployees(viewer.role);
   const { id } = await params;
   if (!idSchema.safeParse(id).success) notFound();
   const employee = await getEmployee(id);
@@ -99,18 +100,20 @@ export default async function EmployeeDetailPage({ params, searchParams }: PageP
               </Typography>
             </Box>
           </Box>
-          <Stack direction="row" spacing={1.5} sx={{ flexWrap: "wrap", gap: 1.5 }}>
-            <LinkButton href={`/modules/employees/${employee.id}/edit`} variant="contained">
-              <Edit fontSize="small" sx={{ mr: 1 }} />
-              Edit
-            </LinkButton>
-            {employee.onboarding && (
-              <LinkButton href={`/modules/onboarding/${employee.onboarding.id}`} variant="outlined" color="secondary">
-                Onboarding
+          {canManage && (
+            <Stack direction="row" spacing={1.5} sx={{ flexWrap: "wrap", gap: 1.5 }}>
+              <LinkButton href={`/modules/employees/${employee.id}/edit`} variant="contained">
+                <Edit fontSize="small" sx={{ mr: 1 }} />
+                Edit
               </LinkButton>
-            )}
-            <StatusChangeButton employeeId={employee.id} name={name} status={employee.status} hasActiveLogin={employee.user?.status === "ACTIVE"} />
-          </Stack>
+              {employee.onboarding && (
+                <LinkButton href={`/modules/onboarding/${employee.onboarding.id}`} variant="outlined" color="secondary">
+                  Onboarding
+                </LinkButton>
+              )}
+              <StatusChangeButton employeeId={employee.id} name={name} status={employee.status} hasActiveLogin={employee.user?.status === "ACTIVE"} />
+            </Stack>
+          )}
         </Box>
       </Box>
 
@@ -130,9 +133,9 @@ export default async function EmployeeDetailPage({ params, searchParams }: PageP
       {tab === "overview" && <Overview employee={employee} />}
       {tab === "employment" && <EmploymentTab employee={employee} />}
       {tab === "contact" && <ContactTab employee={employee} />}
-      {tab === "sensitive" && <SensitiveTab employee={employee} />}
-      {tab === "access" && <AccessTab employee={employee} actorRole={viewer.role} />}
-      {tab === "reporting" && <ReportingTab employee={employee} />}
+      {tab === "sensitive" && <SensitiveTab employee={employee} canManage={canManage} />}
+      {tab === "access" && <AccessTab employee={employee} actorRole={viewer.role} canManage={canManage} />}
+      {tab === "reporting" && <ReportingTab employee={employee} canManage={canManage} />}
       {tab === "activity" && <ActivityTab employeeId={employee.id} />}
     </Stack>
   );
@@ -197,7 +200,7 @@ async function ContactTab({ employee: e }: { employee: EmployeeDetail }) {
   );
 }
 
-async function SensitiveTab({ employee: e }: { employee: EmployeeDetail }) {
+async function SensitiveTab({ employee: e, canManage }: { employee: EmployeeDetail; canManage: boolean }) {
   const view = await readSensitiveView(e.id);
   const stored = storedFields(e.sensitive);
   const rows: SensitiveRow[] = SENSITIVE_FIELDS.map((field) => ({
@@ -207,7 +210,7 @@ async function SensitiveTab({ employee: e }: { employee: EmployeeDetail }) {
   }));
 
   return (
-    <PanelCard title="Sensitive details" action={<LinkButton href={`/modules/employees/${e.id}/edit#sensitive`} variant="outlined" color="secondary" size="small">Edit sensitive details</LinkButton>}>
+    <PanelCard title="Sensitive details" action={canManage ? <LinkButton href={`/modules/employees/${e.id}/edit#sensitive`} variant="outlined" color="secondary" size="small">Edit sensitive details</LinkButton> : undefined}>
       {!isEncryptionConfigured() && (
         <Alert severity="warning" sx={{ mb: 2 }}>
           The encryption key (FIELD_ENCRYPTION_KEY) is not configured on this server, so sensitive details cannot be saved or revealed. Ask the administrator to set it (see .env.example).
@@ -219,7 +222,7 @@ async function SensitiveTab({ employee: e }: { employee: EmployeeDetail }) {
         </Alert>
       )}
       {view.state === "none" && <Typography color="text.secondary" sx={{ mb: 2 }}>No sensitive details are on file for {fullName(e)} yet.</Typography>}
-      <SensitivePanel employeeId={e.id} rows={rows} canReveal={view.state === "ok"} />
+      <SensitivePanel employeeId={e.id} rows={rows} canReveal={canManage && view.state === "ok"} />
       <ProfileDocuments employeeId={e.id} />
     </PanelCard>
   );
@@ -258,12 +261,12 @@ async function ProfileDocuments({ employeeId }: { employeeId: string }) {
   );
 }
 
-async function AccessTab({ employee: e, actorRole }: { employee: EmployeeDetail; actorRole: "ADMIN" | "HR" | "FINANCE" | "STAFF" }) {
-  const linkable = e.user ? [] : await listLinkableUsers();
+async function AccessTab({ employee: e, actorRole, canManage }: { employee: EmployeeDetail; actorRole: "ADMIN" | "HR" | "FINANCE" | "STAFF"; canManage: boolean }) {
+  const linkable = canManage && !e.user ? await listLinkableUsers() : [];
   return (
     <PanelCard title="Portal access">
       {e.user ? (
-        <Box sx={{ mb: 2 }}>
+        <Box sx={{ mb: canManage ? 2 : 0 }}>
           <Field label="Login email">{e.user.email}</Field>
           <Field label="Portal role">{ROLE_LABELS[e.user.role]}</Field>
           <Field label="Login status">
@@ -275,31 +278,35 @@ async function AccessTab({ employee: e, actorRole }: { employee: EmployeeDetail;
           <Field label="Last sign-in (IST)">{formatDateTimeIST(e.user.lastLoginAt)}</Field>
         </Box>
       ) : (
-        <Alert severity="info" variant="outlined" sx={{ mb: 2 }}>
-          {fullName(e)} has no portal login yet. Create one with their work email, or link a login that already exists. Without a login they cannot sign in or approve requests.
+        <Alert severity="info" variant="outlined" sx={{ mb: canManage ? 2 : 0 }}>
+          {canManage
+            ? `${fullName(e)} has no portal login yet. Create one with their work email, or link a login that already exists. Without a login they cannot sign in or approve requests.`
+            : `${fullName(e)} has no portal login yet.`}
         </Alert>
       )}
-      <PortalAccessActions
-        employeeId={e.id}
-        name={fullName(e)}
-        workEmail={e.workEmail}
-        hasLogin={Boolean(e.user)}
-        exited={e.status === "EXITED"}
-        assignableRoles={[...assignableLoginRoles(actorRole)]}
-        linkable={linkable.map((u) => ({ id: u.id, label: `${u.name} - ${u.email} (${ROLE_LABELS[u.role]})` }))}
-      />
+      {canManage && (
+        <PortalAccessActions
+          employeeId={e.id}
+          name={fullName(e)}
+          workEmail={e.workEmail}
+          hasLogin={Boolean(e.user)}
+          exited={e.status === "EXITED"}
+          assignableRoles={[...assignableLoginRoles(actorRole)]}
+          linkable={linkable.map((u) => ({ id: u.id, label: `${u.name} - ${u.email} (${ROLE_LABELS[u.role]})` }))}
+        />
+      )}
     </PanelCard>
   );
 }
 
-async function ReportingTab({ employee: e }: { employee: EmployeeDetail }) {
-  const [managerMap, options] = await Promise.all([loadManagerMap(), listManagerOptions(e.id)]);
+async function ReportingTab({ employee: e, canManage }: { employee: EmployeeDetail; canManage: boolean }) {
+  const [managerMap, options] = canManage ? await Promise.all([loadManagerMap(), listManagerOptions(e.id)]) : [await loadManagerMap(), []];
   const chainIds = managerChain(e.id, managerMap);
   const chain = await listEmployeeBriefs(chainIds);
 
   return (
     <Stack spacing={2}>
-      <PanelCard title="Reports to" action={<ChangeManagerButton employeeId={e.id} name={fullName(e)} currentManagerId={e.reportingManager?.id ?? null} options={options} />}>
+      <PanelCard title="Reports to" action={canManage ? <ChangeManagerButton employeeId={e.id} name={fullName(e)} currentManagerId={e.reportingManager?.id ?? null} options={options} /> : undefined}>
         {e.reportingManager ? (
           <Box>
             <Typography sx={{ fontWeight: 600 }}>
@@ -307,7 +314,9 @@ async function ReportingTab({ employee: e }: { employee: EmployeeDetail }) {
             </Typography>
             {!e.reportingManager.userId && (
               <Alert severity="warning" variant="outlined" sx={{ mt: 1.5 }}>
-                This manager has no portal login, so approval requests from {e.firstName} go straight to HR. Create a login on the manager&apos;s Portal access tab so they can approve.
+                {canManage
+                  ? `This manager has no portal login, so approval requests from ${e.firstName} go straight to HR. Create a login on the manager's Portal access tab so they can approve.`
+                  : `This manager has no portal login, so approval requests from ${e.firstName} go straight to HR.`}
               </Alert>
             )}
             {chain.length > 1 && (

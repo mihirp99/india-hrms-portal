@@ -20,7 +20,7 @@ import { LinkButton, LinkCardActionArea } from "@/components/LinkButton";
 import { requireModule } from "@/lib/auth/dal";
 import { EMPLOYEES_PAGE_SIZE, employeesHref, hasActiveFilters, parseEmployeeFilters } from "@/modules/employees/filters";
 import { listEmployees, listFormOptions, listManagerOptions } from "@/modules/employees/queries";
-import { fullName } from "@/modules/employees/rules";
+import { canManageEmployees, fullName } from "@/modules/employees/rules";
 import { EMPLOYMENT_TYPE_LABELS, EMPLOYEE_STATUSES, STATUS_LABELS, formatCalendarDate } from "@/modules/employees/schema";
 import { PersonAvatar, StatusChip } from "./EmployeeParts";
 
@@ -29,12 +29,13 @@ export const metadata: Metadata = { title: "Employee master" };
 const selectProps = { select: { native: true }, inputLabel: { shrink: true } } as const;
 
 export default async function EmployeesPage({ searchParams }: PageProps<"/modules/employees">) {
-  await requireModule("employees");
+  const viewer = await requireModule("employees");
+  const canManage = canManageEmployees(viewer.role);
   const filters = parseEmployeeFilters(await searchParams);
   const [{ rows, total, pages, byStatus, all }, options, managers] = await Promise.all([listEmployees(filters), listFormOptions(), listManagerOptions()]);
   const page = Math.min(filters.page, pages);
   const filtered = hasActiveFilters(filters);
-  const mastersMissing = options.departments.length === 0 || options.designations.length === 0 || options.locations.length === 0;
+  const mastersMissing = canManage && (options.departments.length === 0 || options.designations.length === 0 || options.locations.length === 0);
 
   return (
     <Stack spacing={3}>
@@ -44,13 +45,15 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/module
             Employee master
           </Typography>
           <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 680 }}>
-            Every person who works, or worked, at the company: job details, contact, reporting manager and portal login. Visible to Admin and HR only; PAN and bank details are encrypted and shown masked.
+            Every person who works, or worked, at the company: job details, contact, reporting manager and portal login. Admin and HR can add and edit records. PAN and bank details are encrypted and shown masked.
           </Typography>
         </Box>
-        <LinkButton href="/modules/employees/new" variant="contained" sx={{ whiteSpace: "nowrap" }}>
-          <PersonAdd sx={{ mr: 1 }} fontSize="small" />
-          Add employee
-        </LinkButton>
+        {canManage && (
+          <LinkButton href="/modules/employees/new" variant="contained" sx={{ whiteSpace: "nowrap" }}>
+            <PersonAdd sx={{ mr: 1 }} fontSize="small" />
+            Add employee
+          </LinkButton>
+        )}
       </Box>
 
       <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1 }}>
@@ -125,10 +128,10 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/module
       {rows.length === 0 ? (
         <Paper variant="outlined" sx={{ py: 6, px: 2, textAlign: "center" }}>
           <Typography sx={{ fontWeight: 600 }}>{filtered ? "No employees match these filters." : "No employees added yet."}</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: filtered ? 0 : 2 }}>
-            {filtered ? "Try a different search, or clear the filters." : "Add the first employee to start building the employee master."}
+          <Typography variant="body2" color="text.secondary" sx={{ mb: filtered || !canManage ? 0 : 2 }}>
+            {filtered ? "Try a different search, or clear the filters." : canManage ? "Add the first employee to start building the employee master." : "No employee records are on file yet."}
           </Typography>
-          {!filtered && (
+          {!filtered && canManage && (
             <LinkButton href="/modules/employees/new" variant="contained">
               Add employee
             </LinkButton>

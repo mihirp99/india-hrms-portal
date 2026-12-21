@@ -4,9 +4,10 @@ import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { LinkButton } from "@/components/LinkButton";
-import { requireModule } from "@/lib/auth/dal";
+import { requireModule, requireRole } from "@/lib/auth/dal";
 import { createEmployeeAction } from "@/modules/employees/actions";
 import { listFormOptions, listManagerOptions } from "@/modules/employees/queries";
+import { EMPLOYEE_ROLES } from "@/modules/employees/rules";
 import { isEncryptionConfigured } from "@/modules/employees/sensitive";
 import EmployeeForm from "../EmployeeForm";
 
@@ -14,6 +15,7 @@ export const metadata: Metadata = { title: "Add employee" };
 
 export default async function NewEmployeePage() {
   await requireModule("employees");
+  await requireRole(...EMPLOYEE_ROLES);
   const [options, managers] = await Promise.all([listFormOptions(), listManagerOptions()]);
   const missing = [options.departments.length === 0 && "department", options.designations.length === 0 && "designation", options.locations.length === 0 && "location"].filter(Boolean);
 

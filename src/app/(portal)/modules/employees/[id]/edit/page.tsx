@@ -4,10 +4,10 @@ import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { LinkButton } from "@/components/LinkButton";
-import { requireModule } from "@/lib/auth/dal";
+import { requireModule, requireRole } from "@/lib/auth/dal";
 import { updateEmployeeAction } from "@/modules/employees/actions";
 import { getEmployee, listFormOptions } from "@/modules/employees/queries";
-import { fullName } from "@/modules/employees/rules";
+import { EMPLOYEE_ROLES, fullName } from "@/modules/employees/rules";
 import { dbDateToIso, idSchema } from "@/modules/employees/schema";
 import { isEncryptionConfigured, storedFields } from "@/modules/employees/sensitive";
 import EmployeeForm from "../../EmployeeForm";
@@ -16,6 +16,7 @@ export const metadata: Metadata = { title: "Edit employee" };
 
 export default async function EditEmployeePage({ params }: PageProps<"/modules/employees/[id]/edit">) {
   await requireModule("employees");
+  await requireRole(...EMPLOYEE_ROLES);
   const { id } = await params;
   if (!idSchema.safeParse(id).success) notFound();
   const employee = await getEmployee(id);
