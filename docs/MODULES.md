@@ -59,7 +59,7 @@ responsibility an employee has (approving their team's requests), added later.
 | 3 | Policies & acknowledgment (`policies`) | HR publishes PDF policy versions; every active portal user reads and acknowledges the latest published version. See [POLICIES.md](POLICIES.md) | all | **Live** |
 | 4 | HR document library (`documents`) | Upload / download HR documents and forms with simple access rules. See [DOCUMENTS.md](DOCUMENTS.md) | all | **Live** |
 | 5 | Work-from-home requests (`wfh`) | Request WFH days; approval uses Mihir's approvals engine. See [WFH.md](WFH.md) | all | **Live** |
-| 6 | My profile (`my-profile`) | Employee sees own details and edits contact fields. See [MY_PROFILE.md](MY_PROFILE.md) | all | **Live** |
+| 6 | My profile (`my-profile`) | Employee sees own details and edits personal, family, address, emergency and statutory fields. See [MY_PROFILE.md](MY_PROFILE.md) | all | **Live** |
 | 7 | Employee directory (`directory`) | Searchable, read-only colleague list: name, department, work contact. See [DIRECTORY.md](DIRECTORY.md) | all | **Live** |
 | 8 | Announcements (`announcements`) | HR posts notices; everyone reads. See [ANNOUNCEMENTS.md](ANNOUNCEMENTS.md) | all | **Live** |
 | 9 | Company settings (`settings`) | Company profile, working days, time zone, logo. See [SETTINGS.md](SETTINGS.md) | Admin | **Live** |

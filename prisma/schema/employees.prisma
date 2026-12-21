@@ -77,6 +77,8 @@ model Employee {
   leaveRequests    LeaveRequest[]
   wfhRequests            WfhRequest[]
   regularisationRequests RegularisationRequest[]
+  profileDetails         EmployeeProfileDetails?
+  profileDocuments       EmployeeProfileDocument[]
 
   // Back-links for attendance.
   attendanceProfile     EmployeeAttendanceProfile?

@@ -51,6 +51,7 @@ async function main() {
   check("anonymous /change-password redirects to /login", isRedirectTo(await get("/change-password"), "/login"));
   check("health endpoint is public", (await get("/api/health")).status === 200);
   check("anonymous /api/notifications is 401", (await get("/api/notifications")).status === 401);
+  check("anonymous profile document is 401", (await get("/api/my-profile/documents/00000000-0000-4000-8000-000000000000/file")).status === 401);
   check("anonymous /modules/notifications redirects to /login", isRedirectTo(await get("/modules/notifications"), "/login"));
   check("anonymous /modules/notifications/outbox redirects to /login", isRedirectTo(await get("/modules/notifications/outbox"), "/login"));
   check("anonymous /modules/settings redirects to /login", isRedirectTo(await get("/modules/settings"), "/login"));
@@ -227,7 +228,12 @@ async function main() {
 
     const profile = await getBody("/modules/my-profile", cookie);
     check(`${role}: /modules/my-profile is 200`, profile.status === 200, `status ${profile.status}`);
-    check(`${role}: my profile does not show sensitive identity fields`, !profile.text.includes("PAN") && !profile.text.includes("Aadhaar") && !profile.text.includes("UAN"));
+    if (profile.text.includes("Statutory and identity")) {
+      check(`${role}: my profile shows the person's own statutory section`, true);
+    } else {
+      check(`${role}: unlinked profile asks the person to contact HR`, profile.text.includes("not linked to an employee record"));
+    }
+    check(`${role}: unknown profile document is 404`, (await get("/api/my-profile/documents/00000000-0000-4000-8000-000000000000/file", cookie)).status === 404);
 
     const directory = await getBody("/modules/directory?q=staff", cookie);
     check(`${role}: /modules/directory is 200`, directory.status === 200, `status ${directory.status}`);

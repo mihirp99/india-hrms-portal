@@ -18,6 +18,8 @@ import { ACTIVITY_LIMIT, getEmployee, listEmployeeActivity, listEmployeeBriefs, 
 import { assignableLoginRoles, fullName, managerChain } from "@/modules/employees/rules";
 import { EMPLOYMENT_TYPE_LABELS, GENDER_LABELS, WORK_MODE_LABELS, formatCalendarDate, formatIndianMobile, idSchema } from "@/modules/employees/schema";
 import { isEncryptionConfigured, readSensitiveView, storedFields } from "@/modules/employees/sensitive";
+import { getProfileDetails } from "@/modules/my-profile/queries";
+import { DOCUMENT_KIND_LABELS, formatByteSize } from "@/modules/my-profile/rules";
 import { SENSITIVE_FIELDS, SENSITIVE_LABELS } from "@/modules/employees/sensitive-fields";
 import ChangeManagerButton from "../ChangeManagerButton";
 import EmployeeTabs from "../EmployeeTabs";
@@ -172,17 +174,26 @@ function EmploymentTab({ employee: e }: { employee: EmployeeDetail }) {
   );
 }
 
-function ContactTab({ employee: e }: { employee: EmployeeDetail }) {
+async function ContactTab({ employee: e }: { employee: EmployeeDetail }) {
+  const details = await getProfileDetails(e.id);
   return (
-    <PanelCard title="Contact">
-      <Field label="Work email">{e.workEmail}</Field>
-      <Field label="Personal email">{e.personalEmail ?? dash}</Field>
-      <Field label="Mobile">{formatIndianMobile(e.phone)}</Field>
-      <Field label="Date of birth">{e.dateOfBirth ? formatCalendarDate(e.dateOfBirth) : dash}</Field>
-      <Field label="Gender">{e.gender ? GENDER_LABELS[e.gender] : dash}</Field>
-      <Field label="Emergency contact">{e.emergencyContactName ? `${e.emergencyContactName} - ${formatIndianMobile(e.emergencyContactPhone)}` : dash}</Field>
-      <Field label="Address">{e.address ?? dash}</Field>
-    </PanelCard>
+    <Stack spacing={2}>
+      <PanelCard title="Contact">
+        <Field label="Work email">{e.workEmail}</Field>
+        <Field label="Personal email">{e.personalEmail ?? dash}</Field>
+        <Field label="Mobile">{formatIndianMobile(e.phone)}</Field>
+        <Field label="Date of birth">{e.dateOfBirth ? formatCalendarDate(e.dateOfBirth) : dash}</Field>
+        <Field label="Gender">{e.gender ? GENDER_LABELS[e.gender] : dash}</Field>
+        <Field label="Father's name">{details.fatherName ?? dash}</Field>
+        <Field label="Mother's name">{details.motherName ?? dash}</Field>
+        <Field label="Spouse">{details.hasSpouse === true ? `${details.spouseName ?? ""} (${details.spouseRelation === "HUSBAND" ? "Husband" : details.spouseRelation === "WIFE" ? "Wife" : "relation not set"})` : details.hasSpouse === false ? "No" : dash}</Field>
+        <Field label="Emergency contact">{e.emergencyContactName ? `${e.emergencyContactName} - ${formatIndianMobile(e.emergencyContactPhone)}` : dash}</Field>
+        <Field label="Emergency relationship">{details.emergencyContactRelation ?? dash}</Field>
+        <Field label="Emergency address">{details.emergencyContactAddress ?? dash}</Field>
+        <Field label="Permanent address">{details.permanentText ?? e.address ?? dash}</Field>
+        <Field label="Current address">{details.currentSameAsPermanent ? "Same as permanent address" : (details.currentText ?? dash)}</Field>
+      </PanelCard>
+    </Stack>
   );
 }
 
@@ -209,7 +220,41 @@ async function SensitiveTab({ employee: e }: { employee: EmployeeDetail }) {
       )}
       {view.state === "none" && <Typography color="text.secondary" sx={{ mb: 2 }}>No sensitive details are on file for {fullName(e)} yet.</Typography>}
       <SensitivePanel employeeId={e.id} rows={rows} canReveal={view.state === "ok"} />
+      <ProfileDocuments employeeId={e.id} />
     </PanelCard>
+  );
+}
+
+async function ProfileDocuments({ employeeId }: { employeeId: string }) {
+  const details = await getProfileDetails(employeeId);
+  return (
+    <Box sx={{ mt: 2 }}>
+      <Typography variant="subtitle1" component="h3" sx={{ mb: 1 }}>
+        Statutory documents
+      </Typography>
+      {details.documents.length === 0 ? (
+        <Typography color="text.secondary">No PAN, Aadhaar or UAN file has been uploaded yet.</Typography>
+      ) : (
+        <Stack spacing={1}>
+          {details.documents.map((doc) => (
+            <Box key={doc.id} sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                {DOCUMENT_KIND_LABELS[doc.kind]}: {doc.originalName}
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                {formatByteSize(doc.byteSize)}
+              </Typography>
+              <LinkButton href={`/api/my-profile/documents/${doc.id}/file`} size="small" variant="outlined" color="secondary">
+                Preview
+              </LinkButton>
+              <LinkButton href={`/api/my-profile/documents/${doc.id}/file?download=1`} size="small" variant="outlined" color="secondary">
+                Download
+              </LinkButton>
+            </Box>
+          ))}
+        </Stack>
+      )}
+    </Box>
   );
 }
 
