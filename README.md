@@ -9,8 +9,8 @@ If any step does not work, jump to [Troubleshooting](#troubleshooting).
 > **Status: foundation, shared engines, the Employee master and New joiner onboarding.** Login, roles and role-based access, the database, an empty
 > dashboard per role, User management, the Audit trail, the two engines other modules plug into -
 > **Notifications & email** (the bell, `/modules/notifications`) and **Approvals** (`/modules/approvals`) - and the
-> **Employee master** (`/modules/employees`, Admin and HR only: employee records, reporting manager, encrypted and masked
-> PAN / Aadhaar / bank details with an audited "Reveal", portal logins, and "reporting manager, then HR" approvals) are done.
+> **Employee master** (`/modules/employees`, Admin, HR and Finance can open employee records; Admin and HR add and edit them. Encrypted and masked
+> PAN / Aadhaar / bank details with an audited "Reveal" for Admin and HR, portal logins, and "reporting manager, then HR" approvals) are done.
 > **New joiner & Day-1 onboarding** (`/modules/onboarding`, Admin and HR: a wizard that registers the joiner, a Day-1 checklist with due dates and owners,
 > an optional portal login with a one-time temporary password, a welcome message, and "My onboarding tasks" for reporting managers) is live too.
 > It comes with an interim **Organisation masters** screen (`/modules/org-masters`: departments, designations, locations),
