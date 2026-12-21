@@ -8,7 +8,7 @@ import { STATUS_LABELS, type EmployeeStatus } from "./schema";
 
 // ------------------------------------------------------------------ roles
 
-/** Only Admin and HR may read or change employee records (the module registry enforces the same on every route). */
+/** Admin, HR and Finance may open Employee master. Only Admin and HR may add or change employee records. */
 export const EMPLOYEE_ROLES: readonly Role[] = ["ADMIN", "HR"];
 
 export function canManageEmployees(role: Role): boolean {

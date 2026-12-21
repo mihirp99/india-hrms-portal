@@ -47,8 +47,18 @@ describe("module registry", () => {
     }
   });
 
+  it("lets Finance open Employee master and keeps Staff out", () => {
+    assert.equal(canAccessModule("ADMIN", "employees"), true);
+    assert.equal(canAccessModule("HR", "employees"), true);
+    assert.equal(canAccessModule("FINANCE", "employees"), true);
+    assert.equal(canAccessModule("STAFF", "employees"), false);
+    assert.equal(canAccessModule("FINANCE", "onboarding"), false);
+    assert.equal(canAccessModule("FINANCE", "org-masters"), false);
+  });
+
   it("lists modules per role", () => {
     assert.ok(modulesForRole("STAFF", { hasScreen: true }).some((m) => m.key === "attendance"));
     assert.ok(!modulesForRole("STAFF", { hasScreen: true }).some((m) => m.key === "users"));
+    assert.ok(modulesForRole("FINANCE", { hasScreen: true }).some((m) => m.key === "employees"));
   });
 });

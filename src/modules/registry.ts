@@ -29,6 +29,7 @@ export interface HrmsModule {
 
 const ALL: readonly Role[] = ["ADMIN", "HR", "FINANCE", "STAFF"];
 const ADMIN_HR: readonly Role[] = ["ADMIN", "HR"];
+const ADMIN_HR_FINANCE: readonly Role[] = ["ADMIN", "HR", "FINANCE"];
 
 export const MODULES: readonly HrmsModule[] = [
   // ------------------------------------------------------------------ Mihir
@@ -36,7 +37,7 @@ export const MODULES: readonly HrmsModule[] = [
   { key: "rbac", name: "Roles & permissions (RBAC)", description: "Role checks on every page and API. Later: manager scope (own team) and finer permissions.", owner: "mihir", phase: 1, status: "live", roles: ALL, hasScreen: false },
   { key: "users", name: "User & access management", description: "Admin creates users, assigns roles, locks/unlocks and deactivates accounts.", owner: "mihir", phase: 1, status: "live", roles: ["ADMIN"], hasScreen: true },
   { key: "audit", name: "Audit trail", description: "Who changed what and when, for sensitive actions. Admin-only viewer.", owner: "mihir", phase: 1, status: "live", roles: ["ADMIN"], hasScreen: true },
-  { key: "employees", name: "Employee master", description: "Employee records: personal, job, reporting manager, portal login link. PAN, bank and other sensitive fields are encrypted and visible to Admin and HR only.", owner: "mihir", phase: 1, status: "live", roles: ADMIN_HR, hasScreen: true },
+  { key: "employees", name: "Employee master", description: "Employee records: personal, job, reporting manager, portal login link. Admin, HR and Finance can open the records. Adding and editing stays with Admin and HR. PAN, bank and other sensitive fields are encrypted, shown masked, and revealed only by Admin and HR.", owner: "mihir", phase: 1, status: "live", roles: ADMIN_HR_FINANCE, hasScreen: true },
   { key: "onboarding", name: "New joiner & Day-1 onboarding", description: "Register a new joiner on top of the Employee master, generate a Day-1 checklist from a template, track tasks by owner (Admin, HR, Finance, reporting manager) and send a welcome message. Microsoft account creation is a manual task for now.", owner: "mihir", phase: 1, status: "live", roles: ADMIN_HR, hasScreen: true },
   { key: "attendance", name: "Attendance", description: "Check-in / check-out with server time (IST), breaks, weekly offs and holidays, rotational hour deficits settled to Annual Leave on the 25th–24th cycle.", owner: "mihir", phase: 1, status: "live", roles: ALL, hasScreen: true },
   { key: "regularisation", name: "Attendance regularisation", description: "Request a correction for a wrong or missing punch; reporting manager then HR approve; approved punches are written with source REGULARISATION.", owner: "mihir", phase: 1, status: "live", roles: ALL, hasScreen: true },
