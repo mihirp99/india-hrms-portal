@@ -1,3 +1,5 @@
+"use client";
+
 import type { ReactNode } from "react";
 import Alert from "@mui/material/Alert";
 import Avatar from "@mui/material/Avatar";
@@ -143,7 +145,7 @@ export default function StaffDashboardView({ data }: { data: StaffHomeData }) {
           ) : (
             <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(4, minmax(0, 1fr))" } }}>
               {data.leaveBalances.map((b) => (
-                <Box key={b.code} sx={{ p: 1.5, borderRadius: 2, bgcolor: brand.paper, border: "1px solid", borderColor: "divider" }}>
+                <Box key={b.code} sx={{ p: 1.5, borderRadius: 2, bgcolor: (theme) => (theme.palette.mode === "dark" ? "rgba(255,255,255,0.04)" : brand.paper), border: "1px solid", borderColor: "divider" }}>
                   <Typography variant="caption" color="text.secondary">
                     {b.name}
                   </Typography>
@@ -247,7 +249,7 @@ export default function StaffDashboardView({ data }: { data: StaffHomeData }) {
             <DividedStack>
               {data.holidays.map((h) => (
                 <Stack key={h.date + h.name} direction="row" spacing={1.5} sx={{ py: 1.1, alignItems: "center" }}>
-                  <Box sx={{ width: 46, textAlign: "center", bgcolor: "#fbe6e7", color: brand.redDark, borderRadius: 2, py: 0.5, flexShrink: 0 }}>
+                  <Box sx={{ width: 46, textAlign: "center", bgcolor: (theme) => (theme.palette.mode === "dark" ? "rgba(211,26,34,0.2)" : "#fbe6e7"), color: (theme) => (theme.palette.mode === "dark" ? "#ff8a8a" : brand.redDark), borderRadius: 2, py: 0.5, flexShrink: 0 }}>
                     <Typography sx={{ fontSize: 17, fontWeight: 700, lineHeight: 1.1 }}>{h.date.split(" ")[0]}</Typography>
                     <Typography sx={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: 0.6 }}>{h.date.split(" ")[1]}</Typography>
                   </Box>

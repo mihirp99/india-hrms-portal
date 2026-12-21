@@ -52,7 +52,7 @@ function StatPill({ label, value, icon, tone }: { label: string; value: string; 
   } as const;
   const t = tones[tone];
   return (
-    <Box sx={{ flex: 1, minWidth: 120, p: 1.75, borderRadius: 2.5, bgcolor: "rgba(255,255,255,0.72)", border: "1px solid", borderColor: "rgba(29,29,27,0.08)" }}>
+    <Box sx={{ flex: 1, minWidth: 120, p: 1.75, borderRadius: 2.5, bgcolor: (theme) => (theme.palette.mode === "dark" ? "rgba(255,255,255,0.04)" : "rgba(255,255,255,0.72)"), border: "1px solid", borderColor: "divider" }}>
       <Stack direction="row" spacing={1.25} sx={{ alignItems: "center" }}>
         <Avatar variant="rounded" sx={{ width: 36, height: 36, borderRadius: 2, bgcolor: t.bg, color: t.fg }}>
           {icon}
@@ -106,10 +106,13 @@ export default function AttendanceTodayCard({
         position: "relative",
         overflow: "hidden",
         p: { xs: 2.25, md: 3 },
-        background: `linear-gradient(145deg, #fffdf9 0%, ${brand.goldSoft}55 42%, #fbe6e7 100%)`,
+        background: (theme) =>
+          theme.palette.mode === "dark"
+            ? `linear-gradient(145deg, ${theme.palette.background.paper} 0%, #2a1718 55%, #1c1c1c 100%)`
+            : `linear-gradient(145deg, #fffdf9 0%, ${brand.goldSoft}55 42%, #fbe6e7 100%)`,
         border: "1px solid",
-        borderColor: "rgba(211,26,34,0.12)",
-        boxShadow: "0 10px 28px rgba(29,29,27,0.06)",
+        borderColor: "divider",
+        boxShadow: (theme) => (theme.palette.mode === "dark" ? "none" : "0 10px 28px rgba(29,29,27,0.06)"),
       }}
     >
       <Box
@@ -271,7 +274,7 @@ export default function AttendanceTodayCard({
                       minWidth: compact ? 148 : 168,
                       p: 1.5,
                       borderRadius: 2.5,
-                      bgcolor: "#fff",
+                      bgcolor: "background.paper",
                       border: "1px solid",
                       borderColor: "divider",
                       position: "relative",

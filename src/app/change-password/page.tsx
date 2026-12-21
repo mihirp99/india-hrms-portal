@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import Box from "@mui/material/Box";
-import Card from "@mui/material/Card";
+import Button from "@mui/material/Button";
 import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
+import ColorModeToggle from "@/components/ColorModeToggle";
+import { AuthCard, AuthPageShell } from "@/components/ThemeAwareSurface";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { logoutAction } from "../login/actions";
-import Button from "@mui/material/Button";
 import ChangePasswordForm from "./ChangePasswordForm";
 
 export const metadata: Metadata = { title: "Change password" };
@@ -21,18 +22,11 @@ export default async function ChangePasswordPage() {
   if (!user) redirect("/login");
 
   return (
-    <Box
-      component="main"
-      sx={{
-        minHeight: "100vh",
-        display: "grid",
-        placeItems: "center",
-        p: 2,
-        background:
-          "radial-gradient(900px 380px at 0% -10%, rgba(211,26,34,0.12), transparent 55%), radial-gradient(700px 340px at 100% 0%, rgba(227,210,173,0.4), transparent 50%), #f7f4ef",
-      }}
-    >
-      <Card sx={{ width: "100%", maxWidth: 460, boxShadow: "0 18px 50px rgba(29,29,27,0.10)" }}>
+    <AuthPageShell>
+      <Box sx={{ position: "absolute", top: 16, right: 16 }}>
+        <ColorModeToggle />
+      </Box>
+      <AuthCard maxWidth={460}>
         <CardContent sx={{ p: { xs: 3, sm: 4 } }}>
           <Image src="/solidcam-logo.svg" alt="SolidCAM" width={200} height={42} priority style={{ height: "auto" }} />
           <Typography variant="h5" component="h1" sx={{ mt: 3 }}>
@@ -50,7 +44,7 @@ export default async function ChangePasswordPage() {
             </Button>
           </Box>
         </CardContent>
-      </Card>
-    </Box>
+      </AuthCard>
+    </AuthPageShell>
   );
 }

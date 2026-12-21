@@ -47,6 +47,7 @@ import ReceiptLong from "@mui/icons-material/ReceiptLong";
 import RequestQuote from "@mui/icons-material/RequestQuote";
 import Settings from "@mui/icons-material/Settings";
 import type { SvgIconComponent } from "@mui/icons-material";
+import ColorModeToggle from "@/components/ColorModeToggle";
 
 const ICONS: Record<string, SvgIconComponent> = {
   dashboard: Dashboard,
@@ -143,7 +144,13 @@ export default function AppShell({ user, nav, logoutAction, topBarExtra, logoSrc
         position="fixed"
         color="inherit"
         elevation={0}
-        sx={{ zIndex: (t) => t.zIndex.drawer + 1, borderBottom: "3px solid", borderColor: "primary.main", bgcolor: "#fff" }}
+        sx={{
+          zIndex: (t) => t.zIndex.drawer + 1,
+          borderBottom: "3px solid",
+          borderColor: "primary.main",
+          bgcolor: "background.paper",
+          color: "text.primary",
+        }}
       >
         <Toolbar sx={{ gap: { xs: 1, sm: 1.5 }, px: { xs: 1.5, sm: 3 } }}>
           <IconButton edge="start" onClick={() => setMobileOpen(true)} sx={{ display: { md: "none" } }} aria-label="Open menu">
@@ -171,8 +178,9 @@ export default function AppShell({ user, nav, logoutAction, topBarExtra, logoSrc
             </Typography>
           </Box>
           {topBarExtra}
+          <ColorModeToggle size="small" />
           <Chip label={user.roleLabel} color="primary" size="small" />
-          <Avatar sx={{ display: { xs: "none", sm: "flex" }, width: 32, height: 32, bgcolor: "secondary.main", fontSize: 14 }}>{user.name.charAt(0).toUpperCase()}</Avatar>
+          <Avatar sx={{ display: { xs: "none", sm: "flex" }, width: 32, height: 32, bgcolor: "secondary.main", color: "secondary.contrastText", fontSize: 14 }}>{user.name.charAt(0).toUpperCase()}</Avatar>
           <Box component="form" action={logoutAction}>
             <Button type="submit" variant="outlined" color="secondary" size="small" sx={{ whiteSpace: "nowrap", flexShrink: 0 }}>
               Sign out
@@ -194,13 +202,21 @@ export default function AppShell({ user, nav, logoutAction, topBarExtra, logoSrc
         <Drawer
           variant="permanent"
           open
-          sx={{ display: { xs: "none", md: "block" }, "& .MuiDrawer-paper": { width: DRAWER_WIDTH, boxSizing: "border-box", bgcolor: "#fcfbf8" } }}
+          sx={{
+            display: { xs: "none", md: "block" },
+            "& .MuiDrawer-paper": {
+              width: DRAWER_WIDTH,
+              boxSizing: "border-box",
+              bgcolor: "background.default",
+              borderRightColor: "divider",
+            },
+          }}
         >
           {drawer}
         </Drawer>
       </Box>
 
-      <Box component="main" sx={{ flex: 1, minWidth: 0, p: { xs: 2, md: 4 } }}>
+      <Box component="main" sx={{ flex: 1, minWidth: 0, p: { xs: 2, md: 4 }, bgcolor: "background.default" }}>
         <Toolbar />
         {children}
       </Box>

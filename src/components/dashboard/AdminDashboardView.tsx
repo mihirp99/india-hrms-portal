@@ -1,3 +1,5 @@
+"use client";
+
 import type { ReactNode } from "react";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
@@ -81,9 +83,14 @@ function Panel({
         flexDirection: "column",
         height: "100%",
         border: "1px solid",
-        borderColor: soft ? "rgba(211,26,34,0.1)" : "rgba(29,29,27,0.08)",
-        boxShadow: soft ? "0 10px 28px rgba(29,29,27,0.05)" : "0 4px 16px rgba(29,29,27,0.03)",
-        background: soft ? `linear-gradient(145deg, #fffdf9 0%, ${brand.goldSoft}40 55%, #fbe6e714 100%)` : "#fff",
+        borderColor: "divider",
+        boxShadow: (theme) => (theme.palette.mode === "dark" ? "none" : soft ? "0 10px 28px rgba(29,29,27,0.05)" : "0 4px 16px rgba(29,29,27,0.03)"),
+        background: (theme) =>
+          soft
+            ? theme.palette.mode === "dark"
+              ? `linear-gradient(145deg, ${theme.palette.background.paper} 0%, rgba(211,26,34,0.12) 100%)`
+              : `linear-gradient(145deg, #fffdf9 0%, ${brand.goldSoft}40 55%, #fbe6e714 100%)`
+            : theme.palette.background.paper,
         ...sx,
       }}
     >
@@ -112,9 +119,9 @@ function Kpi({ kpi, icon }: { kpi: DashboardKpi; icon: ReactNode }) {
       sx={{
         p: 2.25,
         borderRadius: 3,
-        bgcolor: "#fff",
+        bgcolor: "background.paper",
         border: "1px solid",
-        borderColor: "rgba(29,29,27,0.08)",
+        borderColor: "divider",
         height: "100%",
       }}
     >
@@ -136,7 +143,13 @@ function Kpi({ kpi, icon }: { kpi: DashboardKpi; icon: ReactNode }) {
           variant="determinate"
           value={kpi.percent}
           aria-label={`${kpi.label} ${kpi.percent}%`}
-          sx={{ mt: 2, height: 6, borderRadius: 3, bgcolor: "#f0ebe2", "& .MuiLinearProgress-bar": { bgcolor: tone.fg, borderRadius: 3 } }}
+          sx={{
+            mt: 2,
+            height: 6,
+            borderRadius: 3,
+            bgcolor: (theme) => (theme.palette.mode === "dark" ? "rgba(255,255,255,0.08)" : "#f0ebe2"),
+            "& .MuiLinearProgress-bar": { bgcolor: tone.fg, borderRadius: 3 },
+          }}
         />
       )}
       <Typography variant="body2" color="text.secondary" sx={{ mt: 1.25 }}>
@@ -188,8 +201,11 @@ export default function AdminDashboardView({
           p: { xs: 2.5, md: 3.25 },
           borderRadius: 3.5,
           border: "1px solid",
-          borderColor: "rgba(211,26,34,0.12)",
-          background: `linear-gradient(125deg, #fff 0%, ${brand.paper} 48%, #fbe6e7 100%)`,
+          borderColor: "divider",
+          background: (theme) =>
+            theme.palette.mode === "dark"
+              ? `linear-gradient(125deg, ${theme.palette.background.paper} 0%, #2a1718 55%, #1c1c1c 100%)`
+              : `linear-gradient(125deg, #fff 0%, ${brand.paper} 48%, #fbe6e7 100%)`,
         }}
       >
         <Box
@@ -221,7 +237,7 @@ export default function AdminDashboardView({
             <Chip
               variant="outlined"
               label={`Attendance cycle · ${data.cycleLabel}`}
-              sx={{ bgcolor: "rgba(255,255,255,0.85)", borderColor: "rgba(29,29,27,0.12)", fontWeight: 600 }}
+              sx={{ bgcolor: "background.paper", borderColor: "divider", fontWeight: 600 }}
             />
             <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1, justifyContent: { lg: "flex-end" } }}>
               <LinkButton href="/modules/employees/new" variant="contained" size="small" startIcon={<PersonAddAltOutlined />}>
@@ -384,7 +400,13 @@ export default function AdminDashboardView({
                       variant="determinate"
                       value={(o.done / o.total) * 100}
                       aria-label={`${o.name} onboarding ${o.done} of ${o.total} tasks`}
-                      sx={{ flex: 1, height: 6, borderRadius: 3, bgcolor: "#f0ebe2", "& .MuiLinearProgress-bar": { bgcolor: brand.red, borderRadius: 3 } }}
+                      sx={{
+                        flex: 1,
+                        height: 6,
+                        borderRadius: 3,
+                        bgcolor: (theme) => (theme.palette.mode === "dark" ? "rgba(255,255,255,0.08)" : "#f0ebe2"),
+                        "& .MuiLinearProgress-bar": { bgcolor: brand.red, borderRadius: 3 },
+                      }}
                     />
                     <Typography variant="caption" sx={{ fontWeight: 600 }}>
                       {o.done}/{o.total}
@@ -412,7 +434,7 @@ export default function AdminDashboardView({
             <DividedStack>
               {data.holidays.map((h) => (
                 <Stack key={h.date + h.name} direction="row" spacing={1.5} sx={{ py: 1.25, alignItems: "center" }}>
-                  <Box sx={{ width: 52, textAlign: "center", bgcolor: "#fbe6e7", color: brand.redDark, borderRadius: 2.5, py: 0.75, flexShrink: 0 }}>
+                  <Box sx={{ width: 52, textAlign: "center", bgcolor: (theme) => (theme.palette.mode === "dark" ? "rgba(211,26,34,0.2)" : "#fbe6e7"), color: (theme) => (theme.palette.mode === "dark" ? "#ff8a8a" : brand.redDark), borderRadius: 2.5, py: 0.75, flexShrink: 0 }}>
                     <Typography sx={{ fontSize: 18, fontWeight: 700, lineHeight: 1.1 }}>{h.date.split(" ")[0]}</Typography>
                     <Typography sx={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: 0.6 }}>{h.date.split(" ")[1]}</Typography>
                   </Box>
@@ -485,9 +507,9 @@ export default function AdminDashboardView({
                   justifyContent: "space-between",
                   gap: 2,
                   borderRadius: 2,
-                  bgcolor: brand.paper,
+                  bgcolor: (theme) => (theme.palette.mode === "dark" ? "rgba(255,255,255,0.04)" : brand.paper),
                   border: "1px solid",
-                  borderColor: "rgba(29,29,27,0.05)",
+                  borderColor: "divider",
                 }}
               >
                 <Typography variant="body2" sx={{ minWidth: 0 }}>

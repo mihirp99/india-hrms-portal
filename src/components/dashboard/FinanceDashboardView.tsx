@@ -1,3 +1,5 @@
+"use client";
+
 import type { ReactNode } from "react";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
@@ -98,7 +100,7 @@ export default function FinanceDashboardView({ data }: { data: FinanceHomeData }
             {data.dateLabel}. Finance view for people inputs that feed payroll.
           </Typography>
         </Box>
-        <Chip variant="outlined" label="Payroll & claims: Phase 2" sx={{ bgcolor: "#fff", alignSelf: { xs: "flex-start", md: "auto" } }} />
+        <Chip variant="outlined" label="Payroll & claims: Phase 2" sx={{ bgcolor: "background.paper", alignSelf: { xs: "flex-start", md: "auto" } }} />
       </Stack>
 
       <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1 }}>
@@ -116,7 +118,7 @@ export default function FinanceDashboardView({ data }: { data: FinanceHomeData }
         </LinkButton>
       </Stack>
 
-      <Card sx={{ p: { xs: 2, sm: 2.5 }, bgcolor: "#fff8f0", border: "1px solid", borderColor: brand.gold }}>
+      <Card sx={{ p: { xs: 2, sm: 2.5 }, bgcolor: (theme) => (theme.palette.mode === "dark" ? "rgba(227,210,173,0.08)" : "#fff8f0"), border: "1px solid", borderColor: (theme) => (theme.palette.mode === "dark" ? "divider" : brand.gold) }}>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ alignItems: { sm: "center" } }}>
           <Avatar variant="rounded" sx={{ bgcolor: brand.goldSoft, color: brand.black, width: 44, height: 44, borderRadius: 2.5 }}>
             <PaymentsOutlined />
@@ -229,7 +231,7 @@ export default function FinanceDashboardView({ data }: { data: FinanceHomeData }
             <DividedStack>
               {data.holidays.map((h) => (
                 <Stack key={h.date + h.name} direction="row" spacing={1.5} sx={{ py: 1.1, alignItems: "center" }}>
-                  <Box sx={{ width: 46, textAlign: "center", bgcolor: "#fbe6e7", color: brand.redDark, borderRadius: 2, py: 0.5, flexShrink: 0 }}>
+                  <Box sx={{ width: 46, textAlign: "center", bgcolor: (theme) => (theme.palette.mode === "dark" ? "rgba(211,26,34,0.2)" : "#fbe6e7"), color: (theme) => (theme.palette.mode === "dark" ? "#ff8a8a" : brand.redDark), borderRadius: 2, py: 0.5, flexShrink: 0 }}>
                     <Typography sx={{ fontSize: 17, fontWeight: 700, lineHeight: 1.1 }}>{h.date.split(" ")[0]}</Typography>
                     <Typography sx={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: 0.6 }}>{h.date.split(" ")[1]}</Typography>
                   </Box>
