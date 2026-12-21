@@ -1,0 +1,73 @@
+// Module owner: Vaibhav. Extra profile details an employee maintains on My profile.
+// Job details stay on Employee and are not editable here. PAN, Aadhaar and UAN stay in
+// employee_sensitive (encrypted). Aadhaar is stored as the last 4 digits only.
+
+enum SpouseRelation {
+  HUSBAND
+  WIFE
+}
+
+enum ProfileDocumentKind {
+  PAN
+  AADHAAR
+  UAN
+}
+
+/// One row per employee. Created the first time the employee saves profile details.
+model EmployeeProfileDetails {
+  id         String @id @default(uuid()) @db.Uuid
+  employeeId String @unique @map("employee_id") @db.Uuid
+
+  fatherName String? @map("father_name")
+  motherName String? @map("mother_name")
+
+  /// Null until the employee answers. False means no spouse details are kept.
+  hasSpouse      Boolean?        @map("has_spouse")
+  spouseName     String?         @map("spouse_name")
+  spouseRelation SpouseRelation? @map("spouse_relation")
+
+  emergencyContactRelation String? @map("emergency_contact_relation")
+  emergencyContactAddress  String? @map("emergency_contact_address")
+
+  permanentLine1   String? @map("permanent_line1")
+  permanentLine2   String? @map("permanent_line2")
+  permanentCountry String? @map("permanent_country")
+  permanentState   String? @map("permanent_state")
+  permanentCity    String? @map("permanent_city")
+  permanentPin     String? @map("permanent_pin")
+
+  currentSameAsPermanent Boolean @default(false) @map("current_same_as_permanent")
+  currentLine1           String? @map("current_line1")
+  currentLine2           String? @map("current_line2")
+  currentCountry         String? @map("current_country")
+  currentState           String? @map("current_state")
+  currentCity            String? @map("current_city")
+  currentPin             String? @map("current_pin")
+
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("employee_profile_details")
+}
+
+/// The current PAN, Aadhaar or UAN file for one employee. The bytes live outside public/.
+model EmployeeProfileDocument {
+  id           String              @id @default(uuid()) @db.Uuid
+  employeeId   String              @map("employee_id") @db.Uuid
+  kind         ProfileDocumentKind
+  originalName String              @map("original_name")
+  storedName   String              @unique @map("stored_name")
+  contentType  String              @map("content_type")
+  byteSize     Int                 @map("byte_size")
+  uploadedById String?             @map("uploaded_by_id") @db.Uuid
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  uploadedBy User?    @relation("ProfileDocumentUploadedBy", fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@unique([employeeId, kind])
+  @@index([employeeId])
+  @@map("employee_profile_documents")
+}

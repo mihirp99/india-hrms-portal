@@ -73,6 +73,9 @@ model User {
   // Back-link for company settings (Vaibhav).
   companySettingsUpdated CompanySettings[] @relation("CompanySettingsUpdatedBy")
 
+  // Back-link for My profile documents (Vaibhav).
+  profileDocumentsUploaded EmployeeProfileDocument[] @relation("ProfileDocumentUploadedBy")
+
   // Back-links for attendance.
   attendanceProfilesUpdated    EmployeeAttendanceProfile[]  @relation("AttendanceProfileUpdatedBy")
   attendancePunchesCreated     AttendancePunch[]            @relation("AttendancePunchCreatedBy")

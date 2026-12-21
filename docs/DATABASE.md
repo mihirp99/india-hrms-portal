@@ -21,11 +21,14 @@ erDiagram
     users |o--o| employees : "portal login of (employees.user_id, unique, set null)"
     users |o--o{ employees : "created (created_by_id, set null)"
     users |o--o{ employee_sensitive : "last updated (updated_by_id, set null)"
+    users |o--o{ employee_profile_documents : "uploaded (uploaded_by_id, set null)"
     departments ||--o{ employees : "works in (department_id, restrict)"
     designations ||--o{ employees : "holds (designation_id, restrict)"
     locations ||--o{ employees : "based at (location_id, restrict)"
     employees |o--o{ employees : "reports to (reporting_manager_id, set null)"
     employees ||--o| employee_sensitive : "has (employee_id, cascade)"
+    employees ||--o| employee_profile_details : "profile details (employee_id, cascade)"
+    employees ||--o{ employee_profile_documents : "statutory files (employee_id, cascade)"
     employees ||--o| onboardings : "is onboarded by (employee_id, unique, cascade)"
     onboarding_templates ||--o{ onboarding_template_items : "has tasks (template_id, cascade)"
     onboarding_templates |o--o{ onboardings : "generated from (template_id, set null)"
@@ -549,6 +552,14 @@ employee id and the field name are bound into each token, so a value copied to a
 | `created_at` / `updated_at` | timestamptz | no | now | |
 
 Revealing a value writes an `employee.sensitive_viewed` audit row (field name only, never the value).
+
+### `employee_profile_details`
+
+Optional extra details the employee maintains on My profile: parents' names, spouse, emergency relationship and address, and separate permanent and current addresses. Job details stay on `employees`.
+
+### `employee_profile_documents`
+
+The current PAN, Aadhaar or UAN file for an employee. One row per employee and kind. The file bytes are stored outside `public/`. `uploaded_by_id` points at `users.id`.
 
 ---
 

@@ -23,7 +23,7 @@ If any step does not work, jump to [Troubleshooting](#troubleshooting).
 > **Policies & acknowledgment** (`/modules/policies`, all roles; Admin and HR publish PDF versions) is live: every active login acknowledges the latest published version - see [docs/POLICIES.md](docs/POLICIES.md).
 > **HR document library** (`/modules/documents`, all roles; Admin and HR upload) is live: forms and HR files with simple download rules - see [docs/DOCUMENTS.md](docs/DOCUMENTS.md).
 > **Work from home** (`/modules/wfh`, all roles; Admin and HR also see every request) is live: employees request working days, and the reporting manager then HR approve - see [docs/WFH.md](docs/WFH.md).
-> **My profile** (`/modules/my-profile`, all roles) is live: each person sees their own employee details and can update contact fields - see [docs/MY_PROFILE.md](docs/MY_PROFILE.md).
+> **My profile** (`/modules/my-profile`, all roles) is live: each person sees their own employee details and can update personal, family, address, emergency and statutory fields - see [docs/MY_PROFILE.md](docs/MY_PROFILE.md).
 > **Employee directory** (`/modules/directory`, all roles) is live: a searchable, read-only list of colleagues - see [docs/DIRECTORY.md](docs/DIRECTORY.md).
 > **Announcements** (`/modules/announcements`, all roles; Admin and HR post) is live: company notices everyone can read - see [docs/ANNOUNCEMENTS.md](docs/ANNOUNCEMENTS.md).
 > **Company settings** (`/modules/settings`, Admin only) is live: company profile and logo - see [docs/SETTINGS.md](docs/SETTINGS.md).
