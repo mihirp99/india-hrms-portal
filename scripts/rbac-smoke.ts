@@ -51,6 +51,8 @@ async function main() {
   check("anonymous /change-password redirects to /login", isRedirectTo(await get("/change-password"), "/login"));
   check("health endpoint is public", (await get("/api/health")).status === 200);
   check("anonymous /api/notifications is 401", (await get("/api/notifications")).status === 401);
+  check("anonymous /api/holidays is 401", (await get("/api/holidays")).status === 401);
+  check("anonymous /api/announcements is 401", (await get("/api/announcements")).status === 401);
   check("anonymous profile document is 401", (await get("/api/my-profile/documents/00000000-0000-4000-8000-000000000000/file")).status === 401);
   check("anonymous /modules/notifications redirects to /login", isRedirectTo(await get("/modules/notifications"), "/login"));
   check("anonymous /modules/notifications/outbox redirects to /login", isRedirectTo(await get("/modules/notifications/outbox"), "/login"));
@@ -101,6 +103,8 @@ async function main() {
 
     // Notifications: everybody has their own; the email outbox is Admin-only.
     check(`${role}: /api/notifications is 200`, (await get("/api/notifications", cookie)).status === 200);
+    check(`${role}: /api/holidays is 200`, (await get("/api/holidays", cookie)).status === 200);
+    check(`${role}: /api/announcements is 200`, (await get("/api/announcements", cookie)).status === 200);
     const outbox = await get("/modules/notifications/outbox", cookie);
     if (role === "ADMIN") check("ADMIN: /modules/notifications/outbox is 200", outbox.status === 200, `status ${outbox.status}`);
     else check(`${role}: /modules/notifications/outbox is blocked`, isRedirectTo(outbox, "/forbidden"), `status ${outbox.status} ${outbox.location}`);

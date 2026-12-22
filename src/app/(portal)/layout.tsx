@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { after } from "next/server";
+import AnnouncementButton from "@/components/AnnouncementButton";
 import AppShell, { type NavItem } from "@/components/AppShell";
+import HolidayCalendarButton from "@/components/HolidayCalendarButton";
 import NotificationBell from "@/components/NotificationBell";
 import { requireUser } from "@/lib/auth/dal";
 import { ROLE_HOME, ROLE_LABELS } from "@/lib/rbac/roles";
@@ -55,7 +57,13 @@ export default async function PortalLayout({ children }: { children: ReactNode }
       user={{ name: user.name, email: user.email, roleLabel: ROLE_LABELS[user.role] }}
       nav={nav}
       logoutAction={logoutAction}
-      topBarExtra={<NotificationBell initialUnread={unread} />}
+      topBarExtra={
+        <>
+          <HolidayCalendarButton />
+          <NotificationBell initialUnread={unread} />
+          <AnnouncementButton />
+        </>
+      }
       logoSrc={logoSrc}
     >
       {children}

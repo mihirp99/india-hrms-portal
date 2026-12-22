@@ -91,7 +91,7 @@ interface Props {
   user: { name: string; email: string; roleLabel: string };
   nav: NavItem[];
   logoutAction: () => Promise<void>;
-  /** Extra controls in the top bar before the role chip (the notification bell). */
+  /** Extra controls in the top bar before the role chip (holiday calendar, notification bell, announcements). */
   topBarExtra?: ReactNode;
   /** Company logo from settings, or the built-in SolidCAM logo. */
   logoSrc?: string;
@@ -152,19 +152,24 @@ export default function AppShell({ user, nav, logoutAction, topBarExtra, logoSrc
           color: "text.primary",
         }}
       >
-        <Toolbar sx={{ gap: { xs: 1, sm: 1.5 }, px: { xs: 1.5, sm: 3 } }}>
-          <IconButton edge="start" onClick={() => setMobileOpen(true)} sx={{ display: { md: "none" } }} aria-label="Open menu">
+        <Toolbar sx={{ gap: { xs: 0.5, sm: 1.5 }, px: { xs: 1, sm: 3 } }}>
+          <IconButton edge="start" size="small" onClick={() => setMobileOpen(true)} sx={{ display: { md: "none" } }} aria-label="Open menu">
             <Menu />
           </IconButton>
-          <Link href="/" aria-label="SolidCAM India HRMS home" style={{ display: "flex", alignItems: "center" }}>
+          <Box
+            component={Link}
+            href="/"
+            aria-label="SolidCAM India HRMS home"
+            sx={{ display: "flex", alignItems: "center", minWidth: 0, "& img": { height: { xs: 22, sm: 28 }, width: "auto", maxWidth: { xs: 108, sm: 150 }, objectFit: "contain" } }}
+          >
             {logoSrc.startsWith("/api/") ? (
               // The uploaded logo is served by our own route, so it is not passed through the image optimizer.
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={logoSrc} alt="Company logo" height={28} style={{ height: 28, width: "auto", maxWidth: 150, objectFit: "contain" }} />
+              <img src={logoSrc} alt="Company logo" height={28} />
             ) : (
-              <Image src={logoSrc} alt="SolidCAM" width={150} height={32} priority style={{ height: 28, width: "auto" }} />
+              <Image src={logoSrc} alt="SolidCAM" width={150} height={32} priority />
             )}
-          </Link>
+          </Box>
           <Typography variant="subtitle2" color="text.secondary" sx={{ display: { xs: "none", sm: "block" }, fontWeight: 700, letterSpacing: "0.08em" }}>
             INDIA HRMS
           </Typography>
@@ -177,12 +182,12 @@ export default function AppShell({ user, nav, logoutAction, topBarExtra, logoSrc
               {user.email}
             </Typography>
           </Box>
-          {topBarExtra}
+          <Box sx={{ display: "flex", alignItems: "center", flexShrink: 0 }}>{topBarExtra}</Box>
           <ColorModeToggle size="small" />
-          <Chip label={user.roleLabel} color="primary" size="small" />
+          <Chip label={user.roleLabel} color="primary" size="small" sx={{ display: { xs: "none", sm: "flex" } }} />
           <Avatar sx={{ display: { xs: "none", sm: "flex" }, width: 32, height: 32, bgcolor: "secondary.main", color: "secondary.contrastText", fontSize: 14 }}>{user.name.charAt(0).toUpperCase()}</Avatar>
-          <Box component="form" action={logoutAction}>
-            <Button type="submit" variant="outlined" color="secondary" size="small" sx={{ whiteSpace: "nowrap", flexShrink: 0 }}>
+          <Box component="form" action={logoutAction} sx={{ flexShrink: 0 }}>
+            <Button type="submit" variant="outlined" color="secondary" size="small" sx={{ whiteSpace: "nowrap", px: { xs: 1, sm: 1.5 } }}>
               Sign out
             </Button>
           </Box>
