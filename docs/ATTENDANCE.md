@@ -2,7 +2,7 @@
 
 Owner: Mihir. Screens live under `/modules/attendance`, logic in `src/modules/attendance/`, tables in `prisma/schema/attendance.prisma`.
 
-Implements the attendance parts of the SolidCAM **Leave and Attendance Policy**: server-time punches in IST, weekly offs shared with Leave, holidays, approved leave as a day status, and rotational hour deficits settled to Annual Leave on the **25th–24th** cycle.
+Implements the attendance parts of the SolidCAM **Leave and Attendance Policy**: server-time punches in IST, weekly offs shared with Leave, holidays, and approved leave as a day status. Office hours are fixed, so cycle settlement is not used.
 
 Regularisation (correcting a wrong punch through approvals) is a **separate module** and is not built yet. When it ships, it will insert punches with source `REGULARISATION`.
 
@@ -13,7 +13,6 @@ Regularisation (correcting a wrong punch through approvals) is a **separate modu
 | `/modules/attendance` (Today) | every signed-in role with a linked employee | Check in / out, start and end break. Status, worked time and today's punch list use the **server clock** (Asia/Kolkata). |
 | `/modules/attendance/history` | every signed-in role with a linked employee | Day-by-day view for the **current attendance cycle** (25th–24th). |
 | `/modules/attendance/team` | Admin/HR see everyone; managers see direct reports | Who has checked in today and current status. |
-| `/modules/attendance/cycle` | Admin, HR | Set Standard vs Rotational schedule; after a cycle ends, settle rotational deficits to Annual Leave (idempotent). |
 
 A login with no linked employee can open the module but cannot punch. HR links the login in Employee master.
 
@@ -21,8 +20,8 @@ A login with no linked employee can open the module but cannot punch. HR links t
 
 | Kind | Default | Behaviour |
 |---|---|---|
-| `STANDARD` | yes (when no profile row) | Flexible office hours. Presence after check-in; under 4 hours after checkout → half day. No monthly hour-deficit charge. |
-| `ROTATIONAL` | set by HR on the cycle screen | Full day needs ≥ 6 hours; 4–6 hours → half day + 0.5 AL day charge at day level; under 4 hours or no punch → absent + 1 AL day charge. Expected day length defaults to **9 hours (540 minutes)**. Hour deficits accumulate and settle at cycle close. |
+| `STANDARD` | yes (when no profile row) | Fixed office hours. Presence after check-in; under 4 hours after checkout → half day. No monthly hour-deficit charge. |
+| `ROTATIONAL` | unused | Kept in the data model only. The portal rejects a change to this schedule because hours are fixed. |
 
 ## Calendar rules (shared with Leave)
 
@@ -31,13 +30,10 @@ A login with no linked employee can open the module but cannot punch. HR links t
 - **Approved leave:** an approved leave request covering today → status `ON_LEAVE`; check-in is refused.
 - Business hours shown in the UI: **10:00 a.m. – 6:00 p.m. IST** (Mon–Fri and odd Saturdays). That label is informational; punches are accepted whenever the day is a working day.
 
-## Attendance cycle and settlement
+## Attendance cycle
 
-- Cycle constant: `ATTENDANCE_CYCLE` (start day 25, end day 24), shared with Leave docs but only used here for settlement.
-- After the cycle end date, HR/Admin can settle each **rotational** employee once.
-- Deficit minutes in the cycle → Annual Leave days: **480 minutes (8h) → 1 day**, **240 minutes (4h) → 0.5 day**, remainder under 4h ignored.
-- Settlement writes one `LeaveBalanceEntry` (`ADJUSTMENT`, negative days) against leave type code `AL`, and one `AttendanceCycleSettlement` row. Both share the idempotency key `settle:<employeeId>:<cycleKey>`, so a repeat cannot double-charge.
-- If AL balance goes negative, treat the excess as LOP in payroll (ledger allows the adjustment; payroll is Phase 2).
+- Cycle constant: `ATTENDANCE_CYCLE` (start day 25, end day 24). History still lists the current cycle.
+- Cycle settlement is removed. Hours are fixed, so hour deficits are not converted to Annual Leave.
 
 ## Punch rules
 

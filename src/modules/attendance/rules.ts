@@ -13,7 +13,7 @@ export type PunchKind = "CHECK_IN" | "CHECK_OUT" | "BREAK_START" | "BREAK_END";
 export type PunchSource = "SELF" | "ADMIN" | "SYSTEM" | "REGULARISATION";
 
 export const SCHEDULE_LABELS: Record<ScheduleKind, string> = {
-  STANDARD: "Standard (flexible)",
+  STANDARD: "Fixed hours",
   ROTATIONAL: "Rotational / roster",
 };
 
@@ -239,7 +239,7 @@ export function classifyDay(input: DayClassificationInput): { status: DayStatus;
     return { status: "ABSENT", dayLeaveCharge: 1, deficitMinutes: deficit, expectedMinutes: expected };
   }
 
-  // Standard / flexible: presence is based on having checked in; half-day if under 4 hours after checkout.
+  // Fixed hours: presence is based on having checked in; half-day if under 4 hours after checkout.
   if (input.workedMinutes < HALF_DAY_MIN_MINUTES && input.checkedOut) {
     return { status: "HALF_DAY", dayLeaveCharge: 0, deficitMinutes: 0, expectedMinutes: expected };
   }
