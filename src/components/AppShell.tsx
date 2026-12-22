@@ -5,9 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import AppBar from "@mui/material/AppBar";
-import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import Collapse from "@mui/material/Collapse";
 import Divider from "@mui/material/Divider";
@@ -51,6 +49,7 @@ import RequestQuote from "@mui/icons-material/RequestQuote";
 import Settings from "@mui/icons-material/Settings";
 import type { SvgIconComponent } from "@mui/icons-material";
 import ColorModeToggle from "@/components/ColorModeToggle";
+import ProfileMenu from "@/components/ProfileMenu";
 
 const ICONS: Record<string, SvgIconComponent> = {
   dashboard: Dashboard,
@@ -242,23 +241,9 @@ export default function AppShell({ user, nav, logoutAction, topBarExtra, logoSrc
             INDIA HRMS
           </Typography>
           <Box sx={{ flex: 1 }} />
-          <Box sx={{ display: { xs: "none", sm: "flex" }, flexDirection: "column", alignItems: "flex-end", lineHeight: 1.2 }}>
-            <Typography variant="body2" sx={{ fontWeight: 700 }}>
-              {user.name}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              {user.email}
-            </Typography>
-          </Box>
-          <Box sx={{ display: "flex", alignItems: "center", flexShrink: 0 }}>{topBarExtra}</Box>
-          <ColorModeToggle size="small" />
-          <Chip label={user.roleLabel} color="primary" size="small" sx={{ display: { xs: "none", sm: "flex" } }} />
-          <Avatar sx={{ display: { xs: "none", sm: "flex" }, width: 32, height: 32, bgcolor: "secondary.main", color: "secondary.contrastText", fontSize: 14 }}>{user.name.charAt(0).toUpperCase()}</Avatar>
-          <Box component="form" action={logoutAction} sx={{ flexShrink: 0 }}>
-            <Button type="submit" variant="outlined" color="secondary" size="small" sx={{ whiteSpace: "nowrap", px: { xs: 1, sm: 1.5 } }}>
-              Sign out
-            </Button>
-          </Box>
+          <Box sx={{ display: "flex", alignItems: "center", flexShrink: 0, gap: 0.25 }}>{topBarExtra}</Box>
+          <ColorModeToggle />
+          <ProfileMenu name={user.name} email={user.email} roleLabel={user.roleLabel} logoutAction={logoutAction} />
         </Toolbar>
       </AppBar>
 

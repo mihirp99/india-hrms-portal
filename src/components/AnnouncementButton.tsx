@@ -56,8 +56,8 @@ export default function AnnouncementButton() {
 
   return (
     <>
-      <IconButton onClick={openMenu} size="small" aria-label="Announcements" aria-haspopup="true" aria-expanded={anchor ? "true" : undefined} color="inherit" sx={{ color: "secondary.main" }}>
-        <Campaign fontSize="small" />
+      <IconButton onClick={openMenu} aria-label="Announcements" aria-haspopup="true" aria-expanded={anchor ? "true" : undefined} color="inherit" sx={{ color: "secondary.main" }}>
+        <Campaign />
       </IconButton>
       <Popover
         open={Boolean(anchor)}

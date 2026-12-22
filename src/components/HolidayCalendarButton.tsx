@@ -58,8 +58,8 @@ export default function HolidayCalendarButton() {
 
   return (
     <>
-      <IconButton onClick={openMenu} size="small" aria-label="Holiday calendar" aria-haspopup="true" aria-expanded={anchor ? "true" : undefined} color="inherit" sx={{ color: "secondary.main" }}>
-        <CalendarMonth fontSize="small" />
+      <IconButton onClick={openMenu} aria-label="Holiday calendar" aria-haspopup="true" aria-expanded={anchor ? "true" : undefined} color="inherit" sx={{ color: "secondary.main" }}>
+        <CalendarMonth />
       </IconButton>
       <Popover
         open={Boolean(anchor)}
