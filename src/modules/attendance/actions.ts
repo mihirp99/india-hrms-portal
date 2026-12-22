@@ -41,9 +41,9 @@ export async function saveAttendanceProfileAction(input: unknown): Promise<Atten
   return result;
 }
 
-export async function settleCycleAction(input: unknown): Promise<AttendanceActionResult> {
+export async function settleCycleAction(): Promise<AttendanceActionResult> {
   const user = await requireModule("attendance");
-  const result = await settleCycle(user, input);
+  const result = await settleCycle(user);
   if (result.ok) revalidateAttendance();
   return result;
 }

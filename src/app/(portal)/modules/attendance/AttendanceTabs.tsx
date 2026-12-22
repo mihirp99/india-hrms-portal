@@ -8,10 +8,9 @@ const TABS = [
   { href: "/modules/attendance/history", label: "My history", key: "history" },
   { href: "/modules/attendance/team", label: "Team today", key: "team" },
   { href: "/modules/regularisation", label: "Attendance regularisation", key: "regularisation" },
-  { href: "/modules/attendance/cycle", label: "Cycle settlement", key: "cycle", manage: true },
 ] as const;
 
-export default function AttendanceTabs({ active, canManage }: { active: (typeof TABS)[number]["key"]; canManage: boolean }) {
+export default function AttendanceTabs({ active }: { active: (typeof TABS)[number]["key"]; canManage?: boolean }) {
   return (
     <Box
       sx={{
@@ -25,7 +24,7 @@ export default function AttendanceTabs({ active, canManage }: { active: (typeof 
       }}
     >
       <Stack direction="row" spacing={0.5} sx={{ flexWrap: "wrap", gap: 0.5 }}>
-        {TABS.filter((t) => !("manage" in t && t.manage) || canManage).map((t) => {
+        {TABS.map((t) => {
           const selected = active === t.key;
           return (
             <LinkButton

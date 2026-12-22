@@ -8,7 +8,6 @@ import { requireUser } from "@/lib/auth/dal";
 import { ROLE_HOME, ROLE_LABELS, type Role } from "@/lib/rbac/roles";
 import { countPendingFor } from "@/modules/approvals/service";
 import { countUnread } from "@/modules/notifications/service";
-import { canManageAttendance } from "@/modules/attendance/rules";
 import { countMyOpenTasks } from "@/modules/onboarding/queries";
 import { maybeSendDueReminders } from "@/modules/onboarding/service";
 import { modulesForRole, type HrmsModule } from "@/modules/registry";
@@ -26,7 +25,7 @@ async function safeCount(count: () => Promise<number>): Promise<number> {
 }
 
 /** These stay reachable from a parent menu, or from the header, so they are not top-level sidebar items. */
-const NESTED_KEYS = new Set(["regularisation", "approvals", "wfh", "notifications", "holidays", "policies", "documents", "directory"]);
+const NESTED_KEYS = new Set(["regularisation", "approvals", "wfh", "notifications", "holidays", "announcements", "policies", "documents", "directory"]);
 
 function screenItem(module: HrmsModule, badge?: number): NavItem {
   return {
@@ -70,7 +69,6 @@ function buildNav(role: Role, pendingApprovals: number, myOnboardingTasks: numbe
       ];
       const regularisation = byKey.get("regularisation");
       if (regularisation) children.push({ key: "regularisation", label: "Attendance Regularisation", href: "/modules/regularisation", status: regularisation.status });
-      if (canManageAttendance(role)) children.push({ key: "attendance-cycle", label: "Cycle settlement", href: "/modules/attendance/cycle", status: "live" });
       nav.push({ key: "attendance", label: "Attendance", href: "/modules/attendance", status: entry.status, children });
       continue;
     }
