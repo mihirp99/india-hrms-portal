@@ -113,9 +113,9 @@ export default function NotificationBell({ initialUnread }: { initialUnread: num
 
   return (
     <>
-      <IconButton onClick={openMenu} size="small" aria-label={label} aria-haspopup="true" aria-expanded={anchor ? "true" : undefined} color="inherit" sx={{ color: "secondary.main" }}>
+      <IconButton onClick={openMenu} aria-label={label} aria-haspopup="true" aria-expanded={anchor ? "true" : undefined} color="inherit" sx={{ color: "secondary.main" }}>
         <Badge badgeContent={unread} max={99} color="primary" overlap="circular">
-          {unread > 0 ? <Notifications fontSize="small" /> : <NotificationsNone fontSize="small" />}
+          {unread > 0 ? <Notifications /> : <NotificationsNone />}
         </Badge>
       </IconButton>
       <Popover

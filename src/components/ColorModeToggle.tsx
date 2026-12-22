@@ -26,7 +26,7 @@ export default function ColorModeToggle({ size = "medium" }: { size?: "small" | 
           "&:hover": { bgcolor: "action.hover" },
         }}
       >
-        {mode === "light" ? <DarkModeOutlined fontSize="small" /> : <LightModeOutlined fontSize="small" />}
+        {mode === "light" ? <DarkModeOutlined /> : <LightModeOutlined />}
       </IconButton>
     </Tooltip>
   );
