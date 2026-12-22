@@ -6,6 +6,7 @@ import { requireModule } from "@/lib/auth/dal";
 import { listPoliciesForUser } from "@/modules/policies/queries";
 import { canManagePolicies } from "@/modules/policies/rules";
 import { parseListFilter } from "@/modules/policies/schema";
+import CompanyPoliciesTabs from "../CompanyPoliciesTabs";
 import CreatePolicyButton from "./CreatePolicyButton";
 import PolicyList from "./PolicyList";
 import PolicyTabs from "./PolicyTabs";
@@ -28,6 +29,7 @@ export default async function PoliciesPage({ searchParams }: PageProps<"/modules
 
   return (
     <Stack spacing={3}>
+      <CompanyPoliciesTabs />
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 2 }}>
         <Box>
           <Typography variant="h4" component="h1">

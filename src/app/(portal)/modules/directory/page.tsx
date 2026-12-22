@@ -13,6 +13,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { LinkButton } from "@/components/LinkButton";
 import { requireModule } from "@/lib/auth/dal";
+import CompanyPoliciesTabs from "../CompanyPoliciesTabs";
 import { directoryHref, hasDirectoryFilters, parseDirectoryFilters } from "@/modules/directory/filters";
 import { listDirectory, listDirectoryDepartments } from "@/modules/directory/queries";
 export const metadata: Metadata = { title: "Employee directory" };
@@ -28,6 +29,7 @@ export default async function DirectoryPage({ searchParams }: PageProps<"/module
 
   return (
     <Stack spacing={3}>
+      <CompanyPoliciesTabs />
       <Box>
         <Typography variant="h4" component="h1">
           Employee directory

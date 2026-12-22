@@ -13,9 +13,10 @@ import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { LinkButton } from "@/components/LinkButton";
 import { requireModule } from "@/lib/auth/dal";
-import { istToday } from "@/modules/attendance/rules";
+import { canManageAttendance, istToday } from "@/modules/attendance/rules";
 import { getEmployeeByUser, listEmployeesForPicker, listRequestsForEmployee, NO_EMPLOYEE_MESSAGE } from "@/modules/regularisation/queries";
 import { canManageRegularisation, checkCancel } from "@/modules/regularisation/rules";
+import AttendanceTabs from "../attendance/AttendanceTabs";
 import ApplyRegularisationDialog from "./ApplyRegularisationDialog";
 import CancelRegularisationButton from "./CancelRegularisationButton";
 import { StatusChip } from "./RegularisationParts";
@@ -51,6 +52,7 @@ export default async function RegularisationPage() {
     return (
       <Stack spacing={3}>
         {header}
+        <AttendanceTabs active="regularisation" canManage={canManageAttendance(user.role)} />
         <RegularisationTabs showManage={manage} />
         <Alert
           severity="info"
@@ -83,6 +85,7 @@ export default async function RegularisationPage() {
   return (
     <Stack spacing={3}>
       {header}
+      <AttendanceTabs active="regularisation" canManage={canManageAttendance(user.role)} />
       <RegularisationTabs showManage={manage} />
 
       {requests.length === 0 ? (

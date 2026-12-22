@@ -6,6 +6,7 @@ import { requireModule } from "@/lib/auth/dal";
 import { listDocumentsForUser } from "@/modules/documents/queries";
 import { canManageDocuments } from "@/modules/documents/rules";
 import { parseListFilter, parseSearch } from "@/modules/documents/schema";
+import CompanyPoliciesTabs from "../CompanyPoliciesTabs";
 import DocumentManager from "./DocumentManager";
 import DocumentSearch from "./DocumentSearch";
 import DocumentTabs from "./DocumentTabs";
@@ -26,6 +27,7 @@ export default async function DocumentsPage({ searchParams }: PageProps<"/module
 
   return (
     <Stack spacing={3}>
+      <CompanyPoliciesTabs />
       <Box>
         <Typography variant="h4" component="h1">
           HR document library
