@@ -9,6 +9,7 @@ import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
+import Collapse from "@mui/material/Collapse";
 import Divider from "@mui/material/Divider";
 import Drawer from "@mui/material/Drawer";
 import IconButton from "@mui/material/IconButton";
@@ -33,6 +34,8 @@ import Dashboard from "@mui/icons-material/Dashboard";
 import EditCalendar from "@mui/icons-material/EditCalendar";
 import Event from "@mui/icons-material/Event";
 import ExitToApp from "@mui/icons-material/ExitToApp";
+import ExpandLess from "@mui/icons-material/ExpandLess";
+import ExpandMore from "@mui/icons-material/ExpandMore";
 import Folder from "@mui/icons-material/Folder";
 import History from "@mui/icons-material/History";
 import HomeWork from "@mui/icons-material/HomeWork";
@@ -85,6 +88,17 @@ export interface NavItem {
   status: "live" | "in-progress" | "planned";
   /** Small count shown next to the label (for example requests waiting for you). */
   badge?: number;
+  /** Sub-sections shown under this menu item. */
+  children?: NavItem[];
+}
+
+function pathMatches(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function itemMatches(pathname: string, item: NavItem): boolean {
+  if (pathMatches(pathname, item.href)) return true;
+  return item.children?.some((child) => itemMatches(pathname, child)) ?? false;
 }
 
 interface Props {
@@ -98,11 +112,85 @@ interface Props {
   children: ReactNode;
 }
 
-const DRAWER_WIDTH = 272;
+const DRAWER_WIDTH = 288;
 
 export default function AppShell({ user, nav, logoutAction, topBarExtra, logoSrc = "/solidcam-logo.svg", children }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [groupChoice, setGroupChoice] = useState<{ path: string; open: Record<string, boolean> }>({ path: "", open: {} });
   const pathname = usePathname();
+
+  function groupOpen(item: NavItem): boolean {
+    if (groupChoice.path === pathname && item.key in groupChoice.open) return groupChoice.open[item.key];
+    return itemMatches(pathname, item);
+  }
+
+  function setGroup(key: string, open: boolean) {
+    setGroupChoice((current) => ({
+      path: pathname,
+      open: { ...(current.path === pathname ? current.open : {}), [key]: open },
+    }));
+  }
+
+  function renderItem(item: NavItem, nested = false, siblings: NavItem[] = []) {
+    const Icon = ICONS[item.key] ?? Apps;
+    const childItems = item.children ?? [];
+    const bestSibling = nested
+      ? siblings.filter((sibling) => pathMatches(pathname, sibling.href)).sort((a, b) => b.href.length - a.href.length)[0]
+      : undefined;
+    const selected = nested ? bestSibling?.key === item.key : itemMatches(pathname, item) && childItems.length === 0;
+    const groupSelected = childItems.length > 0 && itemMatches(pathname, item);
+    const expanded = childItems.length > 0 && groupOpen(item);
+    return (
+      <Box key={item.key}>
+        <ListItemButton
+          component={Link}
+          href={item.href}
+          selected={selected || (groupSelected && !expanded)}
+          aria-expanded={childItems.length > 0 ? expanded : undefined}
+          onClick={(event) => {
+            if (childItems.length > 0 && !expanded) {
+              event.preventDefault();
+              setGroup(item.key, true);
+              return;
+            }
+            setMobileOpen(false);
+          }}
+          sx={{ borderRadius: 2, mb: 0.25, pl: nested ? 4.5 : 2 }}
+        >
+          {nested ? null : (
+            <ListItemIcon sx={{ minWidth: 40, color: selected || groupSelected ? "primary.main" : "text.secondary" }}>
+              <Icon fontSize="small" />
+            </ListItemIcon>
+          )}
+          <ListItemText primary={item.label} slotProps={{ primary: { variant: "body2", sx: { fontWeight: selected || groupSelected ? 700 : 500 } } }} />
+          {item.status !== "live" && <Chip label="Soon" size="small" variant="outlined" sx={{ height: 20, fontSize: 11 }} />}
+          {item.badge ? <Chip label={item.badge > 99 ? "99+" : item.badge} color="primary" size="small" aria-label={`${item.badge} waiting`} sx={{ height: 20, minWidth: 24, fontSize: 11 }} /> : null}
+          {childItems.length > 0 ? (
+            <IconButton
+              size="small"
+              edge="end"
+              aria-label={expanded ? `Collapse ${item.label}` : `Expand ${item.label}`}
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                setGroup(item.key, !expanded);
+              }}
+              sx={{ ml: 0.5 }}
+            >
+              {expanded ? <ExpandLess fontSize="small" /> : <ExpandMore fontSize="small" />}
+            </IconButton>
+          ) : null}
+        </ListItemButton>
+        {childItems.length > 0 ? (
+          <Collapse in={expanded} timeout="auto" unmountOnExit>
+            <List component="div" disablePadding>
+              {childItems.map((child) => renderItem(child, true, childItems))}
+            </List>
+          </Collapse>
+        ) : null}
+      </Box>
+    );
+  }
 
   const drawer = (
     <Box sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
@@ -113,27 +201,7 @@ export default function AppShell({ user, nav, logoutAction, topBarExtra, logoSrc
       </Toolbar>
       <Divider />
       <List sx={{ px: 1, py: 1, overflowY: "auto", flex: 1 }} component="nav" aria-label="Main menu">
-        {nav.map((item) => {
-          const Icon = ICONS[item.key] ?? Apps;
-          const selected = pathname === item.href || pathname.startsWith(`${item.href}/`);
-          return (
-            <ListItemButton
-              key={item.key}
-              component={Link}
-              href={item.href}
-              selected={selected}
-              onClick={() => setMobileOpen(false)}
-              sx={{ borderRadius: 2, mb: 0.25 }}
-            >
-              <ListItemIcon sx={{ minWidth: 40, color: selected ? "primary.main" : "text.secondary" }}>
-                <Icon fontSize="small" />
-              </ListItemIcon>
-              <ListItemText primary={item.label} slotProps={{ primary: { variant: "body2", sx: { fontWeight: selected ? 700 : 500 } } }} />
-              {item.status !== "live" && <Chip label="Soon" size="small" variant="outlined" sx={{ height: 20, fontSize: 11 }} />}
-              {item.badge ? <Chip label={item.badge > 99 ? "99+" : item.badge} color="primary" size="small" aria-label={`${item.badge} waiting`} sx={{ height: 20, minWidth: 24, fontSize: 11 }} /> : null}
-            </ListItemButton>
-          );
-        })}
+        {nav.map((item) => renderItem(item))}
       </List>
     </Box>
   );

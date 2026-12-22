@@ -7,6 +7,7 @@ const TABS = [
   { href: "/modules/attendance", label: "Today", key: "today" },
   { href: "/modules/attendance/history", label: "My history", key: "history" },
   { href: "/modules/attendance/team", label: "Team today", key: "team" },
+  { href: "/modules/regularisation", label: "Attendance regularisation", key: "regularisation" },
   { href: "/modules/attendance/cycle", label: "Cycle settlement", key: "cycle", manage: true },
 ] as const;
 
@@ -16,7 +17,7 @@ export default function AttendanceTabs({ active, canManage }: { active: (typeof 
       sx={{
         p: 0.75,
         borderRadius: 999,
-        bgcolor: "#fff",
+        bgcolor: "background.paper",
         border: "1px solid",
         borderColor: "divider",
         width: "fit-content",
@@ -38,7 +39,7 @@ export default function AttendanceTabs({ active, canManage }: { active: (typeof 
                 px: 1.75,
                 fontWeight: selected ? 700 : 500,
                 bgcolor: selected ? brand.red : "transparent",
-                "&:hover": selected ? undefined : { bgcolor: brand.paper },
+                "&:hover": selected ? undefined : { bgcolor: "action.hover" },
               }}
             >
               {t.label}
