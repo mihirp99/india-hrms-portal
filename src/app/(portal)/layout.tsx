@@ -47,10 +47,8 @@ function buildNav(role: Role, pendingApprovals: number, myOnboardingTasks: numbe
     if (entry.key === "policies") {
       const companyChildren: NavItem[] = [];
       const directory = byKey.get("directory");
-      const documents = byKey.get("documents");
       const policies = byKey.get("policies");
       if (directory) companyChildren.push({ key: "directory", label: "Employee Directory", href: "/modules/directory", status: directory.status });
-      if (documents) companyChildren.push({ key: "documents", label: "HR Document Library", href: "/modules/documents", status: documents.status });
       if (policies) companyChildren.push({ key: "policies", label: "Policies & Acknowledgement", href: "/modules/policies", status: policies.status });
       if (companyChildren.length > 0) {
         nav.push({

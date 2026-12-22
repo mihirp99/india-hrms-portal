@@ -10,7 +10,6 @@ import Typography from "@mui/material/Typography";
 import ArrowForward from "@mui/icons-material/ArrowForward";
 import BadgeOutlined from "@mui/icons-material/BadgeOutlined";
 import EventBusyOutlined from "@mui/icons-material/EventBusyOutlined";
-import FolderOutlined from "@mui/icons-material/FolderOutlined";
 import HowToRegOutlined from "@mui/icons-material/HowToRegOutlined";
 import PaymentsOutlined from "@mui/icons-material/PaymentsOutlined";
 import PeopleOutlined from "@mui/icons-material/PeopleOutlined";
@@ -107,9 +106,6 @@ export default function FinanceDashboardView({ data }: { data: FinanceHomeData }
         <LinkButton href="/modules/approvals" variant="contained" size="small" startIcon={<HowToRegOutlined />}>
           Approvals
         </LinkButton>
-        <LinkButton href="/modules/documents" variant="outlined" color="secondary" size="small" startIcon={<FolderOutlined />}>
-          Documents
-        </LinkButton>
         <LinkButton href="/modules/directory" variant="outlined" color="secondary" size="small" startIcon={<PeopleOutlined />}>
           Directory
         </LinkButton>
@@ -128,7 +124,7 @@ export default function FinanceDashboardView({ data }: { data: FinanceHomeData }
               Expense claims and payroll are next
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Phase 2 will add claim review, payroll inputs from attendance and leave, and salary slips. Until then use Approvals, Documents and Onboarding for finance-owned work.
+              Phase 2 will add claim review, payroll inputs from attendance and leave, and salary slips. Until then use Approvals and Onboarding for finance-owned work.
             </Typography>
           </Box>
           <Chip icon={<ReceiptLongOutlined />} label="Coming in Phase 2" variant="outlined" />

@@ -8,7 +8,6 @@ import Tabs from "@mui/material/Tabs";
 
 const TABS = [
   { href: "/modules/directory", label: "Employee Directory" },
-  { href: "/modules/documents", label: "HR Document Library" },
   { href: "/modules/policies", label: "Policies & Acknowledgement" },
 ] as const;
 
