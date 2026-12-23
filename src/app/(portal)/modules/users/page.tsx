@@ -103,6 +103,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/modules/us
             <TableRow>
               <TableCell>Name</TableCell>
               <TableCell>Role</TableCell>
+              <TableCell>Modules</TableCell>
               <TableCell>Status</TableCell>
               <TableCell>Last sign-in (IST)</TableCell>
               <TableCell align="right">Actions</TableCell>
@@ -111,7 +112,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/modules/us
           <TableBody>
             {rows.length === 0 && (
               <TableRow>
-                <TableCell colSpan={5} sx={{ py: 5, textAlign: "center" }}>
+                <TableCell colSpan={6} sx={{ py: 5, textAlign: "center" }}>
                   <Typography sx={{ fontWeight: 600 }}>No users match these filters.</Typography>
                   <Typography variant="body2" color="text.secondary">
                     Try a different search, or clear the filters.
@@ -131,6 +132,11 @@ export default async function UsersPage({ searchParams }: PageProps<"/modules/us
                   </TableCell>
                   <TableCell>
                     <Chip size="small" label={ROLE_LABELS[u.role]} />
+                  </TableCell>
+                  <TableCell>
+                    <Typography variant="body2">
+                      {u.moduleAccessRestricted ? `${u.moduleAccess.length} assigned` : "All modules for this role"}
+                    </Typography>
                   </TableCell>
                   <TableCell>
                     <Stack direction="row" sx={{ flexWrap: "wrap", gap: 0.5 }}>
