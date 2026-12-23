@@ -48,7 +48,7 @@ export default async function WfhPage() {
       </Typography>
       <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 700 }}>
         Request working days away from the office. Your reporting manager and then HR approve each request. Weekly offs and company holidays are not counted.
-        {manage ? " Admin and HR can also request on behalf of an employee and see every request." : ""}
+        {manage ? " HR can also request on behalf of an employee and see every request." : ""}
       </Typography>
     </Box>
   );

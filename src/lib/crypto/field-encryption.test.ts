@@ -92,7 +92,7 @@ describe("encryptField / decryptField", () => {
   it("refuses a token moved to another record or field (context binding)", () => {
     const token = encryptField("ABCDE1234F", ring, AAD);
     assert.throws(() => decryptField(token, ring, "employee_sensitive:other:panNumber"), /could not be verified/);
-    assert.throws(() => decryptField(token, ring, "employee_sensitive:abc:bankIfsc"), /could not be verified/);
+    assert.throws(() => decryptField(token, ring, "employee_sensitive:abc:uanNumber"), /could not be verified/);
   });
 
   it("refuses malformed, unversioned and plaintext values", () => {

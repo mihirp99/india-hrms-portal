@@ -197,7 +197,7 @@ export default function AdminDashboardView({
       ? data.punchBoard
         ? "Check in below, then manage people, leave and onboarding for SolidCAM India today."
         : "Manage people, leave and onboarding for SolidCAM India today."
-      : "Workforce pulse for SolidCAM India today.";
+      : "Portal setup, people records and onboarding for SolidCAM India.";
 
   return (
     <Stack spacing={{ xs: 3, md: 3.5 }}>
@@ -241,11 +241,13 @@ export default function AdminDashboardView({
             </Typography>
           </Box>
           <Stack spacing={1.5} sx={{ alignItems: { xs: "flex-start", lg: "flex-end" } }}>
-            <Chip
-              variant="outlined"
-              label={`Attendance cycle · ${data.cycleLabel}`}
-              sx={{ bgcolor: "background.paper", borderColor: "divider", fontWeight: 600 }}
-            />
+            {variant === "hr" && (
+              <Chip
+                variant="outlined"
+                label={`Attendance cycle · ${data.cycleLabel}`}
+                sx={{ bgcolor: "background.paper", borderColor: "divider", fontWeight: 600 }}
+              />
+            )}
             <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1, justifyContent: { lg: "flex-end" } }}>
               <LinkButton href="/modules/employees/new" variant="contained" size="small" startIcon={<PersonAddAltOutlined />}>
                 Add employee
@@ -253,9 +255,16 @@ export default function AdminDashboardView({
               <LinkButton href="/modules/onboarding/new" variant="outlined" color="secondary" size="small" startIcon={<AddCircleOutline />}>
                 New joiner
               </LinkButton>
-              <LinkButton href="/modules/leave" variant="outlined" color="secondary" size="small" startIcon={<EventAvailableOutlined />}>
-                Leave
-              </LinkButton>
+              {variant === "hr" && (
+                <LinkButton href="/modules/leave" variant="outlined" color="secondary" size="small" startIcon={<EventAvailableOutlined />}>
+                  Leave
+                </LinkButton>
+              )}
+              {variant === "admin" && (
+                <LinkButton href="/modules/users" variant="outlined" color="secondary" size="small">
+                  Users
+                </LinkButton>
+              )}
               <LinkButton href="/modules/holidays" variant="outlined" color="secondary" size="small" startIcon={<CelebrationOutlined />}>
                 Holidays
               </LinkButton>
@@ -283,6 +292,7 @@ export default function AdminDashboardView({
         ))}
       </Box>
 
+      {variant === "hr" && (
       <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1.15fr) minmax(0, 0.85fr)" } }}>
         <Panel title="Today's attendance" subtitle={`${data.today.total} active employees`} soft>
           <Stack
@@ -347,7 +357,9 @@ export default function AdminDashboardView({
           )}
         </Panel>
       </Box>
+      )}
 
+      {variant === "hr" && (
       <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" } }}>
         <Panel title="Average working hours" subtitle="Per employee, last 7 working days">
           <Box sx={{ pt: 0.5 }}>
@@ -360,8 +372,10 @@ export default function AdminDashboardView({
           </Box>
         </Panel>
       </Box>
+      )}
 
       <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" } }}>
+        {variant === "hr" && (
         <Panel title="Out of office today" subtitle="Approved leave covering today">
           {data.outToday.length === 0 ? (
             <EmptyLine text="Everyone is in today." />
@@ -382,6 +396,7 @@ export default function AdminDashboardView({
             </DividedStack>
           )}
         </Panel>
+        )}
 
         <Panel
           title="New joiners"

@@ -12,4 +12,5 @@ export const TEST_USERS: ReadonlyArray<{ email: string; name: string; role: Role
   { email: "hr@hrms.test", name: "Test HR", role: "HR" },
   { email: "finance@hrms.test", name: "Test Finance", role: "FINANCE" },
   { email: "staff@hrms.test", name: "Test Staff", role: "STAFF" },
+  { email: "it@hrms.test", name: "Test IT Admin", role: "IT_ADMIN" },
 ];

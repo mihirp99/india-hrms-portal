@@ -51,17 +51,19 @@ export default async function UsersPage({ searchParams }: PageProps<"/modules/us
             User &amp; access management
           </Typography>
           <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 640 }}>
-            Create portal accounts, set each person&apos;s role, and lock or deactivate access. Every change is written to the audit trail.
+            {admin.role === "IT_ADMIN"
+              ? "Find a portal account, unlock a sign-in after too many wrong passwords, or reset a password. Role, module and account status stay with Admin."
+              : "Create portal accounts, set each person's role and modules, and lock or deactivate access. Every change is written to the audit trail."}
           </Typography>
         </Box>
-        <CreateUserButton />
+        {admin.role === "ADMIN" && <CreateUserButton />}
       </Box>
 
       <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1 }}>
         <Chip label={`${allUsers} accounts`} variant="outlined" />
         <Chip label={`${activeAdmins} active Admin${activeAdmins === 1 ? "" : "s"}`} variant="outlined" color={activeAdmins < 2 ? "warning" : "default"} />
       </Stack>
-      {activeAdmins < 2 && (
+      {admin.role === "ADMIN" && activeAdmins < 2 && (
         <Alert severity="warning" variant="outlined">
           Only one active Admin exists. Add a second Admin so access can always be managed if one account is unavailable.
         </Alert>
@@ -139,7 +141,11 @@ export default async function UsersPage({ searchParams }: PageProps<"/modules/us
                   </TableCell>
                   <TableCell>{formatDateTimeIST(u.lastLoginAt)}</TableCell>
                   <TableCell align="right">
-                    <UserRowActions user={{ id: u.id, name: u.name, email: u.email, role: u.role, status: u.status, lockedNow }} isSelf={u.id === admin.id} />
+                    <UserRowActions
+                      user={{ id: u.id, name: u.name, email: u.email, role: u.role, status: u.status, lockedNow, modules: u.moduleAccessRestricted ? u.moduleAccess.map((row) => row.moduleKey) : null }}
+                      isSelf={u.id === admin.id}
+                      helpDesk={admin.role === "IT_ADMIN"}
+                    />
                   </TableCell>
                 </TableRow>
               );

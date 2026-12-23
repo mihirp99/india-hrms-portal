@@ -1,7 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 
 /**
- * FIELD ENCRYPTION - AES-256-GCM for sensitive values stored in the database (PAN, bank account, ...).
+ * FIELD ENCRYPTION - AES-256-GCM for sensitive values stored in the database (PAN, Aadhaar last 4, UAN).
  * Pure Node code (no database, no `server-only`) so it can be unit tested with `npm test`.
  *
  * Stored token format (all parts are base64url, so it is safe in a text column):

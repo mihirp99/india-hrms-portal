@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { logAudit } from "@/lib/audit";
 import { decryptSession, encryptSession, SESSION_COOKIE, sessionCookieOptions } from "@/lib/auth/session";
-import { canAccessModule } from "@/modules/registry";
+import { canOpenModule } from "@/modules/registry";
 import type { Role } from "@/lib/rbac/roles";
 
 /**
@@ -21,6 +21,8 @@ export interface CurrentUser {
   role: Role;
   /** True right after an Admin created the account or reset the password: the user must pick their own first. */
   mustChangePassword: boolean;
+  /** Null means the account is not restricted and may open every module its role allows. */
+  assignedModules: string[] | null;
 }
 
 export async function createSession(user: { id: string; role: Role }): Promise<void> {
@@ -39,11 +41,27 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
   const user = await db.user.findUnique({
     where: { id: session.userId },
-    select: { id: true, name: true, email: true, role: true, status: true, mustChangePassword: true },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      status: true,
+      mustChangePassword: true,
+      moduleAccessRestricted: true,
+      moduleAccess: { select: { moduleKey: true } },
+    },
   });
   if (!user || user.status !== "ACTIVE") return null;
 
-  return { id: user.id, name: user.name, email: user.email, role: user.role, mustChangePassword: user.mustChangePassword };
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    mustChangePassword: user.mustChangePassword,
+    assignedModules: user.moduleAccessRestricted ? user.moduleAccess.map((row) => row.moduleKey) : null,
+  };
 });
 
 /** For pages: must be logged in, otherwise go to /login. A temporary password must be replaced first. */
@@ -64,10 +82,10 @@ export async function requireRole(...allowed: Role[]): Promise<CurrentUser> {
   return user;
 }
 
-/** For module pages: the registry decides which roles may open the module. */
+/** For module pages: the registry decides which roles may open the module, then the user's own checklist. */
 export async function requireModule(moduleKey: string): Promise<CurrentUser> {
   const user = await requireUser();
-  if (!canAccessModule(user.role, moduleKey)) {
+  if (!canOpenModule(user.role, moduleKey, user.assignedModules)) {
     await logAudit({ userId: user.id, action: "access.denied", entity: "module", entityId: moduleKey, detail: { role: user.role } });
     redirect("/forbidden");
   }

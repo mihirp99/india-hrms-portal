@@ -17,7 +17,9 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import MoreVert from "@mui/icons-material/MoreVert";
 import { ROLES, ROLE_LABELS, type Role } from "@/lib/rbac/roles";
-import { changeUserRoleAction, resetUserPasswordAction, setUserAccessAction, type UserActionResult } from "@/modules/users/actions";
+import { changeUserRoleAction, resetUserPasswordAction, setUserAccessAction, updateUserModulesAction, type UserActionResult } from "@/modules/users/actions";
+import { defaultModuleKeys } from "@/modules/users/modules";
+import ModuleChecklist from "./ModuleChecklist";
 import TempPasswordDialog from "./TempPasswordDialog";
 
 export interface RowUser {
@@ -27,11 +29,13 @@ export interface RowUser {
   role: Role;
   status: "ACTIVE" | "LOCKED" | "DEACTIVATED";
   lockedNow: boolean;
+  modules: string[] | null;
 }
 
-type Pending = "role" | "lock" | "deactivate" | "activate" | "clear-lockout" | "reset";
+type Pending = "role" | "modules" | "lock" | "deactivate" | "activate" | "clear-lockout" | "reset";
+type ConfirmKind = Exclude<Pending, "role" | "modules">;
 
-const COPY: Record<Exclude<Pending, "role">, { title: string; body: (name: string) => string; confirm: string; danger?: boolean }> = {
+const COPY: Record<ConfirmKind, { title: string; body: (name: string) => string; confirm: string; danger?: boolean }> = {
   lock: { title: "Lock this account?", body: (n) => `${n} will not be able to sign in until you reactivate the account.`, confirm: "Lock account", danger: true },
   deactivate: { title: "Deactivate this account?", body: (n) => `${n} will no longer be able to sign in (for example after leaving the company). Their records are kept. You can reactivate later.`, confirm: "Deactivate", danger: true },
   activate: { title: "Reactivate this account?", body: (n) => `${n} will be able to sign in again.`, confirm: "Reactivate" },
@@ -39,10 +43,11 @@ const COPY: Record<Exclude<Pending, "role">, { title: string; body: (name: strin
   reset: { title: "Reset the password?", body: (n) => `A new temporary password is created for ${n}. The old password stops working and they must choose a new one at next sign-in.`, confirm: "Reset password", danger: true },
 };
 
-export default function UserRowActions({ user, isSelf }: { user: RowUser; isSelf: boolean }) {
+export default function UserRowActions({ user, isSelf, helpDesk = false }: { user: RowUser; isSelf: boolean; helpDesk?: boolean }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [role, setRole] = useState<Role>(user.role);
+  const [modules, setModules] = useState<string[]>(user.modules ?? defaultModuleKeys(user.role));
   const [busy, startTransition] = useTransition();
   const [toast, setToast] = useState<{ severity: "success" | "error"; text: string } | null>(null);
   const [credentials, setCredentials] = useState<UserActionResult | null>(null);
@@ -66,7 +71,13 @@ export default function UserRowActions({ user, isSelf }: { user: RowUser; isSelf
     if (!kind) return;
     startTransition(async () => {
       const result =
-        kind === "role" ? await changeUserRoleAction(user.id, role) : kind === "reset" ? await resetUserPasswordAction(user.id) : await setUserAccessAction(user.id, kind);
+        kind === "role"
+          ? await changeUserRoleAction(user.id, role)
+          : kind === "modules"
+            ? await updateUserModulesAction(user.id, modules)
+            : kind === "reset"
+              ? await resetUserPasswordAction(user.id)
+              : await setUserAccessAction(user.id, kind);
       setPending(null);
       if (result.error) setToast({ severity: "error", text: result.error });
       else if (result.tempPassword) setCredentials(result);
@@ -80,9 +91,21 @@ export default function UserRowActions({ user, isSelf }: { user: RowUser; isSelf
         <MoreVert fontSize="small" />
       </IconButton>
       <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}>
-        <MenuItem onClick={() => open("role")}>
-          <ListItemText>Change role</ListItemText>
-        </MenuItem>
+        {!helpDesk && (
+          <MenuItem onClick={() => open("role")}>
+            <ListItemText>Change role</ListItemText>
+          </MenuItem>
+        )}
+        {!helpDesk && (
+          <MenuItem
+            onClick={() => {
+              setModules(user.modules ?? defaultModuleKeys(user.role));
+              open("modules");
+            }}
+          >
+            <ListItemText>Change modules</ListItemText>
+          </MenuItem>
+        )}
         <MenuItem onClick={() => open("reset")}>
           <ListItemText>Reset password</ListItemText>
         </MenuItem>
@@ -91,17 +114,17 @@ export default function UserRowActions({ user, isSelf }: { user: RowUser; isSelf
             <ListItemText>Unlock sign-in</ListItemText>
           </MenuItem>
         )}
-        {user.status === "ACTIVE" && (
+        {!helpDesk && user.status === "ACTIVE" && (
           <MenuItem onClick={() => open("lock")}>
             <ListItemText>Lock account</ListItemText>
           </MenuItem>
         )}
-        {user.status === "ACTIVE" && (
+        {!helpDesk && user.status === "ACTIVE" && (
           <MenuItem onClick={() => open("deactivate")}>
             <ListItemText>Deactivate</ListItemText>
           </MenuItem>
         )}
-        {user.status !== "ACTIVE" && (
+        {!helpDesk && user.status !== "ACTIVE" && (
           <MenuItem onClick={() => open("activate")}>
             <ListItemText>Reactivate</ListItemText>
           </MenuItem>
@@ -109,7 +132,14 @@ export default function UserRowActions({ user, isSelf }: { user: RowUser; isSelf
       </Menu>
 
       <Dialog open={pending !== null} onClose={() => !busy && setPending(null)} fullWidth maxWidth="xs">
-        {pending === "role" ? (
+        {pending === "modules" ? (
+          <>
+            <DialogTitle>Modules for {user.name}</DialogTitle>
+            <DialogContent>
+              <ModuleChecklist role={user.role} selected={modules} onChange={setModules} />
+            </DialogContent>
+          </>
+        ) : pending === "role" ? (
           <>
             <DialogTitle>Change role for {user.name}</DialogTitle>
             <DialogContent>
@@ -137,8 +167,8 @@ export default function UserRowActions({ user, isSelf }: { user: RowUser; isSelf
           <Button onClick={() => setPending(null)} color="secondary" disabled={busy}>
             Cancel
           </Button>
-          <Button onClick={run} variant="contained" color={pending && pending !== "role" && COPY[pending].danger ? "error" : "primary"} disabled={busy}>
-            {busy ? "Working..." : pending === "role" ? "Save role" : pending ? COPY[pending].confirm : ""}
+          <Button onClick={run} variant="contained" color={pending && pending !== "role" && pending !== "modules" && COPY[pending].danger ? "error" : "primary"} disabled={busy}>
+            {busy ? "Working..." : pending === "role" ? "Save role" : pending === "modules" ? "Save modules" : pending ? COPY[pending].confirm : ""}
           </Button>
         </DialogActions>
       </Dialog>

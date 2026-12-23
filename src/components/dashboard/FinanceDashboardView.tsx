@@ -135,7 +135,7 @@ export default function FinanceDashboardView({ data }: { data: FinanceHomeData }
         <KpiCard label="Active employees" value={String(data.headcount)} note="Headcount for payroll planning" icon={<BadgeOutlined />} tone="dark" />
         <KpiCard label="On leave today" value={String(data.onLeaveToday)} note="Approved leave covering today" icon={<EventBusyOutlined />} tone="gold" />
         <KpiCard label="Waiting for you" value={String(data.pendingApprovals)} note="Approvals in your queue" icon={<HowToRegOutlined />} tone={data.pendingApprovals ? "red" : "green"} />
-        <KpiCard label="Finance onboarding" value={String(data.onboardingFinanceTasks)} note="Bank / PAN tasks still open" icon={<PaymentsOutlined />} tone={data.onboardingFinanceTasks ? "gold" : "green"} />
+        <KpiCard label="Finance onboarding" value={String(data.onboardingFinanceTasks)} note="Statutory tasks still open" icon={<PaymentsOutlined />} tone={data.onboardingFinanceTasks ? "gold" : "green"} />
       </Box>
 
       <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 7fr) minmax(0, 5fr)" } }}>
