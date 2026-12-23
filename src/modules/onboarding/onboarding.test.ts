@@ -32,7 +32,7 @@ import {
   type TemplateItemInput,
 } from "./rules";
 import { cancelReasonSchema, joinerOptionsSchema, templateItemSchema, templateSchema } from "./schema";
-import { WELCOME_TITLE, buildWelcomeBody } from "./welcome";
+import { WELCOME_TITLE, buildWelcomeBody, cleanWelcomeDraft, fillWelcomeTemplate } from "./welcome";
 
 const goodManager: ManagerInfo = { userId: "mgr-user", userActive: true, employeeStatus: "ACTIVE" };
 
@@ -374,6 +374,13 @@ describe("welcome message", () => {
     assert.match(body, /Meera Shah/);
     assert.equal(WELCOME_TITLE.includes("assword"), false);
     assert.doesNotMatch(body, /Temporary password:/i);
+  });
+
+  it("fills placeholders and refuses a password in the edited welcome email", () => {
+    const filled = fillWelcomeTemplate("Hello {{firstName}}, joining {{joiningDate}}.", { firstName: "Asha", joiningDateText: "21 Dec 2026", workEmail: "asha@example.test", portalUrl: "https://team.solidcam.in" });
+    assert.equal(filled, "Hello Asha, joining 21 Dec 2026.");
+    assert.equal("error" in cleanWelcomeDraft("Welcome", "Hello Asha, we are glad you are joining. HR will share access separately."), false);
+    assert.match(("error" in cleanWelcomeDraft("Welcome", "Your temporary password: Secret123") ? (cleanWelcomeDraft("Welcome", "Your temporary password: Secret123") as { error: string }).error : ""), /password/i);
   });
 });
 

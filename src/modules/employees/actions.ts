@@ -17,6 +17,7 @@ import {
   fieldErrorsOf,
   formValues,
   idSchema,
+  formatCalendarDate,
   isoToDbDate,
   istToday,
   providedSensitiveFields,
@@ -25,6 +26,8 @@ import {
   type FieldErrors,
 } from "./schema";
 import { checkOrgReferences, createEmployeeRecord, createLoginForEmployee, isUniqueViolation, keyringOrMessage, scalarData, workEmailTaken } from "./service";
+import { sendWelcomeMessage } from "@/modules/onboarding/send-welcome";
+import { WELCOME_BODY_TEMPLATE, WELCOME_SUBJECT_TEMPLATE } from "@/modules/onboarding/welcome";
 import { encryptSensitive, readSensitiveValue, storedFields } from "./sensitive";
 import { SENSITIVE_LABELS, isSensitiveField, type SensitiveField } from "./sensitive-fields";
 
@@ -65,10 +68,37 @@ function refresh(employeeId?: string) {
 
 export async function createEmployeeAction(_prev: EmployeeActionResult, formData: FormData): Promise<EmployeeActionResult> {
   const user = await guard();
-  const result = await createEmployeeRecord(user, formValues(formData));
+  const values = formValues(formData);
+  const result = await createEmployeeRecord(user, values);
   if (!result.ok) return { error: result.error, ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}) };
+
+  let welcome = "off";
+  if (values.sendWelcome === "on" || values.sendWelcome === "true") {
+    const employee = await db.employee.findUniqueOrThrow({
+      where: { id: result.id },
+      select: { firstName: true, lastName: true, workEmail: true, personalEmail: true, dateOfJoining: true, userId: true, reportingManager: { select: { firstName: true, lastName: true } } },
+    });
+    const sent = await sendWelcomeMessage({
+      actorId: user.id,
+      employeeId: result.id,
+      userId: employee.userId,
+      personalEmail: employee.personalEmail,
+      subject: values.welcomeSubject || WELCOME_SUBJECT_TEMPLATE,
+      body: values.welcomeBody || WELCOME_BODY_TEMPLATE,
+      fill: {
+        firstName: employee.firstName,
+        lastName: employee.lastName,
+        joiningDateText: formatCalendarDate(employee.dateOfJoining),
+        workEmail: employee.workEmail,
+        managerName: employee.reportingManager ? fullName(employee.reportingManager) : null,
+        portalUrl: process.env.APP_URL?.trim() || "https://team.solidcam.in",
+      },
+    });
+    welcome = sent.ok ? "sent" : "failed";
+  }
+
   refresh();
-  redirect(`${PAGE}/${result.id}?created=1`);
+  redirect(`${PAGE}/${result.id}?created=1&welcome=${welcome}`);
 }
 
 // ------------------------------------------------------------------ update

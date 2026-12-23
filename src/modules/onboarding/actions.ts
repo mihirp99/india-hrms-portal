@@ -9,13 +9,12 @@ import { assignableLoginRoles, canManageEmployees, fullName } from "@/modules/em
 import { formatCalendarDate, formValues, type FieldErrors } from "@/modules/employees/schema";
 import { createEmployeeRecord, createLoginForEmployee } from "@/modules/employees/service";
 import type { EmployeeActionResult } from "@/modules/employees/actions";
-import { renderEmail } from "@/modules/notifications/email-template";
-import { notify, sendEmail } from "@/modules/notifications/service";
 import { cancelOnboarding, completeOnboarding, createOnboarding, reopenOnboarding, updateTask } from "./service";
 import { canEditTemplates, canManageOnboarding, checkJoinerEligible, type TaskAction } from "./rules";
 import { addTemplateItem, createTemplate, deleteTemplate, deleteTemplateItem, ensureDefaultTemplate, moveTemplateItem, setDefaultTemplate, setTemplateActive, updateTemplate, updateTemplateItem, type TemplateResult } from "./templates";
 import { cancelReasonSchema, checked, idSchema, joinerOptionsSchema, noteSchema } from "./schema";
-import { WELCOME_TITLE, buildWelcomeBody } from "./welcome";
+import { sendWelcomeMessage } from "./send-welcome";
+import { WELCOME_BODY_TEMPLATE, WELCOME_SUBJECT_TEMPLATE } from "./welcome";
 
 /**
  * Onboarding actions. Admin/HR actions start with guardManage() (requireModule("onboarding") + role check); template edits
@@ -119,26 +118,32 @@ export async function registerJoinerAction(_prev: JoinerActionResult, formData: 
   }
 
   let welcomeSent = false;
-  if (login?.ok && opts.sendWelcome) {
-    const body = buildWelcomeBody({
-      firstName: employee.firstName,
-      joiningDateText: formatCalendarDate(employee.dateOfJoining),
-      workEmail: login.userEmail,
-      managerName: employee.reportingManager ? fullName(employee.reportingManager) : null,
-      portalUrl: process.env.APP_URL?.trim() || "https://team.solidcam.in",
+  let welcomeError = "";
+  if (opts.sendWelcome) {
+    const sent = await sendWelcomeMessage({
+      actorId: user.id,
+      employeeId,
+      userId: login?.ok ? login.userId : employee.userId,
+      personalEmail: employee.personalEmail,
+      subject: values.welcomeSubject || WELCOME_SUBJECT_TEMPLATE,
+      body: values.welcomeBody || WELCOME_BODY_TEMPLATE,
+      fill: {
+        firstName: employee.firstName,
+        lastName: employee.lastName,
+        joiningDateText: formatCalendarDate(employee.dateOfJoining),
+        workEmail: employee.workEmail,
+        managerName: employee.reportingManager ? fullName(employee.reportingManager) : null,
+        portalUrl: process.env.APP_URL?.trim() || "https://team.solidcam.in",
+      },
     });
-    await notify({ userId: login.userId, type: "onboarding.welcome", title: WELCOME_TITLE, body, linkPath: "/", email: true });
-    if (employee.personalEmail) {
-      const rendered = renderEmail({ title: WELCOME_TITLE, body, linkPath: "/", appUrl: process.env.APP_URL?.trim() || "http://localhost:3000", recipientName: employee.firstName });
-      await sendEmail({ toEmail: employee.personalEmail, subject: rendered.subject, text: rendered.text, html: rendered.html });
-    }
-    await logAudit({ userId: user.id, action: "onboarding.welcome_sent", entity: "onboarding", entityId: started.id, detail: { toLogin: login.userId, alsoPersonalEmail: Boolean(employee.personalEmail) } });
-    welcomeSent = true;
+    welcomeSent = sent.ok;
+    if (!sent.ok) welcomeError = sent.error;
   }
 
   const warnings: string[] = [];
   if (opts.createLogin && employee.userId) warnings.push("This employee already had a portal login, so no new login was created.");
   if (login && !login.ok) warnings.push(`The portal login was not created: ${login.error}`);
+  if (welcomeError) warnings.push(`The welcome email was not sent: ${welcomeError}`);
   return {
     ok: true,
     onboardingId: started.id,
