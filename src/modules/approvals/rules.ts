@@ -78,7 +78,7 @@ export function canDecide(input: { actor: RuleActor; request: RuleRequest; steps
   if (!step) return { ok: false, reason: "This request has no step waiting for a decision." };
   if (step.status !== "PENDING") return { ok: false, reason: "This step was already decided." };
   if (isNominatedApprover(actor, step)) return { ok: true, viaOverride: false };
-  if (actor.role === "ADMIN") return { ok: true, viaOverride: true };
+  if (actor.role === "ADMIN" || actor.role === "SUPER_ADMIN") return { ok: true, viaOverride: true };
   return { ok: false, reason: "This request is not waiting for your approval." };
 }
 
@@ -94,7 +94,7 @@ export function checkComment(decision: Decision, comment: string | null | undefi
 export function canCancel(input: { actor: RuleActor; request: Pick<RuleRequest, "requesterId" | "status">; allowRoles?: readonly Role[] }): { ok: true } | { ok: false; reason: string } {
   const { actor, request } = input;
   if (request.status !== "PENDING") return { ok: false, reason: `This request is already ${request.status.toLowerCase()} and can no longer be cancelled.` };
-  if (actor.id !== request.requesterId && actor.role !== "ADMIN" && !input.allowRoles?.includes(actor.role)) return { ok: false, reason: "Only the person who made the request, or an Admin, can cancel it." };
+  if (actor.id !== request.requesterId && actor.role !== "ADMIN" && actor.role !== "SUPER_ADMIN" && !input.allowRoles?.includes(actor.role)) return { ok: false, reason: "Only the person who made the request, or an Admin, can cancel it." };
   return { ok: true };
 }
 
@@ -130,12 +130,12 @@ export interface ViewerCheckStep extends Pick<RuleStep, "approverUserId" | "appr
 export function canView(input: { viewer: RuleActor; request: Pick<RuleRequest, "requesterId">; steps: readonly ViewerCheckStep[] }): boolean {
   const { viewer, request, steps } = input;
   if (viewer.id === request.requesterId) return true;
-  if (viewer.role === "ADMIN" || viewer.role === "HR") return true;
+  if (viewer.role === "ADMIN" || viewer.role === "SUPER_ADMIN" || viewer.role === "HR") return true;
   return steps.some((s) => s.decidedById === viewer.id || isNominatedApprover(viewer, s));
 }
 
 export function canViewAll(role: Role): boolean {
-  return role === "ADMIN" || role === "HR";
+  return role === "ADMIN" || role === "SUPER_ADMIN" || role === "HR";
 }
 
 export const STATUS_LABELS: Record<ApprovalStatus, string> = { PENDING: "Pending", APPROVED: "Approved", REJECTED: "Rejected", CANCELLED: "Cancelled" };

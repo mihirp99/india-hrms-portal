@@ -19,5 +19,5 @@ export type AnnouncementInput = z.infer<typeof announcementSchema>;
 export const announcementIdSchema = z.uuid("Unknown announcement.");
 
 export function canManageAnnouncements(role: string): boolean {
-  return role === "ADMIN" || role === "HR";
+  return role === "ADMIN" || role === "SUPER_ADMIN" || role === "HR";
 }

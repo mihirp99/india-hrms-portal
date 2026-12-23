@@ -52,7 +52,7 @@ export async function cancelApprovalAction(requestId: string): Promise<ApprovalA
 /** Admin only. Creates a demo request of the built-in "sample" type so the whole flow can be tried before leave or WFH exist. */
 export async function createSampleApprovalAction(variant: string): Promise<ApprovalActionResult> {
   const admin = await requireModule("approvals");
-  if (admin.role !== "ADMIN") return { error: "Only an Admin can create sample requests." };
+  if (admin.role !== "ADMIN" && admin.role !== "SUPER_ADMIN") return { error: "Only an Admin can create sample requests." };
   // "manager" asks the resolver, exactly like leave or WFH will: reporting manager first (when the Admin has an employee record
   // with a manager who has a portal login), then HR; without a usable manager it is HR only.
   const steps =
