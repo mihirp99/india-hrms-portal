@@ -124,6 +124,7 @@ export async function getOwnProfile(userId: string) {
       designation: { select: { name: true } },
       location: { select: { name: true } },
       reportingManager: { select: { firstName: true, lastName: true, employeeCode: true } },
+      onboarding: { select: { status: true } },
     },
   });
   if (!e) return null;
@@ -151,6 +152,7 @@ export async function getOwnProfile(userId: string) {
     designation: e.designation.name,
     location: e.location.name,
     reportingManager: e.reportingManager ? `${e.reportingManager.firstName} ${e.reportingManager.lastName}`.trim() : null,
+    onboardingOpen: e.onboarding?.status === "NOT_STARTED" || e.onboarding?.status === "IN_PROGRESS",
     details,
   };
 }

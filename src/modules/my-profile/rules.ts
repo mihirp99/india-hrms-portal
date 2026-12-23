@@ -1,3 +1,4 @@
+import type { Role } from "@/lib/rbac/roles";
 /** Pure rules for My profile. No database, so unit tests can import this file. */
 
 export function canEditOwnContact(status: "ACTIVE" | "ON_NOTICE" | "EXITED"): boolean {
@@ -21,12 +22,12 @@ export function isProfileDocumentKind(value: unknown): value is ProfileDocumentK
 }
 
 /** Who may open another employee's statutory file. The employee may open only their own. */
-export function canReviewProfileDocuments(role: "ADMIN" | "HR" | "FINANCE" | "STAFF"): boolean {
+export function canReviewProfileDocuments(role: Role): boolean {
   return role === "ADMIN" || role === "HR" || role === "FINANCE";
 }
 
 export function canOpenProfileDocument(opts: {
-  role: "ADMIN" | "HR" | "FINANCE" | "STAFF";
+  role: Role;
   viewerEmployeeId: string | null;
   documentEmployeeId: string;
 }): boolean {

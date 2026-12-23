@@ -125,6 +125,7 @@ export async function registerJoinerAction(_prev: JoinerActionResult, formData: 
       joiningDateText: formatCalendarDate(employee.dateOfJoining),
       workEmail: login.userEmail,
       managerName: employee.reportingManager ? fullName(employee.reportingManager) : null,
+      portalUrl: process.env.APP_URL?.trim() || "https://team.solidcam.in",
     });
     await notify({ userId: login.userId, type: "onboarding.welcome", title: WELCOME_TITLE, body, linkPath: "/", email: true });
     if (employee.personalEmail) {

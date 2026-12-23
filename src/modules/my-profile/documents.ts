@@ -7,6 +7,7 @@ import type { CurrentUser } from "@/lib/auth/dal";
 import { canEditOwnContact, canOpenProfileDocument, contentTypeForProfileFile, isProfileDocumentKind, storedProfileFileName, validateProfileUpload, type ProfileDocumentKind } from "./rules";
 import { deleteProfileDocumentFile, saveProfileDocumentFile } from "./storage";
 import { viewerEmployeeId } from "./queries";
+import { maybeNotifyOnboardingProgress } from "@/modules/onboarding/progress";
 
 export async function saveOwnProfileDocument(user: CurrentUser, kindValue: unknown, file: File | null): Promise<{ error?: string; message?: string }> {
   if (!isProfileDocumentKind(kindValue)) return { error: "Choose PAN, Aadhaar or UAN." };
@@ -65,6 +66,7 @@ export async function saveOwnProfileDocument(user: CurrentUser, kindValue: unkno
     entityId: employee.id,
     detail: { kind: kindValue },
   });
+  await maybeNotifyOnboardingProgress(user.id);
   return { message: existing ? "The document was replaced." : "The document was uploaded." };
 }
 

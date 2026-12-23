@@ -366,9 +366,10 @@ describe("input validation", () => {
 
 describe("welcome message", () => {
   it("says the account exists and that HR shares the password separately, without containing one", () => {
-    const body = buildWelcomeBody({ firstName: "Asha", joiningDateText: "21 Dec 2026", workEmail: "asha@example.test", managerName: "Meera Shah" });
+    const body = buildWelcomeBody({ firstName: "Asha", joiningDateText: "21 Dec 2026", workEmail: "asha@example.test", managerName: "Meera Shah", portalUrl: "https://team.solidcam.in" });
     assert.match(body, /Asha/);
     assert.match(body, /asha@example\.test/);
+    assert.match(body, /https:\/\/team\.solidcam\.in/);
     assert.match(body, /separately/);
     assert.match(body, /Meera Shah/);
     assert.equal(WELCOME_TITLE.includes("assword"), false);

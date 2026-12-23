@@ -1,3 +1,4 @@
+import type { Role } from "@/lib/rbac/roles";
 /**
  * Business rules of Leave management. PURE functions: no database, no `server-only`, no React, so `npm test`
  * covers them and the Apply dialog can run the very same checks live in the browser. The server runs them
@@ -954,21 +955,21 @@ export type CancelCheck = { ok: true; needsApprovalCancel: boolean; reverses: bo
 
 /**
  * Who may cancel what:
- *  - a PENDING request: its owner, or HR / Admin (HR / Admin must give a reason);
- *  - an APPROVED request that has not started yet (start date after today): its owner, or HR / Admin;
- *  - an APPROVED request that has already started: HR / Admin only, with a reason;
+ *  - a PENDING request: its owner, or HR (HR must give a reason);
+ *  - an APPROVED request that has not started yet (start date after today): its owner, or HR;
+ *  - an APPROVED request that has already started: HR only, with a reason;
  *  - REJECTED and CANCELLED requests are final.
  */
-export function checkCancel(input: { status: LeaveStatus; startDate: string; today: string; actorIsOwner: boolean; actorRole: "ADMIN" | "HR" | "FINANCE" | "STAFF"; reason: string }): CancelCheck {
-  const isHrOrAdmin = input.actorRole === "ADMIN" || input.actorRole === "HR";
-  if (!input.actorIsOwner && !isHrOrAdmin) return { ok: false, error: "Only the person who requested this leave, HR or an Admin can cancel it." };
+export function checkCancel(input: { status: LeaveStatus; startDate: string; today: string; actorIsOwner: boolean; actorRole: Role; reason: string }): CancelCheck {
+  const isHr = input.actorRole === "HR";
+  if (!input.actorIsOwner && !isHr) return { ok: false, error: "Only the person who requested this leave, or HR, can cancel it." };
   if (input.status === "REJECTED" || input.status === "CANCELLED") return { ok: false, error: `This leave is already ${input.status.toLowerCase()} and cannot be cancelled.` };
   const reason = input.reason.trim();
   if (!input.actorIsOwner && reason.length < 3) return { ok: false, error: "Please give a reason. The employee will see it." };
   if (reason.length > MAX_REASON_LENGTH) return { ok: false, error: `The reason can be at most ${MAX_REASON_LENGTH} characters.` };
   if (input.status === "PENDING") return { ok: true, needsApprovalCancel: true, reverses: false };
   const started = input.startDate <= input.today;
-  if (started && !isHrOrAdmin) return { ok: false, error: "This leave has already started, so only HR or an Admin can cancel it. Please ask them." };
+  if (started && !isHr) return { ok: false, error: "This leave has already started, so only HR can cancel it. Please ask them." };
   if (started && reason.length < 3) return { ok: false, error: "Please give a reason for cancelling leave that has already started." };
   return { ok: true, needsApprovalCancel: false, reverses: true };
 }
@@ -1000,8 +1001,8 @@ export function checkAdjustment(input: { days: number; reason: string; currentBa
 
 // ------------------------------------------------------------------ roles
 
-export function canManageLeave(role: "ADMIN" | "HR" | "FINANCE" | "STAFF"): boolean {
-  return role === "ADMIN" || role === "HR";
+export function canManageLeave(role: Role): boolean {
+  return role === "HR";
 }
 
 // ------------------------------------------------------------------ month calendar

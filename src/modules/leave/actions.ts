@@ -10,7 +10,7 @@ import { adjustBalance, applyForLeave, cancelLeave, loadPolicyLeaveTypes, runCar
 
 /**
  * Screen actions for Leave management. Every one starts with requireModule("leave") (all signed-in roles may open the
- * module), and the ones that change leave types, balances or holidays re-check Admin / HR on the server.
+ * module), and the ones that change leave types, balances or holidays re-check HR on the server.
  * The rules live in rules.ts and the service re-reads everything from the database, so nothing the browser sends is trusted.
  */
 
@@ -91,7 +91,7 @@ function isUniqueViolation(error: unknown): boolean {
 
 export async function saveLeaveTypeAction(idInput: string | null, input: unknown): Promise<LeaveActionResult> {
   const user = await requireModule("leave");
-  if (!canManageLeave(user.role)) return { error: "Only HR or an Admin can manage leave types." };
+  if (!canManageLeave(user.role)) return { error: "Only HR can manage leave types." };
   const parsed = leaveTypeSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the details and try again." };
   const data = parsed.data;
@@ -129,7 +129,7 @@ export async function saveLeaveTypeAction(idInput: string | null, input: unknown
 
 export async function setLeaveTypeActiveAction(idInput: string, active: boolean): Promise<LeaveActionResult> {
   const user = await requireModule("leave");
-  if (!canManageLeave(user.role)) return { error: "Only HR or an Admin can manage leave types." };
+  if (!canManageLeave(user.role)) return { error: "Only HR can manage leave types." };
   const id = idSchema.safeParse(idInput);
   if (!id.success) return { error: "Unknown leave type." };
   const type = await db.leaveType.findUnique({ where: { id: id.data }, select: { id: true, name: true, isActive: true } });
@@ -143,7 +143,7 @@ export async function setLeaveTypeActiveAction(idInput: string, active: boolean)
 
 export async function deleteLeaveTypeAction(idInput: string): Promise<LeaveActionResult> {
   const user = await requireModule("leave");
-  if (!canManageLeave(user.role)) return { error: "Only HR or an Admin can manage leave types." };
+  if (!canManageLeave(user.role)) return { error: "Only HR can manage leave types." };
   const id = idSchema.safeParse(idInput);
   if (!id.success) return { error: "Unknown leave type." };
   const type = await db.leaveType.findUnique({ where: { id: id.data }, include: { _count: { select: { requests: true, entries: true } } } });

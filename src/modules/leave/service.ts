@@ -99,14 +99,14 @@ export async function applyForLeave(user: Actor, raw: unknown): Promise<LeaveRes
   let employee: LinkedEmployee | null = own;
   const onBehalf = Boolean(input.employeeId && input.employeeId !== own?.id);
   if (onBehalf) {
-    if (!canManageLeave(user.role)) return fail("Only HR or an Admin can apply for leave on behalf of another employee.");
+    if (!canManageLeave(user.role)) return fail("Only HR can apply for leave on behalf of another employee.");
     employee = await getEmployeeById(input.employeeId as string);
     if (!employee) return fail("This employee could not be found.");
     if (!employee.userId) return fail(`${employee.name} has no portal login linked yet, so the request cannot be routed for approval. Link a login in Employee master first.`);
   }
   if (!employee) return fail(NO_EMPLOYEE_MESSAGE);
   const exceptionReason = input.overrideReason?.trim() ? input.overrideReason.trim() : null;
-  if (exceptionReason && !onBehalf) return fail("An exception to the policy can only be made by HR or an Admin when applying for another employee.");
+  if (exceptionReason && !onBehalf) return fail("An exception to the policy can only be made by HR when applying for another employee.");
   const requesterUserId = employee.userId ?? user.id;
 
   const type = await db.leaveType.findUnique({ where: { id: input.leaveTypeId } });
@@ -307,7 +307,7 @@ export async function cancelLeave(user: Actor, raw: unknown): Promise<LeaveResul
       await lockEmployee(tx, leave.employeeId);
       const updated = await tx.leaveRequest.updateMany({ where: { id: leave.id, status: "APPROVED" }, data: { status: "CANCELLED", cancelledAt: new Date(), cancelReason: reason || null } });
       if (updated.count !== 1) throw new InvalidRequest(["This leave was just changed by someone else. Please refresh the page."]);
-      await reverseRequest(tx, leave.id, user.id, actorIsOwner ? "Leave cancelled by the employee" : "Leave cancelled by HR or an Admin");
+      await reverseRequest(tx, leave.id, user.id, actorIsOwner ? "Leave cancelled by the employee" : "Leave cancelled by HR");
     });
   } catch (error) {
     if (error instanceof InvalidRequest) return fail(error.errors[0]);
@@ -336,10 +336,10 @@ export async function cancelLeave(user: Actor, raw: unknown): Promise<LeaveResul
   return { ok: true, id: leave.id, message: `Leave cancelled. ${formatDays(Number(leave.days))} returned to the balance.` };
 }
 
-// ------------------------------------------------------------------ Admin / HR jobs
+// ------------------------------------------------------------------ HR jobs
 
 function requireManager(actor: Actor): LeaveResult | null {
-  return canManageLeave(actor.role) ? null : fail("Only HR or an Admin can do this.");
+  return canManageLeave(actor.role) ? null : fail("Only HR can do this.");
 }
 
 /** Gives every employee who has not left their yearly quota for `year`. Idempotent: running it twice changes nothing. */

@@ -53,8 +53,8 @@ export const DEFAULT_TEMPLATE_ITEMS: readonly DefaultItem[] = [
     isRequired: false,
   },
   {
-    title: "Collect bank and statutory details",
-    description: "Bank account, PAN, Aadhaar (last 4 digits) and UAN, entered in the Employee master under Sensitive details so payroll can run for the new joiner.",
+    title: "Collect statutory details",
+    description: "PAN, Aadhaar (last 4 digits) and UAN, entered in the Employee master under Sensitive details.",
     ownerRole: "FINANCE",
     dueOffsetDays: 0,
     isRequired: true,

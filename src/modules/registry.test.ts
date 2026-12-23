@@ -31,20 +31,26 @@ describe("module registry", () => {
     assert.equal(canAccessModule("HR", "payroll"), false);
   });
 
-  it("only lets Admin manage users and the audit trail", () => {
+  it("lets Admin and IT Admin open user access, and keeps the audit trail Admin-only", () => {
     for (const r of ROLES) {
-      assert.equal(canAccessModule(r, "users"), r === "ADMIN");
+      assert.equal(canAccessModule(r, "users"), r === "ADMIN" || r === "IT_ADMIN");
       assert.equal(canAccessModule(r, "audit"), r === "ADMIN");
     }
   });
 
-  it("opens the shared engines (notifications and approvals) to every role, with a screen", () => {
-    for (const key of ["notifications", "approvals"]) {
-      const mod = MODULES.find((m) => m.key === key);
-      assert.equal(mod?.status, "live", `${key} should be live`);
-      assert.equal(mod?.hasScreen, true, `${key} should have a screen`);
-      for (const r of ROLES) assert.equal(canAccessModule(r, key), true, `${key} must be open to ${r}`);
+  it("keeps attendance and leave away from Admin and IT Admin", () => {
+    for (const key of ["attendance", "leave", "approvals", "wfh", "regularisation"]) {
+      assert.equal(canAccessModule("ADMIN", key), false, `${key} must be closed to ADMIN`);
+      assert.equal(canAccessModule("IT_ADMIN", key), false, `${key} must be closed to IT_ADMIN`);
+      assert.equal(canAccessModule("HR", key), true, `${key} must stay open to HR`);
     }
+  });
+
+  it("opens notifications to every role and approvals to the people roles", () => {
+    for (const r of ROLES) assert.equal(canAccessModule(r, "notifications"), true, `notifications must be open to ${r}`);
+    assert.equal(canAccessModule("STAFF", "approvals"), true);
+    assert.equal(canAccessModule("IT_ADMIN", "support-tickets"), true);
+    assert.equal(canAccessModule("IT_ADMIN", "policies"), false);
   });
 
   it("lets Finance open Employee master and keeps Staff out", () => {

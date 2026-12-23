@@ -262,11 +262,12 @@ export async function completeOnboarding(actor: { id: string }, onboardingId: st
   const name = fullName(onboarding.employee);
   const { byRole } = await activeUsersByRole();
   await notify({
-    userIds: byRole.HR ?? [],
+    userIds: [...(byRole.HR ?? []), ...(byRole.FINANCE ?? [])],
     type: "onboarding.completed",
     title: `Onboarding completed: ${name}`,
-    body: `${name} (${onboarding.employee.employeeCode}) has finished onboarding. All required tasks are done.`,
+    body: `${name} (${onboarding.employee.employeeCode}) has finished onboarding. The joiner and HR have finished their parts.`,
     linkPath: `/modules/onboarding/${onboarding.id}`,
+    email: true,
   });
   return { ok: true, message: `Onboarding of ${name} is complete.` };
 }

@@ -535,22 +535,23 @@ describe("cancelling", () => {
     assert.deepEqual(checkCancel({ ...base, status: "APPROVED", startDate: "2026-12-17" }), { ok: true, needsApprovalCancel: false, reverses: true });
   });
 
-  it("keeps cancellation of started leave for HR and Admin", () => {
+  it("keeps cancellation of started leave for HR", () => {
     const own = checkCancel({ ...base, status: "APPROVED", startDate: TODAY });
     assert.equal(own.ok, false);
-    if (!own.ok) assert.match(own.error, /only HR or an Admin/);
+    if (!own.ok) assert.match(own.error, /only HR/);
     assert.equal(checkCancel({ ...base, status: "APPROVED", startDate: "2026-12-10" }).ok, false);
     assert.equal(checkCancel({ ...base, status: "APPROVED", startDate: "2026-12-10", actorIsOwner: false, actorRole: "HR", reason: "Employee was at work" }).ok, true);
   });
 
-  it("asks HR and Admin for a reason when they cancel someone else's leave", () => {
+  it("asks HR for a reason when they cancel someone else's leave", () => {
     const r = checkCancel({ ...base, status: "APPROVED", startDate: "2026-12-21", actorIsOwner: false, actorRole: "HR" });
     assert.equal(r.ok, false);
     if (!r.ok) assert.match(r.error, /give a reason/);
-    assert.equal(checkCancel({ ...base, status: "PENDING", startDate: "2026-12-21", actorIsOwner: false, actorRole: "ADMIN", reason: "Duplicate request" }).ok, true);
+    assert.equal(checkCancel({ ...base, status: "PENDING", startDate: "2026-12-21", actorIsOwner: false, actorRole: "HR", reason: "Duplicate request" }).ok, true);
   });
 
   it("refuses other people, and requests that are already final", () => {
+    assert.equal(checkCancel({ ...base, status: "PENDING", startDate: "2026-12-21", actorIsOwner: false, actorRole: "ADMIN", reason: "no" }).ok, false);
     assert.equal(checkCancel({ ...base, status: "PENDING", startDate: "2026-12-21", actorIsOwner: false, actorRole: "STAFF", reason: "no" }).ok, false);
     assert.equal(checkCancel({ ...base, status: "PENDING", startDate: "2026-12-21", actorIsOwner: false, actorRole: "FINANCE", reason: "no" }).ok, false);
     assert.equal(checkCancel({ ...base, status: "REJECTED", startDate: "2026-12-21" }).ok, false);

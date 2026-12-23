@@ -6,6 +6,7 @@ import { logAudit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { encryptSensitive, getKeyring, isEncryptionConfigured } from "@/modules/employees/sensitive";
 import { canEditOwnContact, NO_EMPLOYEE_MESSAGE, formatAddress } from "./rules";
+import { maybeNotifyOnboardingProgress } from "@/modules/onboarding/progress";
 import { normalizedStatutory, profileSchema } from "./schema";
 
 export interface ProfileActionResult {
@@ -23,10 +24,19 @@ export async function updateOwnProfileAction(_prev: unknown, formData: FormData)
   const user = await requireModule("my-profile");
   const employee = await db.employee.findUnique({
     where: { userId: user.id },
-    select: { id: true, status: true, workEmail: true },
+    select: { id: true, status: true, workEmail: true, userId: true, onboarding: { select: { status: true } } },
   });
   if (!employee) return { error: NO_EMPLOYEE_MESSAGE };
   if (!canEditOwnContact(employee.status)) return { error: "This profile can no longer be edited. Ask HR if a detail needs to change." };
+
+  const onboardingOpen = employee.onboarding?.status === "NOT_STARTED" || employee.onboarding?.status === "IN_PROGRESS";
+  const workEmailInput = text(formData, "workEmail").trim().toLowerCase();
+  if (onboardingOpen && workEmailInput && workEmailInput !== employee.workEmail.toLowerCase()) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(workEmailInput) || workEmailInput.length > 200) return { error: "Enter a valid company email." };
+    const takenEmployee = await db.employee.findFirst({ where: { workEmail: workEmailInput, id: { not: employee.id } }, select: { id: true } });
+    const takenUser = await db.user.findFirst({ where: { email: workEmailInput, id: { not: user.id } }, select: { id: true } });
+    if (takenEmployee || takenUser) return { error: "Another person already uses this company email." };
+  }
 
   const parsed = profileSchema.safeParse({
     personalEmail: text(formData, "personalEmail"),
@@ -58,7 +68,8 @@ export async function updateOwnProfileAction(_prev: unknown, formData: FormData)
     uanNumber: text(formData, "uanNumber"),
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the details and try again." };
-  if (parsed.data.personalEmail && parsed.data.personalEmail === employee.workEmail) {
+  const companyEmail = onboardingOpen && workEmailInput ? workEmailInput : employee.workEmail.toLowerCase();
+  if (parsed.data.personalEmail && parsed.data.personalEmail === companyEmail) {
     return { error: "The personal email must be different from the work email." };
   }
 
@@ -120,6 +131,7 @@ export async function updateOwnProfileAction(_prev: unknown, formData: FormData)
   };
 
   await db.$transaction(async (tx) => {
+    const nextWorkEmail = onboardingOpen && workEmailInput ? workEmailInput : employee.workEmail;
     await tx.employee.update({
       where: { id: employee.id },
       data: {
@@ -128,8 +140,12 @@ export async function updateOwnProfileAction(_prev: unknown, formData: FormData)
         address: permanentText,
         emergencyContactName: parsed.data.emergencyContactName ?? null,
         emergencyContactPhone: parsed.data.emergencyContactPhone ?? null,
+        workEmail: nextWorkEmail,
       },
     });
+    if (nextWorkEmail !== employee.workEmail) {
+      await tx.user.update({ where: { id: user.id }, data: { email: nextWorkEmail } });
+    }
     await tx.employeeProfileDetails.upsert({
       where: { employeeId: employee.id },
       create: { employeeId: employee.id, ...details },
@@ -170,5 +186,6 @@ export async function updateOwnProfileAction(_prev: unknown, formData: FormData)
   });
   revalidatePath("/modules/my-profile");
   revalidatePath("/modules/employees");
+  await maybeNotifyOnboardingProgress(user.id);
   return { ok: true, message: "Your profile was saved." };
 }

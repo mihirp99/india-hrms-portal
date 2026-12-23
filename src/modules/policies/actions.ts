@@ -299,6 +299,8 @@ export async function acknowledgePolicyAction(policyIdInput: string): Promise<Po
   });
 
   revalidatePolicy(policy.id);
+  const { maybeNotifyOnboardingProgress } = await import("@/modules/onboarding/progress");
+  await maybeNotifyOnboardingProgress(user.id);
   return {
     ok: true,
     message: `Thank you. You have acknowledged "${policy.title}" version ${latest.version}.`,
