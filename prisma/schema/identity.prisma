@@ -1,6 +1,7 @@
 // Module owner: Mihir (core). Identity = users, roles, audit trail.
 
 enum Role {
+  SUPER_ADMIN
   ADMIN
   HR
   FINANCE
@@ -12,6 +13,7 @@ enum UserStatus {
   ACTIVE
   LOCKED
   DEACTIVATED
+  DELETED
 }
 
 model User {

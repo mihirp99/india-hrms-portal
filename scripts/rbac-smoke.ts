@@ -84,14 +84,15 @@ async function main() {
 
     check(`${role}: /change-password is reachable when signed in`, (await get("/change-password", cookie)).status === 200);
     check(`${role}: /api/me is 200`, (await get("/api/me", cookie)).status === 200);
+    const adminApi = role === "ADMIN" || role === "SUPER_ADMIN";
     check(
-      `${role}: /api/admin/users is ${role === "ADMIN" ? "200" : "403"}`,
-      (await get("/api/admin/users", cookie)).status === (role === "ADMIN" ? 200 : 403),
+      `${role}: /api/admin/users is ${adminApi ? "200" : "403"}`,
+      (await get("/api/admin/users", cookie)).status === (adminApi ? 200 : 403),
     );
 
     for (const r of ROLES) {
       const res = await get(ROLE_HOME[r], cookie);
-      if (r === role) check(`${role}: own dashboard ${ROLE_HOME[r]} is 200`, res.status === 200, `status ${res.status}`);
+      if (ROLE_HOME[r] === ROLE_HOME[role]) check(`${role}: own dashboard ${ROLE_HOME[role]} is 200`, res.status === 200, `status ${res.status}`);
       else check(`${role}: ${ROLE_HOME[r]} is blocked`, isRedirectTo(res, "/forbidden"), `status ${res.status} ${res.location}`);
     }
 
@@ -107,12 +108,12 @@ async function main() {
     check(`${role}: /api/holidays is ${role === "IT_ADMIN" ? "403" : "200"}`, (await get("/api/holidays", cookie)).status === (role === "IT_ADMIN" ? 403 : 200));
     check(`${role}: /api/announcements is ${role === "IT_ADMIN" ? "403" : "200"}`, (await get("/api/announcements", cookie)).status === (role === "IT_ADMIN" ? 403 : 200));
     const outbox = await get("/modules/notifications/outbox", cookie);
-    if (role === "ADMIN") check("ADMIN: /modules/notifications/outbox is 200", outbox.status === 200, `status ${outbox.status}`);
+    if (role === "ADMIN" || role === "SUPER_ADMIN") check(`${role}: /modules/notifications/outbox is 200`, outbox.status === 200, `status ${outbox.status}`);
     else check(`${role}: /modules/notifications/outbox is blocked`, isRedirectTo(outbox, "/forbidden"), `status ${outbox.status} ${outbox.location}`);
 
-    // Approvals: HR and Finance have the page. Staff, Admin and IT Admin are sent to /forbidden.
+    // Approvals: Super Admin, HR and Finance have the page. Staff, Admin and IT Admin are sent to /forbidden.
     // an unknown request id is a 404 for everyone (the same answer as "not yours to see").
-    const approvalsOpen = role === "HR" || role === "FINANCE";
+    const approvalsOpen = role === "SUPER_ADMIN" || role === "HR" || role === "FINANCE";
     for (const tab of ["todo", "mine", "all"]) {
       const res = await get(`/modules/approvals?tab=${tab}`, cookie);
       if (approvalsOpen) check(`${role}: /modules/approvals?tab=${tab} is 200`, res.status === 200, `status ${res.status}`);
@@ -128,9 +129,9 @@ async function main() {
     // (so an unknown id is not even a 404 for Staff). Finance is sent to /forbidden on new and edit, including
     // an unknown edit id, before the record is looked up.
     const unknownEmployee = "00000000-0000-4000-8000-000000000000";
-    const staffBlocked = role !== "ADMIN" && role !== "HR";
-    const canViewEmployees = role === "ADMIN" || role === "HR" || role === "FINANCE";
-    const canManageEmployees = role === "ADMIN" || role === "HR";
+    const staffBlocked = role !== "ADMIN" && role !== "SUPER_ADMIN" && role !== "HR";
+    const canViewEmployees = role === "SUPER_ADMIN" || role === "ADMIN" || role === "HR" || role === "FINANCE";
+    const canManageEmployees = role === "SUPER_ADMIN" || role === "ADMIN" || role === "HR";
     const employeeViewPages: Array<[string, number]> = [
       ["/modules/employees?q=asha&status=ACTIVE&page=2", 200],
       [`/modules/employees/${unknownEmployee}`, 404],
@@ -190,8 +191,8 @@ async function main() {
       [`/modules/leave/balances/${unknownEmployee}`, 404],
       ["/modules/leave/balances/not-an-id", 404],
     ];
-    const leaveOpen = role === "HR" || role === "FINANCE" || role === "STAFF";
-    const leaveManage = role === "HR";
+    const leaveOpen = role === "SUPER_ADMIN" || role === "HR" || role === "FINANCE" || role === "STAFF";
+    const leaveManage = role === "HR" || role === "SUPER_ADMIN";
     for (const [path, allowedStatus] of leavePages) {
       const res = await get(path, cookie);
       if (!leaveOpen || (!leaveManage && (path.includes("/types") || path.includes("/balances") || path.includes("/requests") || path.includes("/calendar")))) {
@@ -241,14 +242,14 @@ async function main() {
       check(`${role}: unknown document file is 404`, (await get("/api/documents/00000000-0000-4000-8000-000000000000/file", cookie)).status === 404);
     }
 
-    const peopleAttendance = role === "HR" || role === "FINANCE" || role === "STAFF";
+    const peopleAttendance = role === "SUPER_ADMIN" || role === "HR" || role === "FINANCE" || role === "STAFF";
     const regHome = await getBody("/modules/regularisation", cookie);
     if (!peopleAttendance) check(`${role}: /modules/regularisation is blocked`, isRedirectTo(await get("/modules/regularisation", cookie), "/forbidden"));
     else {
       check(`${role}: /modules/regularisation is 200`, regHome.status === 200, `status ${regHome.status}`);
       check(`${role}: regularisation shows My requests`, regHome.text.includes("My requests"));
       const regAll = await get("/modules/regularisation/requests", cookie);
-      if (role !== "HR") check(`${role}: /modules/regularisation/requests is blocked`, isRedirectTo(regAll, "/forbidden"), `status ${regAll.status} ${regAll.location}`);
+      if (role !== "HR" && role !== "SUPER_ADMIN") check(`${role}: /modules/regularisation/requests is blocked`, isRedirectTo(regAll, "/forbidden"), `status ${regAll.status} ${regAll.location}`);
       else check(`${role}: /modules/regularisation/requests is 200`, regAll.status === 200, `status ${regAll.status}`);
       check(`${role}: unknown regularisation is 404`, (await get("/modules/regularisation/00000000-0000-4000-8000-000000000000", cookie)).status === 404);
       check(`${role}: malformed regularisation id is 404`, (await get("/modules/regularisation/not-an-id", cookie)).status === 404);
@@ -259,9 +260,10 @@ async function main() {
     else {
       check(`${role}: /modules/wfh is 200`, wfhHome.status === 200, `status ${wfhHome.status}`);
       check(`${role}: /modules/wfh shows My requests`, wfhHome.text.includes("My requests"));
-      check(`${role}: WFH management tab is ${role === "HR" ? "shown" : "hidden"}`, role === "HR" ? wfhHome.text.includes("/modules/wfh/requests") : !wfhHome.text.includes("/modules/wfh/requests"));
+      const wfhManage = role === "HR" || role === "SUPER_ADMIN";
+      check(`${role}: WFH management tab is ${wfhManage ? "shown" : "hidden"}`, wfhManage ? wfhHome.text.includes("/modules/wfh/requests") : !wfhHome.text.includes("/modules/wfh/requests"));
       const wfhAll = await get("/modules/wfh/requests", cookie);
-      if (role !== "HR") check(`${role}: /modules/wfh/requests is blocked`, isRedirectTo(wfhAll, "/forbidden"), `status ${wfhAll.status} ${wfhAll.location}`);
+      if (!wfhManage) check(`${role}: /modules/wfh/requests is blocked`, isRedirectTo(wfhAll, "/forbidden"), `status ${wfhAll.status} ${wfhAll.location}`);
       else check(`${role}: /modules/wfh/requests is 200`, wfhAll.status === 200, `status ${wfhAll.status}`);
       check(`${role}: unknown WFH request is 404`, (await get("/modules/wfh/00000000-0000-4000-8000-000000000000", cookie)).status === 404);
       check(`${role}: malformed WFH request id is 404`, (await get("/modules/wfh/not-an-id", cookie)).status === 404);
@@ -269,7 +271,9 @@ async function main() {
 
     const profile = await getBody("/modules/my-profile", cookie);
     check(`${role}: /modules/my-profile is 200`, profile.status === 200, `status ${profile.status}`);
-    if (profile.text.includes("Statutory and identity")) {
+    if (role === "SUPER_ADMIN") {
+      check("SUPER_ADMIN: my profile hides statutory details", !profile.text.includes("Statutory and identity"));
+    } else if (profile.text.includes("Statutory and identity")) {
       check(`${role}: my profile shows the person's own statutory section`, true);
     } else {
       check(`${role}: unlinked profile asks the person to contact HR`, profile.text.includes("not linked to an employee record"));
@@ -285,7 +289,7 @@ async function main() {
     }
 
     const settingsPage = await get("/modules/settings", cookie);
-    if (role === "ADMIN") check("ADMIN: /modules/settings is 200", settingsPage.status === 200, `status ${settingsPage.status}`);
+    if (role === "ADMIN" || role === "SUPER_ADMIN") check(`${role}: /modules/settings is 200`, settingsPage.status === 200, `status ${settingsPage.status}`);
     else check(`${role}: /modules/settings is blocked`, isRedirectTo(settingsPage, "/forbidden"), `status ${settingsPage.status} ${settingsPage.location}`);
 
     const announcements = await getBody("/modules/announcements", cookie);

@@ -8,7 +8,7 @@ import { loadOpsDashboard } from "@/modules/dashboard/queries";
 export const metadata: Metadata = { title: "Admin dashboard" };
 
 export default async function AdminDashboardPage() {
-  const user = await requireRole("ADMIN");
+  const user = await requireRole("ADMIN", "SUPER_ADMIN");
   const data = await loadOpsDashboard(user);
   const now = new Date();
   const [employees, activeLogins, locked, onboarding] = await Promise.all([
@@ -20,6 +20,7 @@ export default async function AdminDashboardPage() {
   return (
     <AdminDashboardView
       variant="admin"
+      actorRole={user.role === "SUPER_ADMIN" ? "SUPER_ADMIN" : "ADMIN"}
       openModules={openModuleKeys(user)}
       data={{
         ...data,

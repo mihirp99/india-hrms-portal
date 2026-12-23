@@ -70,6 +70,6 @@ const SAMPLE: DashboardData = {
 
 export default async function DashboardMockupPage() {
   if (process.env.NODE_ENV === "production") notFound();
-  await requireRole("ADMIN");
+  await requireRole("ADMIN", "SUPER_ADMIN");
   return <AdminDashboardView data={SAMPLE} showSources />;
 }
