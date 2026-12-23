@@ -41,7 +41,7 @@ function CreateUserDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth="sm" aria-labelledby="create-user-title">
+    <Dialog open onClose={onClose} fullWidth maxWidth="md" aria-labelledby="create-user-title">
       <form action={formAction} noValidate>
         <DialogTitle id="create-user-title">Add a portal user</DialogTitle>
         <DialogContent>

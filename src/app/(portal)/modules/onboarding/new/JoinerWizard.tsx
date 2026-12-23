@@ -17,6 +17,7 @@ import { LinkButton } from "@/components/LinkButton";
 import { registerJoinerAction, type JoinerActionResult } from "@/modules/onboarding/actions";
 import EmployeeForm, { Section, type FormOption } from "../../employees/EmployeeForm";
 import TempPasswordDialog from "../../users/TempPasswordDialog";
+import WelcomeEmailEditor from "../../employees/WelcomeEmailEditor";
 
 interface Props {
   departments: FormOption[];
@@ -229,9 +230,11 @@ function OnboardingOptions({ templates, loginRoles, hasLogin, errors = {} }: { t
             <Alert severity="info" variant="outlined">
               A one-time temporary password is shown to you on the next screen. Share it privately; the person must choose their own password at first sign-in.
             </Alert>
-            <FormControlLabel control={<Checkbox name="sendWelcome" defaultChecked />} label="Send a welcome message (in the portal and by email). It never contains the password: it says HR will share it separately." />
           </Stack>
         )}
+        <Box sx={{ mt: 2 }}>
+          <WelcomeEmailEditor />
+        </Box>
       </Box>
     </>
   );

@@ -120,6 +120,7 @@ export default async function EmployeeDetailPage({ params, searchParams }: PageP
       {one("created") === "1" && (
         <Alert severity="success" variant="outlined">
           {name} was added as {employee.employeeCode}. Next: set a reporting manager, or create a portal login so they can sign in.
+          {one("welcome") === "sent" ? " The welcome email was sent." : one("welcome") === "failed" ? " The welcome email could not be sent. You can send it again after creating the portal login, from New joiner." : ""}
         </Alert>
       )}
       {one("saved") === "1" && (

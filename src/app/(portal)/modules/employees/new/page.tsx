@@ -9,7 +9,8 @@ import { createEmployeeAction } from "@/modules/employees/actions";
 import { listFormOptions, listManagerOptions } from "@/modules/employees/queries";
 import { EMPLOYEE_ROLES } from "@/modules/employees/rules";
 import { isEncryptionConfigured } from "@/modules/employees/sensitive";
-import EmployeeForm from "../EmployeeForm";
+import EmployeeForm, { Section } from "../EmployeeForm";
+import WelcomeEmailEditor from "../WelcomeEmailEditor";
 
 export const metadata: Metadata = { title: "Add employee" };
 
@@ -29,7 +30,7 @@ export default async function NewEmployeePage() {
           Add employee
         </Typography>
         <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-          Create the employee record. The employee code (for example SCI-0001) is generated automatically. A portal login can be created afterwards from the Portal access tab.
+          Create the employee record. The employee code (for example SCI-0001) is generated automatically. You can edit the welcome email before it is sent. A portal login can be created afterwards from the Portal access tab.
         </Typography>
       </Box>
       {missing.length > 0 && (
@@ -46,6 +47,11 @@ export default async function NewEmployeePage() {
         managers={managers}
         encryptionConfigured={isEncryptionConfigured()}
         cancelHref="/modules/employees"
+        extraSections={
+          <Section id="welcome" step={5} title="Welcome email" description="Sent to the work email, and to the personal email if one is entered. You can edit the template before it goes out.">
+            <WelcomeEmailEditor />
+          </Section>
+        }
       />
     </Stack>
   );
