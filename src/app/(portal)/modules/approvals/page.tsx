@@ -46,7 +46,7 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/module
             Decide requests that are waiting for you, and follow the progress of your own. Every decision is recorded and the people involved are told. Times are in India Standard Time.
           </Typography>
         </Box>
-        {user.role === "ADMIN" && filters.tab === "all" && <CreateSampleButton />}
+        {(user.role === "ADMIN" || user.role === "SUPER_ADMIN") && filters.tab === "all" && <CreateSampleButton />}
       </Box>
 
       <ApprovalsTabs active={filters.tab} pendingCount={pending.length} showAll={showAll} />

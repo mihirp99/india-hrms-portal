@@ -1,21 +1,19 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Checkbox from "@mui/material/Checkbox";
 import Chip from "@mui/material/Chip";
-import FormControlLabel from "@mui/material/FormControlLabel";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TextField, { type TextFieldProps } from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import Lock from "@mui/icons-material/Lock";
 import { LinkButton } from "@/components/LinkButton";
 import type { EmployeeActionResult } from "@/modules/employees/actions";
 import { EMPLOYMENT_TYPE_LABELS, EMPLOYMENT_TYPES, GENDER_LABELS, GENDERS, WORK_MODE_LABELS, WORK_MODES } from "@/modules/employees/schema";
-import { SENSITIVE_LABELS, type SensitiveField } from "@/modules/employees/sensitive-fields";
+import TempPasswordDialog from "../users/TempPasswordDialog";
 
 export interface FormOption {
   id: string;
@@ -53,9 +51,6 @@ interface Props {
   designations: FormOption[];
   locations: FormOption[];
   managers: FormOption[];
-  encryptionConfigured: boolean;
-  /** Edit only: which sensitive fields already have a stored value (never the value). */
-  storedSensitive?: SensitiveField[];
   cancelHref: string;
   /** Other modules (the New joiner wizard) can change the button text and add their own fields before the buttons. */
   submitLabel?: string;
@@ -85,8 +80,16 @@ export function Section({ id, step, title, description, children }: { id: string
   );
 }
 
-export default function EmployeeForm({ mode, action, initial = {}, departments, designations, locations, managers, encryptionConfigured, storedSensitive = [], cancelHref, submitLabel, extraSections }: Props) {
-  const [state, formAction, pending] = useActionState(action, emptyState);
+export default function EmployeeForm({ mode, action, initial = {}, departments, designations, locations, managers, cancelHref, submitLabel, extraSections }: Props) {
+  const router = useRouter();
+  const [credentials, setCredentials] = useState<EmployeeActionResult | null>(null);
+  const submit = async (prev: EmployeeActionResult, formData: FormData): Promise<EmployeeActionResult> => {
+    const result = await action(prev, formData);
+    if (result.redirectTo && result.tempPassword) setCredentials(result);
+    else if (result.redirectTo && !result.message) router.push(result.redirectTo);
+    return result;
+  };
+  const [state, formAction, pending] = useActionState(submit, emptyState);
   const formRef = useRef<HTMLFormElement>(null);
   const errors = state.fieldErrors ?? {};
 
@@ -96,7 +99,7 @@ export default function EmployeeForm({ mode, action, initial = {}, departments, 
     formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
   }, [state]);
 
-  const field = (name: keyof EmployeeFormValues | SensitiveField | "clearSensitive", label: string, extra: Partial<TextFieldProps> = {}): TextFieldProps => ({
+  const field = (name: keyof EmployeeFormValues, label: string, extra: Partial<TextFieldProps> = {}): TextFieldProps => ({
     name,
     label,
     fullWidth: true,
@@ -122,10 +125,9 @@ export default function EmployeeForm({ mode, action, initial = {}, departments, 
   );
 
   const fromOptions = (list: FormOption[]) => list.map((o) => ({ value: o.id, label: o.label }));
-  const sensitiveHint = (name: SensitiveField) => (storedSensitive.includes(name) ? "A value is stored. Leave blank to keep it, or type a new one to replace it." : undefined);
-  const sensitiveDisabled = !encryptionConfigured;
 
   return (
+    <>
     <Box
       component="form"
       ref={formRef}
@@ -143,7 +145,6 @@ export default function EmployeeForm({ mode, action, initial = {}, departments, 
             ["basic", "1 Basic"],
             ["employment", "2 Employment"],
             ["contact", "3 Contact"],
-            ["sensitive", "4 Sensitive"],
           ].map(([id, label]) => (
             <Chip key={id} label={label} component="a" href={`#${id}`} clickable variant="outlined" size="small" />
           ))}
@@ -152,6 +153,16 @@ export default function EmployeeForm({ mode, action, initial = {}, departments, 
         {state.error && (
           <Alert severity="error" role="alert" id="employee-form-error">
             {state.error}
+          </Alert>
+        )}
+        {state.message && !state.tempPassword && (
+          <Alert severity="warning" role="status">
+            {state.message}
+            {state.redirectTo && (
+              <Button size="small" onClick={() => router.push(state.redirectTo!)} sx={{ ml: 1 }}>
+                Continue
+              </Button>
+            )}
           </Alert>
         )}
 
@@ -191,27 +202,6 @@ export default function EmployeeForm({ mode, action, initial = {}, departments, 
           </Box>
         </Section>
 
-        <Section id="sensitive" step={4} title="Sensitive details" description="Optional. PAN, Aadhaar and UAN are encrypted in the database. Admin, HR and Finance can reveal them.">
-          <Box sx={{ gridColumn: { md: "1 / -1" } }}>
-            <Alert severity={encryptionConfigured ? "info" : "warning"} variant="outlined" icon={<Lock fontSize="inherit" />}>
-              {encryptionConfigured
-                ? "These values are stored encrypted (AES-256-GCM), shown masked such as XXXXXX1234, and every time someone reveals one it is recorded in the audit trail."
-                : "Sensitive details are switched off because the encryption key (FIELD_ENCRYPTION_KEY) is not configured on this server. Everything else can still be saved."}
-            </Alert>
-          </Box>
-          <TextField {...field("panNumber", "PAN", { helperText: errors.panNumber ?? sensitiveHint("panNumber") ?? "For example ABCDE1234F.", disabled: sensitiveDisabled })} slotProps={{ htmlInput: { style: { textTransform: "uppercase" }, autoComplete: "off", maxLength: 12 } }} />
-          <TextField {...field("aadhaarLast4", "Aadhaar - last 4 digits", { helperText: errors.aadhaarLast4 ?? sensitiveHint("aadhaarLast4") ?? "Only the last 4 digits are stored, never the full number.", disabled: sensitiveDisabled })} slotProps={{ htmlInput: { inputMode: "numeric", maxLength: 4, autoComplete: "off" } }} />
-          <TextField {...field("uanNumber", "UAN (provident fund)", { helperText: errors.uanNumber ?? sensitiveHint("uanNumber") ?? "12 digits.", disabled: sensitiveDisabled })} slotProps={{ htmlInput: { inputMode: "numeric", autoComplete: "off", maxLength: 14 } }} />
-          {mode === "edit" && storedSensitive.length > 0 && (
-            <Box sx={{ gridColumn: { md: "1 / -1" } }}>
-              <FormControlLabel
-                control={<Checkbox name="clearSensitive" value="true" />}
-                label={`Remove all stored sensitive details (${storedSensitive.map((f) => SENSITIVE_LABELS[f]).join(", ")})`}
-              />
-            </Box>
-          )}
-        </Section>
-
         {extraSections}
 
         <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap", position: "sticky", bottom: 0, py: 1.5, bgcolor: "background.default", zIndex: 1 }}>
@@ -224,5 +214,19 @@ export default function EmployeeForm({ mode, action, initial = {}, departments, 
         </Box>
       </Stack>
     </Box>
+    {credentials?.tempPassword && credentials.userName && credentials.userEmail && (
+      <TempPasswordDialog
+        title="Portal login created"
+        name={credentials.userName}
+        email={credentials.userEmail}
+        password={credentials.tempPassword}
+        onClose={() => {
+          const next = credentials.redirectTo;
+          setCredentials(null);
+          if (next) router.push(next);
+        }}
+      />
+    )}
+    </>
   );
 }

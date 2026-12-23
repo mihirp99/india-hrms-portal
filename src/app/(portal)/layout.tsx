@@ -95,7 +95,7 @@ function buildNav(user: CurrentUser, pendingApprovals: number, myOnboardingTasks
   }
 
   // People outside the Admin/HR onboarding module (a reporting manager, Finance) still reach their own onboarding tasks.
-  if (role !== "ADMIN" && role !== "HR" && myOnboardingTasks > 0) {
+  if (role !== "ADMIN" && role !== "SUPER_ADMIN" && role !== "HR" && myOnboardingTasks > 0) {
     nav.push({ key: "onboarding-tasks", label: "My onboarding tasks", href: "/modules/onboarding/my-tasks", status: "live", badge: myOnboardingTasks });
   }
   return nav;
