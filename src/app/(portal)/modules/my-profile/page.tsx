@@ -20,7 +20,7 @@ import {
   formatIndianMobile,
 } from "@/modules/employees/schema";
 import { getOwnProfile } from "@/modules/my-profile/queries";
-import { canEditOwnContact, NO_EMPLOYEE_MESSAGE } from "@/modules/my-profile/rules";
+import { canEditOwnContact, canViewOwnStatutory, NO_EMPLOYEE_MESSAGE } from "@/modules/my-profile/rules";
 import { PersonAvatar, StatusChip } from "@/app/(portal)/modules/employees/EmployeeParts";
 import ProfileEditor, { ReadOnlyFact } from "./ProfileEditor";
 
@@ -135,18 +135,23 @@ export default async function MyProfilePage() {
               currentState: details.currentState ?? "",
               currentCity: details.currentCity ?? "",
               currentPin: details.currentPin ?? "",
-              masks: {
-                panNumber: details.masks.panNumber,
-                aadhaarLast4: details.masks.aadhaarLast4,
-                uanNumber: details.masks.uanNumber,
-              },
-              documents: details.documents.map((doc) => ({
-                id: doc.id,
-                kind: doc.kind,
-                originalName: doc.originalName,
-                contentType: doc.contentType,
-                byteSize: doc.byteSize,
-              })),
+              hideStatutory: !canViewOwnStatutory(user.role),
+              masks: canViewOwnStatutory(user.role)
+                ? {
+                    panNumber: details.masks.panNumber,
+                    aadhaarLast4: details.masks.aadhaarLast4,
+                    uanNumber: details.masks.uanNumber,
+                  }
+                : {},
+              documents: canViewOwnStatutory(user.role)
+                ? details.documents.map((doc) => ({
+                    id: doc.id,
+                    kind: doc.kind,
+                    originalName: doc.originalName,
+                    contentType: doc.contentType,
+                    byteSize: doc.byteSize,
+                  }))
+                : [],
               legacyAddress: profile.address ?? "",
               canEdit: canEditOwnContact(profile.status),
             }}

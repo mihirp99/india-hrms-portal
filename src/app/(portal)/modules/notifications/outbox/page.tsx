@@ -36,7 +36,7 @@ function href(filters: OutboxFilters, page: number): string {
 
 /** Admin-only: every email the portal tried to send, with its outcome. Registered under the notifications module but restricted to Admin. */
 export default async function EmailOutboxPage({ searchParams }: PageProps<"/modules/notifications/outbox">) {
-  await requireRole("ADMIN");
+  await requireRole("ADMIN", "SUPER_ADMIN");
   const filters = parseOutboxFilters(await searchParams);
   const { rows, total, pages, page, counts } = await listOutbox(filters);
   const configured = isEmailConfigured();

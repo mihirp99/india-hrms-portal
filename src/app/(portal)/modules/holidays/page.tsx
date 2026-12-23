@@ -16,7 +16,7 @@ export default async function HolidaysPage({ searchParams }: PageProps<"/modules
   const thisYear = currentYearIST();
   const year = parseYear(Array.isArray(params.year) ? params.year[0] : params.year, thisYear);
   const holidays = await listHolidaysForYear(year);
-  const canEdit = user.role === "ADMIN" || user.role === "HR";
+  const canEdit = user.role === "ADMIN" || user.role === "SUPER_ADMIN" || user.role === "HR";
 
   return (
     <Stack spacing={3}>

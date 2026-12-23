@@ -68,6 +68,8 @@ export interface ProfileEditorData {
   documents: { id: string; kind: ProfileDocumentKind; originalName: string; contentType: string; byteSize: number }[];
   legacyAddress: string;
   canEdit: boolean;
+  /** Super Admin must not see PAN, Aadhaar or UAN, including on their own profile. */
+  hideStatutory?: boolean;
 }
 
 const initial: ProfileActionResult = {};
@@ -277,6 +279,7 @@ export default function ProfileEditor({ data }: { data: ProfileEditorData }) {
           <InfoCard icon={<HomeOutlined fontSize="small" />} label="Permanent address" value={[data.permanentLine1, data.permanentLine2, data.permanentCity, data.permanentState, data.permanentPin, data.permanentCountry].filter(Boolean).join(", ") || data.legacyAddress} />
           <InfoCard icon={<LocationOnOutlined fontSize="small" />} label="Current address" value={data.currentSameAsPermanent ? "Same as permanent address" : [data.currentLine1, data.currentLine2, data.currentCity, data.currentState, data.currentPin, data.currentCountry].filter(Boolean).join(", ")} />
         </Section>
+        {!data.hideStatutory && (
         <Section title="Statutory and identity" icon={<BadgeOutlined fontSize="small" />}>
           <InfoCard icon={<BadgeOutlined fontSize="small" />} label="PAN" value={data.masks.panNumber ?? "Not on file"} hint="Shown masked" />
           <InfoCard icon={<BadgeOutlined fontSize="small" />} label="Aadhaar" value={data.masks.aadhaarLast4 ?? "Not on file"} hint="Only the last 4 digits are stored" />
@@ -285,6 +288,7 @@ export default function ProfileEditor({ data }: { data: ProfileEditorData }) {
           <DocumentRow kind="AADHAAR" documents={data.documents} canEdit={data.canEdit} />
           <DocumentRow kind="UAN" documents={data.documents} canEdit={data.canEdit} />
         </Section>
+        )}
         <Section title="Emergency contact" icon={<ContactPhoneOutlined fontSize="small" />}>
           <InfoCard icon={<PersonOutlined fontSize="small" />} label="Name" value={data.emergencyContactName} />
           <InfoCard icon={<FamilyRestroomOutlined fontSize="small" />} label="Relationship" value={data.emergencyContactRelation} />
@@ -376,11 +380,13 @@ export default function ProfileEditor({ data }: { data: ProfileEditorData }) {
         <TextField name="currentCity" label="City" value={form.currentCity} onChange={(e) => set("currentCity", e.target.value)} disabled={pending} slotProps={{ htmlInput: { readOnly: form.currentSameAsPermanent } }} fullWidth />
         <TextField name="currentPin" label="PIN / ZIP code" value={form.currentPin} onChange={(e) => set("currentPin", e.target.value)} disabled={pending} slotProps={{ htmlInput: { readOnly: form.currentSameAsPermanent } }} fullWidth />
       </Section>
+      {!data.hideStatutory && (
       <Section title="Statutory and identity" icon={<BadgeOutlined fontSize="small" />}>
         <TextField name="panNumber" label="PAN number" value={form.panNumber} onChange={(e) => set("panNumber", e.target.value)} helperText={form.masks.panNumber ? `Saved as ${form.masks.panNumber}. Leave blank to keep it.` : "For example ABCDE1234F."} disabled={pending} fullWidth autoComplete="off" />
         <TextField name="aadhaarNumber" label="Aadhaar number" value={form.aadhaarNumber} onChange={(e) => set("aadhaarNumber", e.target.value)} helperText={form.masks.aadhaarLast4 ? `Saved as ${form.masks.aadhaarLast4}. Only the last 4 digits are stored. Leave blank to keep it.` : "12 digits. Only the last 4 digits are stored."} disabled={pending} fullWidth autoComplete="off" />
         <TextField name="uanNumber" label="UAN" value={form.uanNumber} onChange={(e) => set("uanNumber", e.target.value)} helperText={form.masks.uanNumber ? `Saved as ${form.masks.uanNumber}. Leave blank to keep it.` : "12 digits."} disabled={pending} fullWidth autoComplete="off" />
       </Section>
+      )}
       <Section title="Emergency contact" icon={<ContactPhoneOutlined fontSize="small" />}>
         <TextField name="emergencyContactName" label="Emergency contact name" value={form.emergencyContactName} onChange={(e) => set("emergencyContactName", e.target.value)} disabled={pending} fullWidth />
         <TextField name="emergencyContactRelation" label="Relationship" value={form.emergencyContactRelation} onChange={(e) => set("emergencyContactRelation", e.target.value)} disabled={pending} fullWidth />
