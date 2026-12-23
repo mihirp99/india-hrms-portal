@@ -85,13 +85,14 @@ export async function listFormOptions(include: { departmentId?: string; designat
 }
 
 /** Current employees who can be chosen as a manager (everyone who has not exited), optionally without one person. */
-export async function listManagerOptions(excludeId?: string): Promise<Option[]> {
+export async function listManagerOptions(excludeId?: string, opts: { withCode?: boolean } = {}): Promise<Option[]> {
   const rows = await db.employee.findMany({
     where: { status: { not: "EXITED" }, ...(excludeId ? { id: { not: excludeId } } : {}) },
     orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
     select: { id: true, employeeCode: true, firstName: true, lastName: true },
   });
-  return rows.map((r) => ({ id: r.id, label: `${r.firstName} ${r.lastName} (${r.employeeCode})` }));
+  const withCode = opts.withCode !== false;
+  return rows.map((r) => ({ id: r.id, label: withCode ? `${r.firstName} ${r.lastName} (${r.employeeCode})` : `${r.firstName} ${r.lastName}` }));
 }
 
 /** Everybody's manager id, for loop detection and the reporting line. Small table, one cheap query. */
@@ -116,7 +117,7 @@ export async function getEmployee(id: string) {
       createdBy: { select: { name: true } },
       onboarding: { select: { id: true, status: true } },
       sensitive: {
-        select: { panNumberEnc: true, aadhaarLast4Enc: true, bankAccountNumberEnc: true, bankIfscEnc: true, bankNameEnc: true, uanNumberEnc: true, updatedAt: true },
+        select: { panNumberEnc: true, aadhaarLast4Enc: true, uanNumberEnc: true, updatedAt: true },
       },
     },
   });

@@ -6,7 +6,7 @@ import { canManageLeave } from "./rules";
 
 /**
  * The leave module is open to every signed-in role (registry), but its management screens (team calendar, all requests,
- * balances, leave types) are for Admin and HR only. Everybody else is sent to /forbidden and the attempt is audited.
+ * balances, leave types) are for HR only. Everybody else is sent to /forbidden and the attempt is audited.
  */
 export async function requireLeaveManager(): Promise<CurrentUser> {
   const user = await requireModule("leave");

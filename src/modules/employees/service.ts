@@ -4,6 +4,7 @@ import { logAudit } from "@/lib/audit";
 import { FieldEncryptionError } from "@/lib/crypto/field-encryption";
 import { db } from "@/lib/db";
 import { ROLES, ROLE_LABELS, type Role } from "@/lib/rbac/roles";
+import { defaultModuleKeys } from "@/modules/users/modules";
 import { prepareNewUser } from "@/modules/users/provision";
 import { assignableLoginRoles, checkManagerEligible, fullName, nextEmployeeCode, EMPLOYEE_CODE_PREFIX } from "./rules";
 import { buildEmployeeSchema, fieldErrorsOf, isoToDbDate, istToday, providedSensitiveFields, sensitiveSchema, type EmployeeInput, type FieldErrors } from "./schema";
@@ -156,9 +157,13 @@ export async function createLoginForEmployee(actor: { id: string; role: Role }, 
 
   const name = fullName(employee);
   const { data, tempPassword } = await prepareNewUser({ name, email: employee.workEmail.toLowerCase(), role });
+  const modules = defaultModuleKeys(role);
   try {
     const created = await db.$transaction(async (tx) => {
-      const newUser = await tx.user.create({ data, select: { id: true, email: true, role: true } });
+      const newUser = await tx.user.create({
+        data: { ...data, moduleAccessRestricted: true, moduleAccess: { create: modules.map((moduleKey) => ({ moduleKey })) } },
+        select: { id: true, email: true, role: true },
+      });
       const linked = await tx.employee.updateMany({ where: { id: employee.id, userId: null }, data: { userId: newUser.id } });
       if (linked.count !== 1) throw new Error("ALREADY_LINKED");
       return newUser;

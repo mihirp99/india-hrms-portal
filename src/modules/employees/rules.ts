@@ -15,9 +15,14 @@ export function canManageEmployees(role: Role): boolean {
   return EMPLOYEE_ROLES.includes(role);
 }
 
+/** Admin, HR and Finance may reveal PAN, Aadhaar and UAN. The values stay masked until then. */
+export function canRevealSensitive(role: Role): boolean {
+  return role === "ADMIN" || role === "HR" || role === "FINANCE";
+}
+
 /** Roles a person may give to a portal login they create for an employee. HR can only create ordinary Staff logins. */
 export function assignableLoginRoles(actorRole: Role): readonly Role[] {
-  return actorRole === "ADMIN" ? ["STAFF", "HR", "FINANCE", "ADMIN"] : actorRole === "HR" ? ["STAFF"] : [];
+  return actorRole === "ADMIN" ? ["STAFF", "HR", "FINANCE", "IT_ADMIN", "ADMIN"] : actorRole === "HR" ? ["STAFF"] : [];
 }
 
 // ------------------------------------------------------------------ employee code

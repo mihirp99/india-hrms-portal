@@ -180,23 +180,17 @@ describe("sensitive schema (Indian formats)", () => {
     const parsed = sensitiveSchema.parse({
       panNumber: " abcde1234f ",
       aadhaarLast4: "1234",
-      bankAccountNumber: "1234 5678 9012",
-      bankIfsc: "hdfc0001234",
-      bankName: "  HDFC   Bank ",
       uanNumber: "1000 2000 3000",
     });
     assert.deepEqual(parsed, {
       panNumber: "ABCDE1234F",
       aadhaarLast4: "1234",
-      bankAccountNumber: "123456789012",
-      bankIfsc: "HDFC0001234",
-      bankName: "HDFC Bank",
       uanNumber: "100020003000",
     });
   });
 
   it("everything is optional; blanks mean not provided", () => {
-    const parsed = sensitiveSchema.parse({ panNumber: "", bankName: "  " });
+    const parsed = sensitiveSchema.parse({ panNumber: "" });
     assert.deepEqual(providedSensitiveFields(parsed), []);
     assert.deepEqual(providedSensitiveFields(sensitiveSchema.parse({ panNumber: "ABCDE1234F", uanNumber: "100020003000" })), ["panNumber", "uanNumber"]);
   });
@@ -208,29 +202,14 @@ describe("sensitive schema (Indian formats)", () => {
     assert.ok(sensitiveSchema.safeParse({ panNumber: "AbCdE1234f" }).success);
   });
 
-  it("IFSC must be 4 letters, a zero, then 6 alphanumerics", () => {
-    for (const bad of ["HDFC1001234", "HDF00001234", "HDFC000123", "HDFC00012345", "1234 0001234"]) {
-      assert.ok(!sensitiveSchema.safeParse({ bankIfsc: bad }).success, bad);
-    }
-    assert.ok(sensitiveSchema.safeParse({ bankIfsc: "SBIN0AB12CD" }).success);
-  });
-
   it("Aadhaar keeps only 4 digits and rejects a full number", () => {
     assert.ok(sensitiveSchema.safeParse({ aadhaarLast4: "1234" }).success);
     for (const bad of ["123", "12345", "1234 5678 9012", "abcd"]) assert.ok(!sensitiveSchema.safeParse({ aadhaarLast4: bad }).success, bad);
   });
 
-  it("validates bank account and UAN lengths", () => {
-    assert.ok(!sensitiveSchema.safeParse({ bankAccountNumber: "12345678", bankIfsc: "HDFC0001234" }).success);
-    assert.ok(!sensitiveSchema.safeParse({ bankAccountNumber: "1234567890123456789", bankIfsc: "HDFC0001234" }).success);
+  it("validates the UAN length", () => {
     assert.ok(!sensitiveSchema.safeParse({ uanNumber: "12345678901" }).success);
     assert.ok(!sensitiveSchema.safeParse({ uanNumber: "1234567890AB" }).success);
-  });
-
-  it("a bank account needs its IFSC", () => {
-    const result = sensitiveSchema.safeParse({ bankAccountNumber: "123456789012" });
-    assert.ok(!result.success);
-    assert.match(fieldErrorsOf(result.error.issues).bankIfsc, /IFSC/);
   });
 
   it("error messages never echo the submitted value", () => {
@@ -249,12 +228,12 @@ describe("every problem is reported in one go", () => {
     assert.match(e.emergencyContactPhone ?? "", /phone number too/);
   });
 
-  it("a bank account without an IFSC is flagged even when the PAN is also wrong", () => {
-    const result = sensitiveSchema.safeParse({ panNumber: "ABCDE12345", bankAccountNumber: "123456789012" });
+  it("a bad UAN is flagged even when the PAN is also wrong", () => {
+    const result = sensitiveSchema.safeParse({ panNumber: "ABCDE12345", uanNumber: "123" });
     assert.equal(result.success, false);
     const e = result.success ? {} : fieldErrorsOf(result.error.issues);
     assert.ok(e.panNumber);
-    assert.match(e.bankIfsc ?? "", /IFSC code that goes with/);
+    assert.ok(e.uanNumber);
   });
 });
 

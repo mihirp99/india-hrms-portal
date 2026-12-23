@@ -121,7 +121,7 @@ export async function punchSelf(actor: AttendanceActor, raw: unknown): Promise<A
 }
 
 export async function punchForEmployee(actor: AttendanceActor, raw: unknown): Promise<AttendanceResult> {
-  if (!canManageAttendance(actor.role)) return { error: "Only HR or an Admin can record punches for someone else." };
+  if (!canManageAttendance(actor.role)) return { error: "Only HR can record punches for someone else." };
   const parsed = adminPunchSchema.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the details and try again." };
 
@@ -160,7 +160,7 @@ export async function punchForEmployee(actor: AttendanceActor, raw: unknown): Pr
 }
 
 export async function saveProfile(actor: AttendanceActor, raw: unknown): Promise<AttendanceResult> {
-  if (!canManageAttendance(actor.role)) return { error: "Only HR or an Admin can change attendance settings." };
+  if (!canManageAttendance(actor.role)) return { error: "Only HR can change attendance settings." };
   const parsed = profileUpdateSchema.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the details and try again." };
   if (parsed.data.scheduleKind === "ROTATIONAL") {
@@ -196,6 +196,6 @@ export async function saveProfile(actor: AttendanceActor, raw: unknown): Promise
 
 /** Cycle settlement is unused: office hours are fixed, so hour deficits are not charged to Annual Leave. */
 export async function settleCycle(actor: AttendanceActor): Promise<AttendanceResult> {
-  if (!canManageAttendance(actor.role)) return { error: "Only HR or an Admin can settle an attendance cycle." };
+  if (!canManageAttendance(actor.role)) return { error: "Only HR can settle an attendance cycle." };
   return { error: "Attendance uses fixed hours only, so cycle settlement is not used." };
 }

@@ -174,7 +174,7 @@ describe("canView", () => {
 });
 
 describe("describeApprover", () => {
-  const labels = { ADMIN: "Admin", HR: "HR", FINANCE: "Finance", STAFF: "Staff" } as const;
+  const labels = { ADMIN: "Admin", HR: "HR", FINANCE: "Finance", STAFF: "Staff", IT_ADMIN: "IT Admin" } as const;
   it("names the person or the role", () => {
     assert.equal(describeApprover({ approverUserId: BOSS, approverRole: null, approverName: "Asha" }, labels), "Asha");
     assert.equal(describeApprover({ approverUserId: null, approverRole: "HR" }, labels), "Anyone in HR");

@@ -43,7 +43,7 @@ export class ApprovalError extends Error {
   }
 }
 
-const stepSchema = z.union([z.object({ approverUserId: z.uuid() }).strict(), z.object({ approverRole: z.enum(["ADMIN", "HR", "FINANCE", "STAFF"]) }).strict()]);
+const stepSchema = z.union([z.object({ approverUserId: z.uuid() }).strict(), z.object({ approverRole: z.enum(["ADMIN", "HR", "FINANCE", "STAFF", "IT_ADMIN"]) }).strict()]);
 
 const createSchema = z.object({
   typeKey: z.string().regex(/^[a-z][a-z0-9_-]{0,49}$/, "typeKey must be a short lowercase key such as leave"),
@@ -121,9 +121,9 @@ export async function createApproval(input: CreateApprovalInput): Promise<{ id: 
 
   for (const [index, step] of data.steps.entries()) {
     const approvers = await activeApproversOf({ approverUserId: "approverUserId" in step ? step.approverUserId : null, approverRole: "approverRole" in step ? step.approverRole : null }, data.requesterId);
-    // An Admin can always override a step, so a step nobody else holds is still decidable while an Admin besides the requester exists.
+    // HR can decide a step nobody else holds, so a step is still decidable while an HR person besides the requester exists.
     const isNamedStep = "approverUserId" in step;
-    if (approvers.length === 0 && (isNamedStep || (await activeApproversOf({ approverUserId: null, approverRole: "ADMIN" }, data.requesterId)).length === 0)) {
+    if (approvers.length === 0 && (isNamedStep || (await activeApproversOf({ approverUserId: null, approverRole: "HR" }, data.requesterId)).length === 0)) {
       throw new ApprovalError(`Step ${index + 1} has nobody who can approve it right now.`);
     }
   }
@@ -159,8 +159,8 @@ async function notifyStepApprovers(
   step: { approverUserId: string | null; approverRole: Role | null },
 ): Promise<void> {
   let userIds = await activeApproversOf(step, request.requesterId);
-  // Nobody holds this step (for example the only HR person made the request): fall back to the Admins, who can override.
-  if (userIds.length === 0) userIds = await activeApproversOf({ approverUserId: null, approverRole: "ADMIN" }, request.requesterId);
+  // Nobody holds this step: fall back to HR, who can still decide it.
+  if (userIds.length === 0) userIds = await activeApproversOf({ approverUserId: null, approverRole: "HR" }, request.requesterId);
   if (userIds.length === 0) return;
   await notify({
     userIds,

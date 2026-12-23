@@ -6,7 +6,7 @@ import { DIRECTORY_PAGE_SIZE, searchTerms, type DirectoryFilters } from "./filte
 /**
  * Directory reads. Only colleagues who have not exited, and only the fields the directory is allowed to show:
  * name, code, department, designation, location and work email. No phone, personal email, address, birth date,
- * or sensitive identity and bank fields.
+ * or sensitive identity fields.
  */
 
 function whereOf(filters: DirectoryFilters): Prisma.EmployeeWhereInput {

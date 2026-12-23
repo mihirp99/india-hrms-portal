@@ -219,7 +219,6 @@ export const EMPLOYEE_FIELDS = [
 // ------------------------------------------------------------------ sensitive
 
 export const PAN_PATTERN = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
-export const IFSC_PATTERN = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 
 const upperCompact = (v: string) => v.replace(/[\s-]/g, "").toUpperCase();
 
@@ -242,20 +241,10 @@ const optionalSensitive = (schema: (value: string) => string | null, message: st
 export const sensitiveBaseSchema = z.object({
     panNumber: optionalSensitive((v) => (PAN_PATTERN.test(upperCompact(v)) ? upperCompact(v) : null), "Enter a valid PAN: 5 letters, 4 digits, 1 letter (for example ABCDE1234F)."),
     aadhaarLast4: optionalSensitive((v) => (/^\d{4}$/.test(v.replace(/\s/g, "")) ? v.replace(/\s/g, "") : null), "Enter only the last 4 digits of the Aadhaar number."),
-    bankAccountNumber: optionalSensitive((v) => (/^\d{9,18}$/.test(v.replace(/[\s-]/g, "")) ? v.replace(/[\s-]/g, "") : null), "Enter a valid bank account number (9 to 18 digits)."),
-    bankIfsc: optionalSensitive((v) => (IFSC_PATTERN.test(upperCompact(v)) ? upperCompact(v) : null), "Enter a valid IFSC: 4 letters, a zero, then 6 letters or digits (for example HDFC0001234)."),
-    bankName: optionalSensitive((v) => (v.trim().length >= 2 && v.trim().length <= 100 ? v.trim().replace(/\s+/g, " ") : null), "Enter the bank name (2 to 100 characters)."),
     uanNumber: optionalSensitive((v) => (/^\d{12}$/.test(v.replace(/\s/g, "")) ? v.replace(/\s/g, "") : null), "Enter a valid 12-digit UAN."),
 });
 
-export const BANK_IFSC_REQUIRED = "Enter the IFSC code that goes with this bank account.";
-
-/** For a new employee: a bank account must come with its IFSC. (When editing, an IFSC that is already stored counts.) */
-export const sensitiveSchema = sensitiveBaseSchema.check(
-  everyIssue<z.output<typeof sensitiveBaseSchema>>((v, ctx) => {
-    if (v.bankAccountNumber && !v.bankIfsc) ctx.addIssue({ code: "custom", path: ["bankIfsc"], message: BANK_IFSC_REQUIRED });
-  }),
-);
+export const sensitiveSchema = sensitiveBaseSchema;
 
 export type SensitiveInput = z.infer<typeof sensitiveSchema>;
 

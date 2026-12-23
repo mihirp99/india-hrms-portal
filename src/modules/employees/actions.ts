@@ -9,9 +9,8 @@ import { db } from "@/lib/db";
 import { notify } from "@/modules/notifications/service";
 import { checkUserChange } from "@/modules/users/rules";
 import { loadManagerMap } from "./queries";
-import { canManageEmployees, changedFieldNames, checkManagerEligible, checkStatusChange, findManagerProblem, fullName } from "./rules";
+import { canManageEmployees, canRevealSensitive, changedFieldNames, checkManagerEligible, checkStatusChange, findManagerProblem, fullName } from "./rules";
 import {
-  BANK_IFSC_REQUIRED,
   EMPLOYEE_FIELDS,
   buildEmployeeSchema,
   dbDateToIso,
@@ -81,7 +80,7 @@ export async function updateEmployeeAction(employeeId: string, _prev: EmployeeAc
 
   const existing = await db.employee.findUnique({
     where: { id: id.data },
-    include: { sensitive: { select: { bankIfscEnc: true, panNumberEnc: true, aadhaarLast4Enc: true, bankAccountNumberEnc: true, bankNameEnc: true, uanNumberEnc: true } } },
+    include: { sensitive: { select: { panNumberEnc: true, aadhaarLast4Enc: true, uanNumberEnc: true } } },
   });
   if (!existing) return { error: "This employee no longer exists." };
 
@@ -93,7 +92,6 @@ export async function updateEmployeeAction(employeeId: string, _prev: EmployeeAc
     ...(parsed.success ? {} : fieldErrorsOf(parsed.error.issues)),
     ...(sensitive.success ? {} : fieldErrorsOf(sensitive.error.issues)),
   };
-  if (sensitive.success && sensitive.data.bankAccountNumber && !sensitive.data.bankIfsc && !existing.sensitive?.bankIfscEnc) fieldErrors.bankIfsc = BANK_IFSC_REQUIRED;
   if (Object.keys(fieldErrors).length > 0) return { error: "Some details need your attention. Check the highlighted fields.", fieldErrors };
   if (!parsed.success || !sensitive.success) return { error: "Check the details and try again." };
 
@@ -318,7 +316,8 @@ export async function createPortalLoginAction(employeeId: string, roleInput: str
  * and the value is only returned when that succeeded.
  */
 export async function revealSensitiveFieldAction(employeeId: string, field: string): Promise<EmployeeActionResult> {
-  const user = await guard();
+  const user = await requireModule("employees");
+  if (!canRevealSensitive(user.role)) return { error: "Not allowed." };
   const id = idSchema.safeParse(employeeId);
   if (!id.success) return { error: "Unknown employee." };
   if (!isSensitiveField(field)) return { error: "Unknown field." };

@@ -18,7 +18,7 @@ describe("describeActivity", () => {
   it("names sensitive fields but never values", () => {
     assert.equal(describeActivity("employee.sensitive_viewed", { field: "panNumber" }), "Revealed PAN.");
     assert.equal(describeActivity("employee.sensitive_viewed", { field: "<script>", value: "ABCDE1234F" }), "Revealed a sensitive field.");
-    assert.equal(describeActivity("employee.sensitive_updated", { fields: ["panNumber", "bankIfsc"] }), "Sensitive details saved: PAN, Bank IFSC.");
+    assert.equal(describeActivity("employee.sensitive_updated", { fields: ["panNumber", "uanNumber"] }), "Sensitive details saved: PAN, UAN (PF).");
   });
 
   it("falls back to the action name for unknown actions and bad detail", () => {

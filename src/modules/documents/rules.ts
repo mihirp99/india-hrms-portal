@@ -1,8 +1,10 @@
+import type { Role } from "@/lib/rbac/roles";
+
 /**
  * Pure business rules for the HR document library. No server-only imports.
  */
 
-export type Role = "ADMIN" | "HR" | "FINANCE" | "STAFF";
+export type { Role };
 export type DocumentVisibility = "EVERYONE" | "ADMIN_HR" | "ADMIN_HR_FINANCE";
 
 export function canManageDocuments(role: string): boolean {
