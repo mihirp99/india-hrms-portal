@@ -15,7 +15,7 @@ import { formatDateTimeIST } from "@/lib/format";
 import { ROLE_LABELS, type Role } from "@/lib/rbac/roles";
 import { describeActivity } from "@/modules/employees/activity";
 import { ACTIVITY_LIMIT, getEmployee, listEmployeeActivity, listEmployeeBriefs, listLinkableUsers, listManagerOptions, loadManagerMap, type EmployeeDetail } from "@/modules/employees/queries";
-import { assignableLoginRoles, canManageEmployees, canRevealSensitive, fullName, managerChain } from "@/modules/employees/rules";
+import { assignableLoginRoles, canManageEmployees, canRevealSensitive, canViewSensitive, fullName, managerChain } from "@/modules/employees/rules";
 import { EMPLOYMENT_TYPE_LABELS, GENDER_LABELS, WORK_MODE_LABELS, formatCalendarDate, formatIndianMobile, idSchema } from "@/modules/employees/schema";
 import { isEncryptionConfigured, readSensitiveView, storedFields } from "@/modules/employees/sensitive";
 import { getProfileDetails } from "@/modules/my-profile/queries";
@@ -119,8 +119,9 @@ export default async function EmployeeDetailPage({ params, searchParams }: PageP
 
       {one("created") === "1" && (
         <Alert severity="success" variant="outlined">
-          {name} was added as {employee.employeeCode}. Next: set a reporting manager, or create a portal login so they can sign in.
-          {one("welcome") === "sent" ? " The welcome email was sent." : one("welcome") === "failed" ? " The welcome email could not be sent. You can send it again after creating the portal login, from New joiner." : ""}
+          {name} was added as {employee.employeeCode}. A Staff portal login was created so they can sign in and choose their own password. PAN, Aadhaar and UAN are added by the employee in My profile.
+          {one("login") === "failed" ? " The portal login could not be created. Use the Portal access tab to create or link one." : ""}
+          {one("welcome") === "sent" ? " The welcome email was sent." : one("welcome") === "failed" ? " The welcome email could not be sent. You can send it again from New joiner." : ""}
         </Alert>
       )}
       {one("saved") === "1" && (
@@ -129,12 +130,16 @@ export default async function EmployeeDetailPage({ params, searchParams }: PageP
         </Alert>
       )}
 
-      <EmployeeTabs employeeId={employee.id} active={tab} />
+      <EmployeeTabs employeeId={employee.id} active={tab} hideSensitive={!canViewSensitive(viewer.role)} />
 
       {tab === "overview" && <Overview employee={employee} />}
       {tab === "employment" && <EmploymentTab employee={employee} />}
       {tab === "contact" && <ContactTab employee={employee} />}
-      {tab === "sensitive" && <SensitiveTab employee={employee} canManage={canManage} canReveal={canRevealSensitive(viewer.role)} />}
+      {tab === "sensitive" && (canViewSensitive(viewer.role) ? <SensitiveTab employee={employee} canReveal={canRevealSensitive(viewer.role)} /> : (
+        <Alert severity="info" variant="outlined">
+          Sensitive employee details, including PAN and Aadhaar, are hidden for the Super Admin role.
+        </Alert>
+      ))}
       {tab === "access" && <AccessTab employee={employee} actorRole={viewer.role} canManage={canManage} />}
       {tab === "reporting" && <ReportingTab employee={employee} canManage={canManage} />}
       {tab === "activity" && <ActivityTab employeeId={employee.id} />}
@@ -201,7 +206,7 @@ async function ContactTab({ employee: e }: { employee: EmployeeDetail }) {
   );
 }
 
-async function SensitiveTab({ employee: e, canManage, canReveal }: { employee: EmployeeDetail; canManage: boolean; canReveal: boolean }) {
+async function SensitiveTab({ employee: e, canReveal }: { employee: EmployeeDetail; canReveal: boolean }) {
   const view = await readSensitiveView(e.id);
   const stored = storedFields(e.sensitive);
   const rows: SensitiveRow[] = SENSITIVE_FIELDS.map((field) => ({
@@ -211,7 +216,10 @@ async function SensitiveTab({ employee: e, canManage, canReveal }: { employee: E
   }));
 
   return (
-    <PanelCard title="Sensitive details" action={canManage ? <LinkButton href={`/modules/employees/${e.id}/edit#sensitive`} variant="outlined" color="secondary" size="small">Edit sensitive details</LinkButton> : undefined}>
+    <PanelCard title="Sensitive details">
+      <Alert severity="info" variant="outlined" sx={{ mb: 2 }}>
+        These details are view only. The employee adds or updates PAN, Aadhaar and UAN in My profile.
+      </Alert>
       {!isEncryptionConfigured() && (
         <Alert severity="warning" sx={{ mb: 2 }}>
           The encryption key (FIELD_ENCRYPTION_KEY) is not configured on this server, so sensitive details cannot be saved or revealed. Ask the administrator to set it (see .env.example).
@@ -272,7 +280,7 @@ async function AccessTab({ employee: e, actorRole, canManage }: { employee: Empl
           <Field label="Portal role">{ROLE_LABELS[e.user.role]}</Field>
           <Field label="Login status">
             <Stack direction="row" sx={{ gap: 0.5, flexWrap: "wrap" }}>
-              <Chip size="small" variant="outlined" color={e.user.status === "ACTIVE" ? "success" : "default"} label={e.user.status === "ACTIVE" ? "Active" : e.user.status === "LOCKED" ? "Locked" : "Deactivated"} />
+              <Chip size="small" variant="outlined" color={e.user.status === "ACTIVE" ? "success" : "default"} label={e.user.status === "ACTIVE" ? "Active" : e.user.status === "LOCKED" ? "Locked" : e.user.status === "DELETED" ? "Deleted" : "Deactivated"} />
               {e.user.mustChangePassword && <Chip size="small" variant="outlined" color="info" label="Temporary password not changed yet" />}
             </Stack>
           </Field>

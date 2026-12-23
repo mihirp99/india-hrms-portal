@@ -20,7 +20,7 @@ import { LinkButton, LinkCardActionArea } from "@/components/LinkButton";
 import { requireModule } from "@/lib/auth/dal";
 import { EMPLOYEES_PAGE_SIZE, employeesHref, hasActiveFilters, parseEmployeeFilters } from "@/modules/employees/filters";
 import { listEmployees, listFormOptions, listManagerOptions } from "@/modules/employees/queries";
-import { canManageEmployees, fullName } from "@/modules/employees/rules";
+import { canManageEmployees, canViewSensitive, fullName } from "@/modules/employees/rules";
 import { EMPLOYMENT_TYPE_LABELS, EMPLOYEE_STATUSES, STATUS_LABELS, formatCalendarDate } from "@/modules/employees/schema";
 import { PersonAvatar, StatusChip } from "./EmployeeParts";
 
@@ -45,7 +45,9 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/module
             Employee master
           </Typography>
           <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 680 }}>
-            Every person who works, or worked, at the company: job details, contact, reporting manager and portal login. Admin and HR can add and edit records. PAN, Aadhaar and UAN are encrypted and shown masked.
+            {canViewSensitive(viewer.role)
+              ? "Every person who works, or worked, at the company: job details, contact, reporting manager and portal login. Admin and HR can add and edit records. PAN, Aadhaar and UAN are encrypted, shown masked, and updated by the employee in My profile."
+              : "Every person who works, or worked, at the company: job details, contact, reporting manager and portal login. Super Admin can add and edit records. PAN, Aadhaar and UAN stay hidden for this role."}
           </Typography>
         </Box>
         {canManage && (

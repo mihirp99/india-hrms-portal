@@ -9,7 +9,6 @@ import { updateEmployeeAction } from "@/modules/employees/actions";
 import { getEmployee, listFormOptions } from "@/modules/employees/queries";
 import { EMPLOYEE_ROLES, fullName } from "@/modules/employees/rules";
 import { dbDateToIso, idSchema } from "@/modules/employees/schema";
-import { isEncryptionConfigured, storedFields } from "@/modules/employees/sensitive";
 import EmployeeForm from "../../EmployeeForm";
 
 export const metadata: Metadata = { title: "Edit employee" };
@@ -62,8 +61,6 @@ export default async function EditEmployeePage({ params }: PageProps<"/modules/e
         designations={options.designations}
         locations={options.locations}
         managers={[]}
-        encryptionConfigured={isEncryptionConfigured()}
-        storedSensitive={storedFields(employee.sensitive)}
         cancelHref={`/modules/employees/${employee.id}`}
       />
     </Stack>
