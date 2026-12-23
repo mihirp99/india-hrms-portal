@@ -6,6 +6,7 @@ import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { validateNewPassword } from "@/lib/auth/password-policy";
 import { logAudit } from "@/lib/audit";
 import { db } from "@/lib/db";
+import { activateAndLinkPortalAccess } from "@/lib/auth/portal-access";
 import { ROLE_HOME } from "@/lib/rbac/roles";
 
 export interface ChangePasswordState {
@@ -36,6 +37,7 @@ export async function changePasswordAction(_prev: ChangePasswordState, formData:
     where: { id: user.id },
     data: { passwordHash: await hashPassword(next), mustChangePassword: false },
   });
+  await activateAndLinkPortalAccess(user.id);
   await logAudit({ userId: user.id, action: "auth.password.changed" });
   redirect(ROLE_HOME[user.role]);
 }

@@ -27,23 +27,24 @@ export interface RowUser {
   name: string;
   email: string;
   role: Role;
-  status: "ACTIVE" | "LOCKED" | "DEACTIVATED";
+  status: "ACTIVE" | "LOCKED" | "DEACTIVATED" | "DELETED";
   lockedNow: boolean;
   modules: string[] | null;
 }
 
-type Pending = "role" | "modules" | "lock" | "deactivate" | "activate" | "clear-lockout" | "reset";
+type Pending = "role" | "modules" | "lock" | "deactivate" | "delete" | "activate" | "clear-lockout" | "reset";
 type ConfirmKind = Exclude<Pending, "role" | "modules">;
 
 const COPY: Record<ConfirmKind, { title: string; body: (name: string) => string; confirm: string; danger?: boolean }> = {
   lock: { title: "Lock this account?", body: (n) => `${n} will not be able to sign in until you reactivate the account.`, confirm: "Lock account", danger: true },
-  deactivate: { title: "Deactivate this account?", body: (n) => `${n} will no longer be able to sign in (for example after leaving the company). Their records are kept. You can reactivate later.`, confirm: "Deactivate", danger: true },
+  deactivate: { title: "Deactivate this account?", body: (n) => `${n} will no longer be able to sign in (for example after leaving the company). Their records are kept. You can reactivate later.`, confirm: "Deactivate account", danger: true },
+  delete: { title: "Delete this user?", body: (n) => `${n} will permanently lose portal access and will not be able to sign in. Their employee records stay in the database. This cannot be undone from User and access management.`, confirm: "Delete user", danger: true },
   activate: { title: "Reactivate this account?", body: (n) => `${n} will be able to sign in again.`, confirm: "Reactivate" },
   "clear-lockout": { title: "Clear the sign-in lock?", body: (n) => `${n} was temporarily locked after too many wrong passwords. They will be able to try again right away.`, confirm: "Unlock now" },
   reset: { title: "Reset the password?", body: (n) => `A new temporary password is created for ${n}. The old password stops working and they must choose a new one at next sign-in.`, confirm: "Reset password", danger: true },
 };
 
-export default function UserRowActions({ user, isSelf, helpDesk = false }: { user: RowUser; isSelf: boolean; helpDesk?: boolean }) {
+export default function UserRowActions({ user, isSelf, helpDesk = false, actorRole }: { user: RowUser; isSelf: boolean; helpDesk?: boolean; actorRole: Role }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [role, setRole] = useState<Role>(user.role);
@@ -51,6 +52,22 @@ export default function UserRowActions({ user, isSelf, helpDesk = false }: { use
   const [busy, startTransition] = useTransition();
   const [toast, setToast] = useState<{ severity: "success" | "error"; text: string } | null>(null);
   const [credentials, setCredentials] = useState<UserActionResult | null>(null);
+
+  if (user.role === "SUPER_ADMIN" && actorRole !== "SUPER_ADMIN") {
+    return (
+      <Typography variant="caption" color="text.secondary">
+        Super Admin
+      </Typography>
+    );
+  }
+
+  if (user.status === "DELETED") {
+    return (
+      <Typography variant="caption" color="text.secondary">
+        Deleted
+      </Typography>
+    );
+  }
 
   if (isSelf) {
     return (
@@ -121,12 +138,17 @@ export default function UserRowActions({ user, isSelf, helpDesk = false }: { use
         )}
         {!helpDesk && user.status === "ACTIVE" && (
           <MenuItem onClick={() => open("deactivate")}>
-            <ListItemText>Deactivate</ListItemText>
+            <ListItemText>Deactivate account</ListItemText>
           </MenuItem>
         )}
-        {!helpDesk && user.status !== "ACTIVE" && (
+        {!helpDesk && (user.status === "LOCKED" || user.status === "DEACTIVATED") && (
           <MenuItem onClick={() => open("activate")}>
             <ListItemText>Reactivate</ListItemText>
+          </MenuItem>
+        )}
+        {!helpDesk && (
+          <MenuItem onClick={() => open("delete")}>
+            <ListItemText>Delete user</ListItemText>
           </MenuItem>
         )}
       </Menu>
@@ -144,7 +166,7 @@ export default function UserRowActions({ user, isSelf, helpDesk = false }: { use
             <DialogTitle>Change role for {user.name}</DialogTitle>
             <DialogContent>
               <TextField label="Role" select value={role} onChange={(e) => setRole(e.target.value as Role)} fullWidth sx={{ mt: 1 }}>
-                {ROLES.map((r) => (
+                {ROLES.filter((r) => actorRole === "SUPER_ADMIN" || r !== "SUPER_ADMIN").map((r) => (
                   <MenuItem key={r} value={r}>
                     {ROLE_LABELS[r]}
                   </MenuItem>

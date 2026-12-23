@@ -16,15 +16,15 @@ import Typography from "@mui/material/Typography";
 import { LinkButton } from "@/components/LinkButton";
 import { requireModule } from "@/lib/auth/dal";
 import { formatDateTimeIST } from "@/lib/format";
-import { ROLES, ROLE_LABELS } from "@/lib/rbac/roles";
+import { isAdminRole, ROLES, ROLE_LABELS } from "@/lib/rbac/roles";
 import { listUsers, parseUserFilters, USERS_PAGE_SIZE, type UserFilters } from "@/modules/users/queries";
 import CreateUserButton from "./CreateUserButton";
 import UserRowActions from "./UserRowActions";
 
 export const metadata: Metadata = { title: "User & access management" };
 
-const STATUS_LABEL = { ACTIVE: "Active", LOCKED: "Locked", DEACTIVATED: "Deactivated" } as const;
-const STATUS_COLOR = { ACTIVE: "success", LOCKED: "warning", DEACTIVATED: "default" } as const;
+const STATUS_LABEL = { ACTIVE: "Active", LOCKED: "Locked", DEACTIVATED: "Deactivated", DELETED: "Deleted" } as const;
+const STATUS_COLOR = { ACTIVE: "success", LOCKED: "warning", DEACTIVATED: "default", DELETED: "error" } as const;
 
 function href(filters: UserFilters, page: number): string {
   const p = new URLSearchParams();
@@ -53,17 +53,17 @@ export default async function UsersPage({ searchParams }: PageProps<"/modules/us
           <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 640 }}>
             {admin.role === "IT_ADMIN"
               ? "Find a portal account, unlock a sign-in after too many wrong passwords, or reset a password. Role, module and account status stay with Admin."
-              : "Create portal accounts, set each person's role and modules, and lock or deactivate access. Every change is written to the audit trail."}
+              : "Create portal accounts, set each person's role and modules, and lock, deactivate or delete access. Delete revokes sign-in and keeps the records. Every change is written to the audit trail."}
           </Typography>
         </Box>
-        {admin.role === "ADMIN" && <CreateUserButton />}
+        {isAdminRole(admin.role) && <CreateUserButton actorRole={admin.role} />}
       </Box>
 
       <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1 }}>
         <Chip label={`${allUsers} accounts`} variant="outlined" />
         <Chip label={`${activeAdmins} active Admin${activeAdmins === 1 ? "" : "s"}`} variant="outlined" color={activeAdmins < 2 ? "warning" : "default"} />
       </Stack>
-      {admin.role === "ADMIN" && activeAdmins < 2 && (
+      {isAdminRole(admin.role) && activeAdmins < 2 && (
         <Alert severity="warning" variant="outlined">
           Only one active Admin exists. Add a second Admin so access can always be managed if one account is unavailable.
         </Alert>
@@ -85,6 +85,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/modules/us
             <option value="ACTIVE">Active</option>
             <option value="LOCKED">Locked</option>
             <option value="DEACTIVATED">Deactivated</option>
+            <option value="DELETED">Deleted</option>
           </TextField>
           <Button type="submit" variant="outlined" color="secondary">
             Filter
@@ -151,6 +152,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/modules/us
                       user={{ id: u.id, name: u.name, email: u.email, role: u.role, status: u.status, lockedNow, modules: u.moduleAccessRestricted ? u.moduleAccess.map((row) => row.moduleKey) : null }}
                       isSelf={u.id === admin.id}
                       helpDesk={admin.role === "IT_ADMIN"}
+                      actorRole={admin.role}
                     />
                   </TableCell>
                 </TableRow>
