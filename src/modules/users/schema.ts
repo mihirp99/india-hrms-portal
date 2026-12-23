@@ -9,5 +9,5 @@ export const createUserSchema = z.object({
 
 export const userIdSchema = z.uuid("Unknown user.");
 export const roleSchema = z.enum(ROLES, "Choose a role.");
-export const accessActionSchema = z.enum(["lock", "deactivate", "activate", "clear-lockout"]);
+export const accessActionSchema = z.enum(["lock", "deactivate", "activate", "delete", "clear-lockout"]);
 export type AccessAction = z.infer<typeof accessActionSchema>;

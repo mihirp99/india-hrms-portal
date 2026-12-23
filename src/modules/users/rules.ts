@@ -1,6 +1,6 @@
 import type { Role } from "@/lib/rbac/roles";
 
-export type AccountStatus = "ACTIVE" | "LOCKED" | "DEACTIVATED";
+export type AccountStatus = "ACTIVE" | "LOCKED" | "DEACTIVATED" | "DELETED";
 
 export interface RuleTarget {
   id: string;
@@ -25,6 +25,7 @@ export function checkUserChange(input: { actorId: string; target: RuleTarget; ch
       : "You cannot change your own role or status. Ask another Admin.";
   }
 
+  if (target.status === "DELETED") return "This account was deleted. The records are kept, and portal access cannot be restored from here.";
   if (change.type === "role" && change.role === target.role) return "This person already has that role.";
   if (change.type === "status" && change.status === target.status) return "The account is already in that state.";
 

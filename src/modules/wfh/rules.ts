@@ -53,7 +53,7 @@ export interface BusyRange {
 export type WfhEvaluation = { ok: true; days: number; workingDates: string[] } | { ok: false; errors: string[] };
 
 export function canManageWfh(role: Role): boolean {
-  return role === "HR";
+  return role === "HR" || role === "SUPER_ADMIN";
 }
 
 export function formatWfhDays(days: number): string {

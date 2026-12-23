@@ -10,6 +10,7 @@ describe("checkUserChange", () => {
   it("allows an Admin to change someone else", () => {
     assert.equal(checkUserChange({ actorId: "me", target: staff, change: { type: "role", role: "HR" }, otherActiveAdmins: 1 }), null);
     assert.equal(checkUserChange({ actorId: "me", target: staff, change: { type: "status", status: "DEACTIVATED" }, otherActiveAdmins: 1 }), null);
+    assert.equal(checkUserChange({ actorId: "me", target: staff, change: { type: "status", status: "DELETED" }, otherActiveAdmins: 1 }), null);
     assert.equal(checkUserChange({ actorId: "me", target: staff, change: { type: "reset-password" }, otherActiveAdmins: 1 }), null);
   });
 
@@ -27,6 +28,8 @@ describe("checkUserChange", () => {
   it("never removes the last active Admin", () => {
     assert.ok(checkUserChange({ actorId: "me", target: admin, change: { type: "role", role: "HR" }, otherActiveAdmins: 0 }));
     assert.ok(checkUserChange({ actorId: "me", target: admin, change: { type: "status", status: "DEACTIVATED" }, otherActiveAdmins: 0 }));
+    assert.ok(checkUserChange({ actorId: "me", target: admin, change: { type: "status", status: "DELETED" }, otherActiveAdmins: 0 }));
+    assert.ok(checkUserChange({ actorId: "me", target: { ...staff, status: "DELETED" }, change: { type: "status", status: "ACTIVE" }, otherActiveAdmins: 1 }));
     assert.equal(checkUserChange({ actorId: "me", target: admin, change: { type: "role", role: "HR" }, otherActiveAdmins: 1 }), null);
   });
 });
@@ -46,7 +49,7 @@ describe("createUserSchema", () => {
 
 describe("accessActionSchema", () => {
   it("only accepts the four known actions", () => {
-    for (const a of ["lock", "deactivate", "activate", "clear-lockout"]) assert.equal(accessActionSchema.safeParse(a).success, true);
-    assert.equal(accessActionSchema.safeParse("delete").success, false);
+    for (const a of ["lock", "deactivate", "activate", "delete", "clear-lockout"]) assert.equal(accessActionSchema.safeParse(a).success, true);
+    assert.equal(accessActionSchema.safeParse("erase").success, false);
   });
 });
