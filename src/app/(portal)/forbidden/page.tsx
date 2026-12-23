@@ -17,7 +17,7 @@ export default async function ForbiddenPage() {
         You do not have access to this page
       </Typography>
       <Typography color="text.secondary" sx={{ mt: 1, mb: 3 }}>
-        Your role ({ROLE_LABELS[user.role]}) is not allowed to open it. If you think this is a mistake, ask your administrator.
+        This page is not open for your account ({ROLE_LABELS[user.role]}). If you think this is a mistake, ask your administrator.
         This attempt has been recorded.
       </Typography>
       <LinkButton href={ROLE_HOME[user.role]} variant="contained">
