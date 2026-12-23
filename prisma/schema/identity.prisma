@@ -21,8 +21,7 @@ model User {
   passwordHash       String     @map("password_hash")
   mustChangePassword Boolean    @default(false) @map("must_change_password")
   role               Role       @default(STAFF)
-  /// False for accounts that already existed when module assignment was added: they keep every module their role allows.
-  /// True for accounts created afterwards: only the modules listed in moduleAccess are open.
+  /// True when only the modules listed in moduleAccess are open. Portal screens that create a login set this and write the assigned modules.
   moduleAccessRestricted Boolean @default(false) @map("module_access_restricted")
   status             UserStatus @default(ACTIVE)
   failedLoginCount   Int        @default(0) @map("failed_login_count")

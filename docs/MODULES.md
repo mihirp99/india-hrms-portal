@@ -24,7 +24,7 @@ responsibility an employee has (approving their team's requests), added later.
 |---|---|---|---|---|
 | 1 | Authentication & sessions (`auth`) | Login, logout, signed session cookie, lockout after 5 failed attempts | all | **Live** |
 | 2 | Roles & permissions (`rbac`) | Role checks on every page and API; module registry | all | **Live** |
-| 3 | User & access management (`users`) | Admin creates users, assigns roles, locks/unlocks, deactivates, resets passwords | Admin | **Live** |
+| 3 | User & access management (`users`) | Admin creates users from the dashboard or Users, ticks the modules that person can open, and locks or deactivates accounts. A person can open only the modules assigned to them. IT Admin can unlock a sign-in and reset a password. | Admin, IT Admin | **Live** |
 | 4 | Audit trail (`audit`) | Viewer for "who did what and when" (the log itself is already written) | Admin | **Live** |
 | 5 | Employee master (`employees`) | Employee records, reporting manager, sensitive fields protected (encrypted, masked, audited reveal). Finance can open the records and reveal PAN, Aadhaar and UAN. Adding and editing stay with Admin and HR. Also resolves "reporting manager, then HR" for approvals. See [ENGINES.md](ENGINES.md) | Admin, HR, Finance | **Live** |
 | 6 | New joiner & Day-1 onboarding (`onboarding`) | Register a joiner (or pick an existing employee), Day-1 checklist with due dates and owners, optional portal login, welcome message, "My onboarding tasks" for managers. See [Onboarding](#onboarding-how-it-works) below | Admin, HR (My tasks: every signed-in role, own tasks only) | **Live** |
@@ -151,8 +151,7 @@ Screens (all under `/modules/onboarding`): the dashboard (joiners this week and 
 - **Due dates** are the joining date plus the item's offset in calendar days (weekends and holidays are not adjusted). The joining date can be in the past.
 - **Notifications.** On creation the owner roles and the manager get one in-portal notification each (not one per task). On the day a task becomes due the
   owner is notified again, once (`onboarding_tasks.due_notified_at`). HR is notified when every required task is done ("ready to complete") and when an
-  onboarding is completed. The welcome message goes to the joiner (portal and work/personal email) and **never contains a password**: HR shares the temporary
-  password separately from the one-time dialog.
+  onboarding is completed. When HR adds an employee or registers a joiner, the welcome email opens in an editor so HR can change the template and add more information. It goes to the joiner (portal when a login exists, and work/personal email) and **never contains a password**: HR shares the temporary password separately from the one-time dialog.
 - **Reminders without a cron job.** The portal layout triggers `sendDueReminders()` after rendering, at most once every 10 minutes per server process.
   If you also want them on days when nobody signs in early, schedule `npm run onboarding:reminders` daily (for example 08:00 IST); it is safe to run
   repeatedly because every task is announced once.

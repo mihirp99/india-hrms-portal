@@ -1,0 +1,73 @@
+-- Existing accounts kept every module their role allows. Assign those modules explicitly,
+-- then restrict each account to the assigned list. Admin can untick modules afterwards.
+
+INSERT INTO "user_module_access" ("user_id", "module_key")
+SELECT u."id", m."module_key"
+FROM "users" u
+JOIN (
+  VALUES
+    ('ADMIN', 'users'),
+    ('ADMIN', 'audit'),
+    ('ADMIN', 'employees'),
+    ('ADMIN', 'onboarding'),
+    ('ADMIN', 'notifications'),
+    ('ADMIN', 'support-tickets'),
+    ('ADMIN', 'org-masters'),
+    ('ADMIN', 'holidays'),
+    ('ADMIN', 'policies'),
+    ('ADMIN', 'documents'),
+    ('ADMIN', 'my-profile'),
+    ('ADMIN', 'directory'),
+    ('ADMIN', 'announcements'),
+    ('ADMIN', 'settings'),
+    ('HR', 'employees'),
+    ('HR', 'onboarding'),
+    ('HR', 'attendance'),
+    ('HR', 'regularisation'),
+    ('HR', 'leave'),
+    ('HR', 'approvals'),
+    ('HR', 'notifications'),
+    ('HR', 'support-tickets'),
+    ('HR', 'org-masters'),
+    ('HR', 'holidays'),
+    ('HR', 'policies'),
+    ('HR', 'documents'),
+    ('HR', 'wfh'),
+    ('HR', 'my-profile'),
+    ('HR', 'directory'),
+    ('HR', 'announcements'),
+    ('FINANCE', 'employees'),
+    ('FINANCE', 'attendance'),
+    ('FINANCE', 'regularisation'),
+    ('FINANCE', 'leave'),
+    ('FINANCE', 'approvals'),
+    ('FINANCE', 'notifications'),
+    ('FINANCE', 'support-tickets'),
+    ('FINANCE', 'holidays'),
+    ('FINANCE', 'policies'),
+    ('FINANCE', 'documents'),
+    ('FINANCE', 'wfh'),
+    ('FINANCE', 'my-profile'),
+    ('FINANCE', 'directory'),
+    ('FINANCE', 'announcements'),
+    ('STAFF', 'attendance'),
+    ('STAFF', 'regularisation'),
+    ('STAFF', 'leave'),
+    ('STAFF', 'notifications'),
+    ('STAFF', 'support-tickets'),
+    ('STAFF', 'holidays'),
+    ('STAFF', 'policies'),
+    ('STAFF', 'documents'),
+    ('STAFF', 'wfh'),
+    ('STAFF', 'my-profile'),
+    ('STAFF', 'directory'),
+    ('STAFF', 'announcements'),
+    ('IT_ADMIN', 'users'),
+    ('IT_ADMIN', 'notifications'),
+    ('IT_ADMIN', 'support-tickets'),
+    ('IT_ADMIN', 'my-profile')
+) AS m("role", "module_key") ON m."role" = u."role"::text
+WHERE u."module_access_restricted" = false
+ON CONFLICT DO NOTHING;
+
+UPDATE "users" SET "module_access_restricted" = true WHERE "module_access_restricted" = false;

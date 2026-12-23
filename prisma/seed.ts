@@ -2,6 +2,7 @@ import "dotenv/config";
 import { hashPassword } from "../src/lib/auth/password";
 import { createPrismaClient } from "../src/lib/db-client";
 import { TEST_PASSWORD, TEST_USERS } from "../src/lib/test-users";
+import { defaultModuleKeys } from "../src/modules/users/modules";
 
 /**
  * Creates (or resets) the four role test users. Safe to run many times.
@@ -17,11 +18,14 @@ async function main() {
   try {
     const passwordHash = await hashPassword(TEST_PASSWORD);
     for (const u of TEST_USERS) {
-      await db.user.upsert({
+      const modules = defaultModuleKeys(u.role);
+      const user = await db.user.upsert({
         where: { email: u.email },
-        create: { email: u.email, name: u.name, role: u.role, passwordHash },
-        update: { name: u.name, role: u.role, passwordHash, status: "ACTIVE", failedLoginCount: 0, lockedUntil: null },
+        create: { email: u.email, name: u.name, role: u.role, passwordHash, moduleAccessRestricted: true, moduleAccess: { create: modules.map((moduleKey) => ({ moduleKey })) } },
+        update: { name: u.name, role: u.role, passwordHash, status: "ACTIVE", failedLoginCount: 0, lockedUntil: null, moduleAccessRestricted: true },
       });
+      await db.userModuleAccess.deleteMany({ where: { userId: user.id } });
+      await db.userModuleAccess.createMany({ data: modules.map((moduleKey) => ({ userId: user.id, moduleKey })) });
       console.log(`  ready: ${u.email} (${u.role})`);
     }
     console.log(`\nSeeded ${TEST_USERS.length} test users. Password for all: ${TEST_PASSWORD}`);
