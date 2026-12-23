@@ -241,7 +241,7 @@ Try opening a page your role should not see (for example log in as HR and visit 
 
 **Security notes**
 
-- **Real people get their own accounts.** An Admin opens *User & access management* (`/modules/users`), clicks **Add user**, and shares the one-time temporary password privately. The person must choose their own password the first time they sign in. Admins can also change roles, reset passwords, lock, deactivate and delete accounts there. Delete revokes sign-in and keeps the records. Every one of these actions appears in *Audit trail* (`/modules/audit`).
+- **Real people get their own accounts.** An Admin opens *User & access management* (`/modules/users`), clicks **Add user**, and shares the one-time temporary password privately. The person must choose their own password the first time they sign in. Admins can also change roles, reset passwords, deactivate and delete accounts there. Only a Super Admin assigns modules. Delete revokes sign-in and keeps the records. Every one of these actions appears in *Audit trail* (`/modules/audit`).
 - Test users exist for development and demos. They must be **deactivated or deleted before real employees use the portal.**
 - 5 wrong passwords lock an account for 15 minutes. If you lock a test user, run `npm run db:seed` to reset it.
 

@@ -73,7 +73,13 @@ function CreateUserDialog({ actorRole, onClose }: { actorRole: Role; onClose: ()
                 </MenuItem>
               ))}
             </TextField>
-            <ModuleChecklist role={role} selected={modules} onChange={setModules} />
+            {actorRole === "SUPER_ADMIN" ? (
+              <ModuleChecklist role={role} selected={modules} onChange={setModules} />
+            ) : (
+              <Alert severity="info" variant="outlined">
+                This account receives the standard modules for the chosen role. A Super Admin can change those modules later.
+              </Alert>
+            )}
             <Alert severity="info" variant="outlined">
               A temporary password is created and shown to you once. The person must choose their own at first sign-in.
             </Alert>
