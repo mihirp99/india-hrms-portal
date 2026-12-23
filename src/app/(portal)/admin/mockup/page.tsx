@@ -64,6 +64,8 @@ const SAMPLE: DashboardData = {
     { text: "User hr@solidcam.com signed in", when: "Yesterday" },
     { text: "Leave policy types loaded", when: "16 Dec" },
   ],
+  punchBoard: null,
+  employeeLabel: null,
 };
 
 export default async function DashboardMockupPage() {
