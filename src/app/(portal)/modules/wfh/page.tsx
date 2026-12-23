@@ -13,8 +13,10 @@ import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { LinkButton } from "@/components/LinkButton";
 import { requireModule } from "@/lib/auth/dal";
+import { canOpenModule } from "@/modules/registry";
 import { formatDateTimeIST } from "@/lib/format";
-import { countPendingFor } from "@/modules/approvals/service";
+import { countPendingFor, listPendingFor } from "@/modules/approvals/service";
+import PendingDecisions from "../approvals/PendingDecisions";
 import {
   getEmployeeByUser,
   holidaysForWindow,
@@ -35,10 +37,12 @@ export default async function WfhPage() {
   const user = await requireModule("wfh");
   const manage = canManageWfh(user.role);
   const today = istToday();
-  const [employee, approvalsWaiting, people] = await Promise.all([
+  const canUseApprovals = canOpenModule(user.role, "approvals", user.assignedModules);
+  const [employee, approvalsWaiting, people, pendingDecisions] = await Promise.all([
     getEmployeeByUser(user.id),
     countPendingFor(user),
     manage ? listRequestableEmployees() : Promise.resolve([]),
+    canUseApprovals ? Promise.resolve([]) : listPendingFor(user),
   ]);
 
   const header = (
@@ -118,11 +122,12 @@ export default async function WfhPage() {
         </Alert>
       )}
 
-      {approvalsWaiting > 0 && (
+      {canUseApprovals && approvalsWaiting > 0 && (
         <Alert severity="warning" variant="outlined" action={<LinkButton href="/modules/approvals" color="inherit" size="small">Review</LinkButton>}>
           {approvalsWaiting} {approvalsWaiting === 1 ? "request is" : "requests are"} waiting for your decision in Approvals.
         </Alert>
       )}
+      {!canUseApprovals && <PendingDecisions items={pendingDecisions} typeKey="wfh" />}
 
       <Box>
         <Typography variant="h6" component="h2" sx={{ mb: 1.5 }}>
@@ -199,7 +204,15 @@ export default async function WfhPage() {
         )}
       </Box>
       <Typography variant="caption" color="text.secondary">
-        Need something else? <Link href="/modules/leave">Open leave</Link> or check <Link href="/modules/approvals?tab=mine">your approvals</Link>.
+        Need something else? <Link href="/modules/leave">Open leave</Link>
+        {canUseApprovals ? (
+          <>
+            {" "}
+            or check <Link href="/modules/approvals?tab=mine">your approvals</Link>.
+          </>
+        ) : (
+          "."
+        )}
       </Typography>
     </Stack>
   );

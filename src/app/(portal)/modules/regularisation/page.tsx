@@ -13,7 +13,10 @@ import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { LinkButton } from "@/components/LinkButton";
 import { requireModule } from "@/lib/auth/dal";
+import { canOpenModule } from "@/modules/registry";
+import { listPendingFor } from "@/modules/approvals/service";
 import { canManageAttendance, istToday } from "@/modules/attendance/rules";
+import PendingDecisions from "../approvals/PendingDecisions";
 import { getEmployeeByUser, listEmployeesForPicker, listRequestsForEmployee, NO_EMPLOYEE_MESSAGE } from "@/modules/regularisation/queries";
 import { canManageRegularisation, checkCancel } from "@/modules/regularisation/rules";
 import AttendanceTabs from "../attendance/AttendanceTabs";
@@ -80,13 +83,18 @@ export default async function RegularisationPage() {
     );
   }
 
-  const requests = await listRequestsForEmployee(employee.id);
+  const canUseApprovals = canOpenModule(user.role, "approvals", user.assignedModules);
+  const [requests, pendingDecisions] = await Promise.all([
+    listRequestsForEmployee(employee.id),
+    canUseApprovals ? Promise.resolve([]) : listPendingFor(user),
+  ]);
 
   return (
     <Stack spacing={3}>
       {header}
       <AttendanceTabs active="regularisation" canManage={canManageAttendance(user.role)} />
       <RegularisationTabs showManage={manage} />
+      {!canUseApprovals && <PendingDecisions items={pendingDecisions} typeKey="regularisation" />}
 
       {requests.length === 0 ? (
         <Alert severity="info" variant="outlined">

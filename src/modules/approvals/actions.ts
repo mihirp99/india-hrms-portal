@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireModule } from "@/lib/auth/dal";
+import { requireModule, requireUser } from "@/lib/auth/dal";
 import { db } from "@/lib/db";
 import { resolveApprovers } from "./resolver";
 import { cancel, createApproval, decide, ApprovalError } from "./service";
@@ -32,7 +32,7 @@ function refresh(requestId?: string) {
 const decisionSchema = z.object({ requestId: z.uuid(), decision: z.enum(["APPROVE", "REJECT"]), comment: z.string().max(5000).optional() });
 
 export async function decideApprovalAction(requestId: string, decision: string, comment: string): Promise<ApprovalActionResult> {
-  const user = await requireModule("approvals");
+  const user = await requireUser();
   const parsed = decisionSchema.safeParse({ requestId, decision, comment });
   if (!parsed.success) return { error: "This request could not be found." };
   const result = await decide({ requestId: parsed.data.requestId, actorId: user.id, decision: parsed.data.decision, comment: parsed.data.comment });
@@ -41,7 +41,7 @@ export async function decideApprovalAction(requestId: string, decision: string, 
 }
 
 export async function cancelApprovalAction(requestId: string): Promise<ApprovalActionResult> {
-  const user = await requireModule("approvals");
+  const user = await requireUser();
   const id = z.uuid().safeParse(requestId);
   if (!id.success) return { error: "This request could not be found." };
   const result = await cancel({ requestId: id.data, actorId: user.id });

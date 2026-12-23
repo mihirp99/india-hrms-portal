@@ -163,19 +163,23 @@ export default function StaffDashboardView({ data }: { data: StaffHomeData }) {
 
         <Panel
           title="Waiting on you"
-          subtitle={data.approvalsWaiting ? `${data.approvalsWaiting} approval${data.approvalsWaiting === 1 ? "" : "s"}` : "Approvals inbox"}
-          action={
-            <LinkButton href="/modules/approvals" size="small" color="secondary" endIcon={<ArrowForward fontSize="small" />}>
-              Approvals
-            </LinkButton>
-          }
+          subtitle={data.approvalsWaiting ? `${data.approvalsWaiting} request${data.approvalsWaiting === 1 ? "" : "s"}` : "Nothing waiting"}
         >
-          {data.approvalsWaiting === 0 ? (
+          {data.pendingDecisions.length === 0 ? (
             <EmptyLine text="Nothing needs your decision right now." />
           ) : (
-            <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>
-              Open Approvals to review {data.approvalsWaiting} pending request{data.approvalsWaiting === 1 ? "" : "s"}.
-            </Typography>
+            <DividedStack>
+              {data.pendingDecisions.map((item) => (
+                <Box key={item.id} sx={{ py: 1 }}>
+                  <LinkButton href={item.href} size="small" sx={{ px: 0, justifyContent: "flex-start" }}>
+                    {item.title}
+                  </LinkButton>
+                  <Typography variant="body2" color="text.secondary">
+                    {item.summary}
+                  </Typography>
+                </Box>
+              ))}
+            </DividedStack>
           )}
         </Panel>
       </Box>
