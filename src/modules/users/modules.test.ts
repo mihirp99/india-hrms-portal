@@ -33,5 +33,7 @@ describe("module assignment", () => {
     assert.equal(canOpenModule("STAFF", "leave", ["my-profile"]), false);
     assert.equal(canOpenModule("STAFF", "my-profile", ["my-profile"]), true);
     assert.equal(canOpenModule("STAFF", "notifications", ["my-profile"]), true);
+    assert.equal(canOpenModule("STAFF", "auth", ["my-profile"]), true);
+    assert.equal(canOpenModule("STAFF", "expenses", ["my-profile"]), false);
   });
 });

@@ -96,15 +96,22 @@ export function canAccessModule(role: Role, key: string): boolean {
 }
 
 /**
- * Role access plus the per-user checklist. `assigned` is null when the account is not restricted
- * (every user who already existed keeps the full role). A restricted account opens only the assigned keys,
- * and always the locked modules for its role.
+ * Role access plus the per-user checklist. `assigned` is null when the account is not restricted.
+ * A restricted account opens only the assigned keys, and always the locked modules for its role.
  */
 export function canOpenModule(role: Role, key: string, assigned: readonly string[] | null): boolean {
   if (!canAccessModule(role, key)) return false;
+  const mod = getModule(key);
+  // Sign-in and role checks have no screen, so the module checklist does not apply to them.
+  if (mod && !mod.hasScreen) return true;
   if (assigned === null) return true;
   if (lockedModules(role).includes(key)) return true;
   return assigned.includes(key);
+}
+
+/** When the list is omitted, every shortcut stays visible (dashboard mock-up). */
+export function opensModule(openModules: readonly string[] | undefined, key: string): boolean {
+  return openModules === undefined || openModules.includes(key);
 }
 
 /** Modules a role may open, optionally only those that have a screen. */
