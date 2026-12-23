@@ -46,7 +46,7 @@ async function activeUsersByRole(): Promise<{ byRole: Partial<Record<Role, strin
 
 /** Admin and HR open the joiner page; everybody else gets the page that lists only their own tasks. */
 export function taskLinkFor(role: Role | undefined, onboardingId: string): string {
-  return role === "ADMIN" || role === "HR" ? `/modules/onboarding/${onboardingId}` : "/modules/onboarding/my-tasks";
+  return role === "ADMIN" || role === "SUPER_ADMIN" || role === "HR" ? `/modules/onboarding/${onboardingId}` : "/modules/onboarding/my-tasks";
 }
 
 // ------------------------------------------------------------------ create

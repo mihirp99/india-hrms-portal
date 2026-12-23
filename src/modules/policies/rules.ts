@@ -61,9 +61,9 @@ export function acknowledgmentProgress(ackedCount: number, activeUserCount: numb
 /** Staff/Finance may only see published versions; Admin/HR may see drafts too. */
 export function canViewVersion(role: string, status: VersionStatus): boolean {
   if (status === "PUBLISHED") return true;
-  return role === "ADMIN" || role === "HR";
+  return role === "ADMIN" || role === "SUPER_ADMIN" || role === "HR";
 }
 
 export function canManagePolicies(role: string): boolean {
-  return role === "ADMIN" || role === "HR";
+  return role === "ADMIN" || role === "SUPER_ADMIN" || role === "HR";
 }

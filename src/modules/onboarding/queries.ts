@@ -146,7 +146,7 @@ export type OnboardingDetail = NonNullable<Awaited<ReturnType<typeof getOnboardi
 
 /** Prisma filter for "tasks that belong to this person": assigned to their login, or owned by their role (not MANAGER). */
 function mineWhere(viewer: Viewer): Prisma.OnboardingTaskWhereInput {
-  const roleOwned: OwnerRole | null = viewer.role === "ADMIN" || viewer.role === "HR" || viewer.role === "FINANCE" ? viewer.role : null;
+  const roleOwned: OwnerRole | null = viewer.role === "SUPER_ADMIN" ? "ADMIN" : viewer.role === "ADMIN" || viewer.role === "HR" || viewer.role === "FINANCE" ? viewer.role : null;
   return { OR: [{ assigneeUserId: viewer.id }, ...(roleOwned ? [{ assigneeUserId: null, ownerRole: roleOwned }] : [])] };
 }
 

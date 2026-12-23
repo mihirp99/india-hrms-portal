@@ -29,12 +29,12 @@ export function isOpenStatus(status: OnboardingStatus): boolean {
 
 /** Admin and HR run onboarding (the module registry enforces the same on every route). */
 export function canManageOnboarding(role: Role): boolean {
-  return role === "ADMIN" || role === "HR";
+  return role === "ADMIN" || role === "SUPER_ADMIN" || role === "HR";
 }
 
-/** Only an Admin edits templates; HR can read them and pick one when registering a joiner. */
+/** Only an Admin or Super Admin edits templates; HR can read them and pick one when registering a joiner. */
 export function canEditTemplates(role: Role): boolean {
-  return role === "ADMIN";
+  return role === "ADMIN" || role === "SUPER_ADMIN";
 }
 
 // ------------------------------------------------------------------ dates
@@ -288,7 +288,7 @@ export interface ActionableTask {
  * (the assigned login) for their own tasks, whatever their portal role is.
  */
 export function canActOnTask(viewer: Viewer, task: ActionableTask): boolean {
-  if (viewer.role === "ADMIN" || viewer.role === "HR") return true;
+  if (viewer.role === "ADMIN" || viewer.role === "SUPER_ADMIN" || viewer.role === "HR") return true;
   if (task.assigneeUserId) return task.assigneeUserId === viewer.id;
   return task.ownerRole !== "MANAGER" && task.ownerRole === viewer.role;
 }
