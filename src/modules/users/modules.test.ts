@@ -26,6 +26,7 @@ describe("module assignment", () => {
   it("lets an unrestricted account open every module its role allows", () => {
     assert.equal(canOpenModule("STAFF", "leave", null), true);
     assert.equal(canOpenModule("ADMIN", "leave", null), false);
+    assert.equal(canOpenModule("SUPER_ADMIN", "leave", null), true);
     assert.equal(canOpenModule("IT_ADMIN", "employees", null), false);
   });
 

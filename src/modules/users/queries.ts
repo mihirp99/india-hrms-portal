@@ -5,7 +5,7 @@ import { ROLES, type Role } from "@/lib/rbac/roles";
 import type { AccountStatus } from "./rules";
 
 export const USERS_PAGE_SIZE = 20;
-const STATUSES: readonly AccountStatus[] = ["ACTIVE", "LOCKED", "DEACTIVATED"];
+const STATUSES: readonly AccountStatus[] = ["ACTIVE", "LOCKED", "DEACTIVATED", "DELETED"];
 
 export interface UserFilters {
   q: string;

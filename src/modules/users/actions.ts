@@ -6,7 +6,7 @@ import { hashPassword } from "@/lib/auth/password";
 import { generateTempPassword } from "@/lib/auth/password-policy";
 import { logAudit } from "@/lib/audit";
 import { db } from "@/lib/db";
-import { ROLE_LABELS, type Role } from "@/lib/rbac/roles";
+import { isAdminRole, ROLE_LABELS, type Role } from "@/lib/rbac/roles";
 import { prepareNewUser } from "./provision";
 import { defaultModuleKeys, sanitizeModuleKeys } from "./modules";
 import { checkUserChange, type AccountStatus, type UserChange } from "./rules";
@@ -35,17 +35,18 @@ function isUniqueViolation(error: unknown): boolean {
 
 async function requireAdminUsers() {
   const user = await requireModule("users");
-  if (user.role !== "ADMIN") return null;
+  if (!isAdminRole(user.role)) return null;
   return user;
 }
 
 export async function createUserAction(_prev: UserActionResult, formData: FormData): Promise<UserActionResult> {
   const admin = await requireAdminUsers();
-  if (!admin) return { error: "Only an Admin can create a portal user." };
+  if (!admin) return { error: "Only an Admin or Super Admin can create a portal user." };
 
   const parsed = createUserSchema.safeParse({ name: formData.get("name"), email: formData.get("email"), role: formData.get("role") });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the details and try again." };
 
+  if (parsed.data.role === "SUPER_ADMIN" && admin.role !== "SUPER_ADMIN") return { error: "Only a Super Admin can create a Super Admin account." };
   const modules = sanitizeModuleKeys(parsed.data.role, formData.getAll("modules").map(String));
   if (modules.filter((key) => key !== "notifications").length === 0) return { error: "Choose at least one module for this person." };
 
@@ -76,12 +77,15 @@ interface TargetUser {
   status: AccountStatus;
 }
 
-async function loadTargetAndCheck(adminId: string, userId: string, change: UserChange): Promise<{ error: string } | { target: TargetUser }> {
+async function loadTargetAndCheck(actor: { id: string; role: Role }, userId: string, change: UserChange): Promise<{ error: string } | { target: TargetUser }> {
+  const adminId = actor.id;
   const id = userIdSchema.safeParse(userId);
   if (!id.success) return { error: "Unknown user." };
 
   const target = await db.user.findUnique({ where: { id: id.data }, select: { id: true, name: true, email: true, role: true, status: true } });
   if (!target) return { error: "This user no longer exists." };
+  if (target.role === "SUPER_ADMIN" && actor.role !== "SUPER_ADMIN") return { error: "Only a Super Admin can change a Super Admin account." };
+  if (change.type === "role" && change.role === "SUPER_ADMIN" && actor.role !== "SUPER_ADMIN") return { error: "Only a Super Admin can give the Super Admin role." };
 
   const otherActiveAdmins = await db.user.count({ where: { role: "ADMIN", status: "ACTIVE", id: { not: target.id } } });
   const problem = checkUserChange({ actorId: adminId, target, change, otherActiveAdmins });
@@ -90,11 +94,11 @@ async function loadTargetAndCheck(adminId: string, userId: string, change: UserC
 
 export async function changeUserRoleAction(userId: string, role: string): Promise<UserActionResult> {
   const admin = await requireAdminUsers();
-  if (!admin) return { error: "Only an Admin can change a role." };
+  if (!admin) return { error: "Only an Admin or Super Admin can change a role." };
   const parsedRole = roleSchema.safeParse(role);
   if (!parsedRole.success) return { error: "Choose a role." };
 
-  const checked = await loadTargetAndCheck(admin.id, userId, { type: "role", role: parsedRole.data });
+  const checked = await loadTargetAndCheck(admin, userId, { type: "role", role: parsedRole.data });
   if ("error" in checked) return { error: checked.error };
 
   const modules = defaultModuleKeys(parsedRole.data);
@@ -120,10 +124,11 @@ export async function changeUserRoleAction(userId: string, role: string): Promis
   return { ok: true, message: `${checked.target.name} is now ${ROLE_LABELS[parsedRole.data]}. The change applies on their next page load.` };
 }
 
-const ACCESS_STATUS = { lock: "LOCKED", deactivate: "DEACTIVATED", activate: "ACTIVE" } as const;
+const ACCESS_STATUS = { lock: "LOCKED", deactivate: "DEACTIVATED", activate: "ACTIVE", delete: "DELETED" } as const;
 const ACCESS_MESSAGE = {
   lock: "is locked and cannot sign in until you reactivate the account.",
-  deactivate: "is deactivated and cannot sign in.",
+  deactivate: "is deactivated and cannot sign in. The account can be reactivated later.",
+  delete: "was deleted. Portal access is permanently revoked and the records are kept.",
   activate: "can sign in again.",
   "clear-lockout": "can try signing in again.",
 } as const;
@@ -132,7 +137,7 @@ export async function setUserAccessAction(userId: string, action: string): Promi
   const actor = await requireModule("users");
   const parsed = accessActionSchema.safeParse(action);
   if (!parsed.success) return { error: "Unknown action." };
-  if (parsed.data !== "clear-lockout" && actor.role !== "ADMIN") return { error: "Only an Admin can lock, deactivate or reactivate an account." };
+  if (parsed.data !== "clear-lockout" && !isAdminRole(actor.role)) return { error: "Only an Admin or Super Admin can lock, deactivate, delete or reactivate an account." };
   const admin = actor;
 
   if (parsed.data === "clear-lockout") {
@@ -147,7 +152,7 @@ export async function setUserAccessAction(userId: string, action: string): Promi
   }
 
   const status = ACCESS_STATUS[parsed.data];
-  const checked = await loadTargetAndCheck(admin.id, userId, { type: "status", status });
+  const checked = await loadTargetAndCheck(admin, userId, { type: "status", status });
   if ("error" in checked) return { error: checked.error };
 
   await db.user.update({
@@ -156,7 +161,7 @@ export async function setUserAccessAction(userId: string, action: string): Promi
   });
   await logAudit({
     userId: admin.id,
-    action: `user.${parsed.data === "activate" ? "activated" : parsed.data === "lock" ? "locked" : "deactivated"}`,
+    action: `user.${parsed.data === "activate" ? "activated" : parsed.data === "lock" ? "locked" : parsed.data === "delete" ? "deleted" : "deactivated"}`,
     entity: "user",
     entityId: checked.target.id,
     detail: { email: checked.target.email, from: checked.target.status, to: status },
@@ -167,8 +172,8 @@ export async function setUserAccessAction(userId: string, action: string): Promi
 
 export async function resetUserPasswordAction(userId: string): Promise<UserActionResult> {
   const admin = await requireModule("users");
-  if (admin.role !== "ADMIN" && admin.role !== "IT_ADMIN") return { error: "Not allowed." };
-  const checked = await loadTargetAndCheck(admin.id, userId, { type: "reset-password" });
+  if (!isAdminRole(admin.role) && admin.role !== "IT_ADMIN") return { error: "Not allowed." };
+  const checked = await loadTargetAndCheck(admin, userId, { type: "reset-password" });
   if ("error" in checked) return { error: checked.error };
 
   const tempPassword = generateTempPassword();
@@ -183,12 +188,13 @@ export async function resetUserPasswordAction(userId: string): Promise<UserActio
 
 export async function updateUserModulesAction(userId: string, modules: string[]): Promise<UserActionResult> {
   const admin = await requireAdminUsers();
-  if (!admin) return { error: "Only an Admin can change module access." };
+  if (!admin) return { error: "Only an Admin or Super Admin can change module access." };
   const id = userIdSchema.safeParse(userId);
   if (!id.success) return { error: "Unknown user." };
   const target = await db.user.findUnique({ where: { id: id.data }, select: { id: true, name: true, email: true, role: true } });
   if (!target) return { error: "This user no longer exists." };
   if (target.id === admin.id) return { error: "You cannot change your own module access. Ask another Admin." };
+  if (target.role === "SUPER_ADMIN" && admin.role !== "SUPER_ADMIN") return { error: "Only a Super Admin can change a Super Admin account." };
 
   const keys = sanitizeModuleKeys(target.role, modules);
   if (keys.filter((key) => key !== "notifications").length === 0) return { error: "Choose at least one module for this person." };
