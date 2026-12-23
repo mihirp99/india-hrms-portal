@@ -36,6 +36,8 @@ export interface ProfileEditorData {
   dateOfBirth: string;
   gender: string;
   personalEmail: string;
+  workEmail: string;
+  canEditWorkEmail: boolean;
   phone: string;
   panNumber: string;
   aadhaarNumber: string;
@@ -260,6 +262,7 @@ export default function ProfileEditor({ data }: { data: ProfileEditorData }) {
         <Section title="Personal information" icon={<PersonOutlined fontSize="small" />}>
           <InfoCard icon={<CakeOutlined fontSize="small" />} label="Date of birth" value={data.dateOfBirth} hint="Read-only" />
           <InfoCard icon={<PersonOutlined fontSize="small" />} label="Gender" value={data.gender} hint="Read-only" />
+          <InfoCard icon={<EmailOutlined fontSize="small" />} label="Company email" value={data.workEmail} hint={data.canEditWorkEmail ? "You can edit this while onboarding is open" : "Ask HR if this needs to change"} />
           <InfoCard icon={<EmailOutlined fontSize="small" />} label="Personal email" value={data.personalEmail} hint="You can edit this" />
           <InfoCard icon={<PhoneOutlined fontSize="small" />} label="Mobile number" value={data.phone} hint="You can edit this" />
           <InfoCard icon={<PersonOutlined fontSize="small" />} label="Father's name" value={data.fatherName} hint="You can edit this" />
@@ -307,6 +310,11 @@ export default function ProfileEditor({ data }: { data: ProfileEditorData }) {
       <Section title="Personal information" icon={<PersonOutlined fontSize="small" />}>
         <InfoCard icon={<CakeOutlined fontSize="small" />} label="Date of birth" value={data.dateOfBirth} hint="Read-only" />
         <InfoCard icon={<PersonOutlined fontSize="small" />} label="Gender" value={data.gender} hint="Read-only" />
+        {form.canEditWorkEmail ? (
+          <TextField name="workEmail" label="Company email" value={form.workEmail} onChange={(e) => set("workEmail", e.target.value)} disabled={pending} fullWidth helperText="This is also your portal sign-in while onboarding is open." />
+        ) : (
+          <input type="hidden" name="workEmail" value={form.workEmail} />
+        )}
         <TextField name="personalEmail" label="Personal email" value={form.personalEmail} onChange={(e) => set("personalEmail", e.target.value)} disabled={pending} fullWidth />
         <TextField name="phone" label="Mobile number" value={form.phone} onChange={(e) => set("phone", e.target.value)} disabled={pending} fullWidth />
         <TextField name="fatherName" label="Father's name" value={form.fatherName} onChange={(e) => set("fatherName", e.target.value)} disabled={pending} fullWidth />

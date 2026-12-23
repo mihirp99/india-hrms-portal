@@ -67,7 +67,7 @@ export default async function LeavePage({ searchParams }: PageProps<"/modules/le
         >
           <Typography sx={{ fontWeight: 700 }}>Your login is not linked to an employee record</Typography>
           <Typography variant="body2">{NO_EMPLOYEE_MESSAGE}</Typography>
-          {manage && <Typography variant="body2" sx={{ mt: 1 }}>As HR or Admin you can do this yourself: create or open the employee in Employee master and choose your login under Portal access.</Typography>}
+          {manage && <Typography variant="body2" sx={{ mt: 1 }}>As HR you can do this yourself: create or open the employee in Employee master and choose your login under Portal access.</Typography>}
         </Alert>
       </Stack>
     );

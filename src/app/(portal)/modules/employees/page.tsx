@@ -32,7 +32,7 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/module
   const viewer = await requireModule("employees");
   const canManage = canManageEmployees(viewer.role);
   const filters = parseEmployeeFilters(await searchParams);
-  const [{ rows, total, pages, byStatus, all }, options, managers] = await Promise.all([listEmployees(filters), listFormOptions(), listManagerOptions()]);
+  const [{ rows, total, pages, byStatus, all }, options, managers] = await Promise.all([listEmployees(filters), listFormOptions(), listManagerOptions(undefined, { withCode: false })]);
   const page = Math.min(filters.page, pages);
   const filtered = hasActiveFilters(filters);
   const mastersMissing = canManage && (options.departments.length === 0 || options.designations.length === 0 || options.locations.length === 0);
@@ -45,7 +45,7 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/module
             Employee master
           </Typography>
           <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 680 }}>
-            Every person who works, or worked, at the company: job details, contact, reporting manager and portal login. Admin and HR can add and edit records. PAN and bank details are encrypted and shown masked.
+            Every person who works, or worked, at the company: job details, contact, reporting manager and portal login. Admin and HR can add and edit records. PAN, Aadhaar and UAN are encrypted and shown masked.
           </Typography>
         </Box>
         {canManage && (
@@ -71,7 +71,7 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/module
 
       <Paper variant="outlined" sx={{ p: 2 }}>
         <Box component="form" method="get" action="/modules/employees" aria-label="Filter employees" sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", lg: "2fr repeat(5, 1fr)" }, alignItems: "end" }}>
-          <TextField name="q" label="Search name, email, code or phone" defaultValue={filters.q} size="small" />
+          <TextField name="q" label="Search name, email or phone" defaultValue={filters.q} size="small" />
           <TextField name="department" label="Department" select defaultValue={filters.departmentId} size="small" slotProps={selectProps}>
             <option value="">All departments</option>
             {options.departments.map((o) => (
@@ -144,7 +144,6 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/module
               <TableHead>
                 <TableRow>
                   <TableCell>Employee</TableCell>
-                  <TableCell>Code</TableCell>
                   <TableCell>Department / designation</TableCell>
                   <TableCell>Location</TableCell>
                   <TableCell>Reports to</TableCell>
@@ -168,7 +167,6 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/module
                         </Box>
                       </Box>
                     </TableCell>
-                    <TableCell sx={{ fontFamily: "ui-monospace, Menlo, Consolas, monospace", whiteSpace: "nowrap" }}>{e.employeeCode}</TableCell>
                     <TableCell>
                       <Typography variant="body2">{e.department.name}</Typography>
                       <Typography variant="body2" color="text.secondary">
@@ -210,7 +208,7 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/module
                       <Box sx={{ minWidth: 0, flex: 1 }}>
                         <Typography sx={{ fontWeight: 700 }}>{fullName(e)}</Typography>
                         <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
-                          {e.employeeCode} - {e.workEmail}
+                          {e.workEmail}
                         </Typography>
                       </Box>
                       <StatusChip status={e.status} />

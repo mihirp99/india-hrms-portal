@@ -12,10 +12,10 @@ import Edit from "@mui/icons-material/Edit";
 import { LinkButton } from "@/components/LinkButton";
 import { requireModule } from "@/lib/auth/dal";
 import { formatDateTimeIST } from "@/lib/format";
-import { ROLE_LABELS } from "@/lib/rbac/roles";
+import { ROLE_LABELS, type Role } from "@/lib/rbac/roles";
 import { describeActivity } from "@/modules/employees/activity";
 import { ACTIVITY_LIMIT, getEmployee, listEmployeeActivity, listEmployeeBriefs, listLinkableUsers, listManagerOptions, loadManagerMap, type EmployeeDetail } from "@/modules/employees/queries";
-import { assignableLoginRoles, canManageEmployees, fullName, managerChain } from "@/modules/employees/rules";
+import { assignableLoginRoles, canManageEmployees, canRevealSensitive, fullName, managerChain } from "@/modules/employees/rules";
 import { EMPLOYMENT_TYPE_LABELS, GENDER_LABELS, WORK_MODE_LABELS, formatCalendarDate, formatIndianMobile, idSchema } from "@/modules/employees/schema";
 import { isEncryptionConfigured, readSensitiveView, storedFields } from "@/modules/employees/sensitive";
 import { getProfileDetails } from "@/modules/my-profile/queries";
@@ -133,7 +133,7 @@ export default async function EmployeeDetailPage({ params, searchParams }: PageP
       {tab === "overview" && <Overview employee={employee} />}
       {tab === "employment" && <EmploymentTab employee={employee} />}
       {tab === "contact" && <ContactTab employee={employee} />}
-      {tab === "sensitive" && <SensitiveTab employee={employee} canManage={canManage} />}
+      {tab === "sensitive" && <SensitiveTab employee={employee} canManage={canManage} canReveal={canRevealSensitive(viewer.role)} />}
       {tab === "access" && <AccessTab employee={employee} actorRole={viewer.role} canManage={canManage} />}
       {tab === "reporting" && <ReportingTab employee={employee} canManage={canManage} />}
       {tab === "activity" && <ActivityTab employeeId={employee.id} />}
@@ -200,7 +200,7 @@ async function ContactTab({ employee: e }: { employee: EmployeeDetail }) {
   );
 }
 
-async function SensitiveTab({ employee: e, canManage }: { employee: EmployeeDetail; canManage: boolean }) {
+async function SensitiveTab({ employee: e, canManage, canReveal }: { employee: EmployeeDetail; canManage: boolean; canReveal: boolean }) {
   const view = await readSensitiveView(e.id);
   const stored = storedFields(e.sensitive);
   const rows: SensitiveRow[] = SENSITIVE_FIELDS.map((field) => ({
@@ -222,7 +222,7 @@ async function SensitiveTab({ employee: e, canManage }: { employee: EmployeeDeta
         </Alert>
       )}
       {view.state === "none" && <Typography color="text.secondary" sx={{ mb: 2 }}>No sensitive details are on file for {fullName(e)} yet.</Typography>}
-      <SensitivePanel employeeId={e.id} rows={rows} canReveal={canManage && view.state === "ok"} />
+      <SensitivePanel employeeId={e.id} rows={rows} canReveal={canReveal && view.state === "ok"} />
       <ProfileDocuments employeeId={e.id} />
     </PanelCard>
   );
@@ -261,7 +261,7 @@ async function ProfileDocuments({ employeeId }: { employeeId: string }) {
   );
 }
 
-async function AccessTab({ employee: e, actorRole, canManage }: { employee: EmployeeDetail; actorRole: "ADMIN" | "HR" | "FINANCE" | "STAFF"; canManage: boolean }) {
+async function AccessTab({ employee: e, actorRole, canManage }: { employee: EmployeeDetail; actorRole: Role; canManage: boolean }) {
   const linkable = canManage && !e.user ? await listLinkableUsers() : [];
   return (
     <PanelCard title="Portal access">

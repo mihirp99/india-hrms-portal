@@ -9,6 +9,7 @@ import Tabs from "@mui/material/Tabs";
 const TABS = [
   { href: "/modules/directory", label: "Employee Directory" },
   { href: "/modules/policies", label: "Policies & Acknowledgement" },
+  { href: "/modules/support-tickets", label: "Support tickets" },
 ] as const;
 
 /** Shared views under the Company Policies menu. */

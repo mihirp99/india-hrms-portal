@@ -23,6 +23,7 @@ import { StatusChip, StepChips } from "./ApprovalParts";
 import ApprovalsTabs from "./ApprovalsTabs";
 import CreateSampleButton from "./CreateSampleButton";
 import { CancelRequestButton, DecisionButtons } from "./DecisionButtons";
+import type { Role } from "@/lib/rbac/roles";
 
 export const metadata: Metadata = { title: "Approvals" };
 
@@ -131,7 +132,7 @@ function Pager({ page, pages, total, hrefFor }: { page: number; pages: number; t
   );
 }
 
-async function MyRequests({ userId, role, page }: { userId: string; role: "ADMIN" | "HR" | "FINANCE" | "STAFF"; page: number }) {
+async function MyRequests({ userId, role, page }: { userId: string; role: Role; page: number }) {
   const { rows, total, pages, page: current } = await listMine({ id: userId, role }, { page });
   return (
     <Stack spacing={2}>
@@ -176,7 +177,7 @@ async function MyRequests({ userId, role, page }: { userId: string; role: "ADMIN
   );
 }
 
-async function AllRequests({ viewer, filters }: { viewer: { id: string; role: "ADMIN" | "HR" | "FINANCE" | "STAFF" }; filters: ApprovalFilters }) {
+async function AllRequests({ viewer, filters }: { viewer: { id: string; role: Role }; filters: ApprovalFilters }) {
   const { rows, total, pages, page, types } = await listAll(viewer, { status: filters.status, type: filters.type, q: filters.q, page: filters.page });
   const filtered = Boolean(filters.status || filters.type || filters.q);
 

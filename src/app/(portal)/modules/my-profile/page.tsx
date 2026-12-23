@@ -107,6 +107,8 @@ export default async function MyProfilePage() {
               dateOfBirth: profile.dateOfBirth ? formatCalendarDate(profile.dateOfBirth) : "",
               gender: profile.gender ? GENDER_LABELS[profile.gender] : "",
               personalEmail: profile.personalEmail ?? "",
+              workEmail: profile.workEmail,
+              canEditWorkEmail: profile.onboardingOpen,
               phone: formatIndianMobile(profile.phone) === "-" ? "" : formatIndianMobile(profile.phone),
               panNumber: "",
               aadhaarNumber: "",

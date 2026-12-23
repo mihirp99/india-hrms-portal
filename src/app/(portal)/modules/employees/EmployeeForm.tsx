@@ -191,7 +191,7 @@ export default function EmployeeForm({ mode, action, initial = {}, departments, 
           </Box>
         </Section>
 
-        <Section id="sensitive" step={4} title="Sensitive details" description="Optional. Identity and bank details are encrypted in the database and only Admin and HR can see them.">
+        <Section id="sensitive" step={4} title="Sensitive details" description="Optional. PAN, Aadhaar and UAN are encrypted in the database. Admin, HR and Finance can reveal them.">
           <Box sx={{ gridColumn: { md: "1 / -1" } }}>
             <Alert severity={encryptionConfigured ? "info" : "warning"} variant="outlined" icon={<Lock fontSize="inherit" />}>
               {encryptionConfigured
@@ -201,9 +201,6 @@ export default function EmployeeForm({ mode, action, initial = {}, departments, 
           </Box>
           <TextField {...field("panNumber", "PAN", { helperText: errors.panNumber ?? sensitiveHint("panNumber") ?? "For example ABCDE1234F.", disabled: sensitiveDisabled })} slotProps={{ htmlInput: { style: { textTransform: "uppercase" }, autoComplete: "off", maxLength: 12 } }} />
           <TextField {...field("aadhaarLast4", "Aadhaar - last 4 digits", { helperText: errors.aadhaarLast4 ?? sensitiveHint("aadhaarLast4") ?? "Only the last 4 digits are stored, never the full number.", disabled: sensitiveDisabled })} slotProps={{ htmlInput: { inputMode: "numeric", maxLength: 4, autoComplete: "off" } }} />
-          <TextField {...field("bankName", "Bank name", { helperText: errors.bankName ?? sensitiveHint("bankName"), disabled: sensitiveDisabled })} slotProps={{ htmlInput: { autoComplete: "off" } }} />
-          <TextField {...field("bankIfsc", "Bank IFSC", { helperText: errors.bankIfsc ?? sensitiveHint("bankIfsc") ?? "For example HDFC0001234.", disabled: sensitiveDisabled })} slotProps={{ htmlInput: { style: { textTransform: "uppercase" }, autoComplete: "off", maxLength: 11 } }} />
-          <TextField {...field("bankAccountNumber", "Bank account number", { helperText: errors.bankAccountNumber ?? sensitiveHint("bankAccountNumber") ?? "9 to 18 digits.", disabled: sensitiveDisabled })} slotProps={{ htmlInput: { inputMode: "numeric", autoComplete: "off" } }} />
           <TextField {...field("uanNumber", "UAN (provident fund)", { helperText: errors.uanNumber ?? sensitiveHint("uanNumber") ?? "12 digits.", disabled: sensitiveDisabled })} slotProps={{ htmlInput: { inputMode: "numeric", autoComplete: "off", maxLength: 14 } }} />
           {mode === "edit" && storedSensitive.length > 0 && (
             <Box sx={{ gridColumn: { md: "1 / -1" } }}>

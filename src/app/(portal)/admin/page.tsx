@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import AdminDashboardView from "@/components/dashboard/AdminDashboardView";
 import { requireRole } from "@/lib/auth/dal";
+import { db } from "@/lib/db";
 import { loadOpsDashboard } from "@/modules/dashboard/queries";
 
 export const metadata: Metadata = { title: "Admin dashboard" };
@@ -8,5 +9,25 @@ export const metadata: Metadata = { title: "Admin dashboard" };
 export default async function AdminDashboardPage() {
   const user = await requireRole("ADMIN");
   const data = await loadOpsDashboard(user);
-  return <AdminDashboardView data={data} variant="admin" />;
+  const now = new Date();
+  const [employees, activeLogins, locked, onboarding] = await Promise.all([
+    db.employee.count({ where: { status: { in: ["ACTIVE", "ON_NOTICE"] } } }),
+    db.user.count({ where: { status: "ACTIVE" } }),
+    db.user.count({ where: { status: "ACTIVE", lockedUntil: { gt: now } } }),
+    db.onboarding.count({ where: { status: { in: ["NOT_STARTED", "IN_PROGRESS"] } } }),
+  ]);
+  return (
+    <AdminDashboardView
+      variant="admin"
+      data={{
+        ...data,
+        kpis: [
+          { label: "Employees", value: String(employees), note: "Active and on notice", tone: "dark" },
+          { label: "Active logins", value: String(activeLogins), note: "Portal accounts that can sign in", tone: "green" },
+          { label: "Sign-in locks", value: String(locked), note: locked ? "IT Admin can unlock these" : "No one is locked out", tone: "gold" },
+          { label: "Onboarding", value: String(onboarding), note: "Joiners still in progress", tone: "red" },
+        ],
+      }}
+    />
+  );
 }

@@ -56,7 +56,7 @@ export default async function TemplatesPage() {
         <Paper variant="outlined" sx={{ py: 6, px: 2, textAlign: "center" }}>
           <Typography sx={{ fontWeight: 600 }}>No templates yet.</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            Create the standard Day-1 checklist to get started. It covers documents, accounts, equipment, bank details, the welcome and the 7-day check-in.
+            Create the standard Day-1 checklist to get started. It covers documents, accounts, equipment, statutory details, the welcome and the 7-day check-in.
           </Typography>
           <CreateDefaultTemplateButton />
         </Paper>

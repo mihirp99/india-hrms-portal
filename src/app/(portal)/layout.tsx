@@ -4,13 +4,13 @@ import AnnouncementButton from "@/components/AnnouncementButton";
 import AppShell, { type NavItem } from "@/components/AppShell";
 import HolidayCalendarButton from "@/components/HolidayCalendarButton";
 import NotificationBell from "@/components/NotificationBell";
-import { requireUser } from "@/lib/auth/dal";
-import { ROLE_HOME, ROLE_LABELS, type Role } from "@/lib/rbac/roles";
+import { requireUser, type CurrentUser } from "@/lib/auth/dal";
+import { ROLE_HOME, ROLE_LABELS } from "@/lib/rbac/roles";
+import { canOpenModule, modulesForRole, type HrmsModule } from "@/modules/registry";
 import { countPendingFor } from "@/modules/approvals/service";
 import { countUnread } from "@/modules/notifications/service";
 import { countMyOpenTasks } from "@/modules/onboarding/queries";
 import { maybeSendDueReminders } from "@/modules/onboarding/service";
-import { modulesForRole, type HrmsModule } from "@/modules/registry";
 import { companyLogoSrc } from "@/modules/settings/queries";
 import { logoutAction } from "../login/actions";
 
@@ -25,7 +25,7 @@ async function safeCount(count: () => Promise<number>): Promise<number> {
 }
 
 /** These stay reachable from a parent menu, or from the header, so they are not top-level sidebar items. */
-const NESTED_KEYS = new Set(["regularisation", "approvals", "wfh", "notifications", "holidays", "announcements", "policies", "documents", "directory"]);
+const NESTED_KEYS = new Set(["regularisation", "approvals", "wfh", "notifications", "holidays", "announcements", "policies", "documents", "directory", "support-tickets"]);
 
 function screenItem(module: HrmsModule, badge?: number): NavItem {
   return {
@@ -37,25 +37,28 @@ function screenItem(module: HrmsModule, badge?: number): NavItem {
   };
 }
 
-function buildNav(role: Role, pendingApprovals: number, myOnboardingTasks: number): NavItem[] {
-  const screens = modulesForRole(role, { hasScreen: true, phase: 1 });
+function buildNav(user: CurrentUser, pendingApprovals: number, myOnboardingTasks: number): NavItem[] {
+  const role = user.role;
+  const screens = modulesForRole(role, { hasScreen: true, phase: 1 }).filter((entry) => canOpenModule(role, entry.key, user.assignedModules));
   const byKey = new Map(screens.map((entry) => [entry.key, entry]));
   const nav: NavItem[] = [{ key: "dashboard", label: "My dashboard", href: ROLE_HOME[role], status: "live" }];
 
   for (const entry of screens) {
-    if (entry.key === "policies") {
+    if (entry.key === "policies" || (entry.key === "support-tickets" && !byKey.has("policies"))) {
       const companyChildren: NavItem[] = [];
       const directory = byKey.get("directory");
       const policies = byKey.get("policies");
+      const tickets = byKey.get("support-tickets");
       if (directory) companyChildren.push({ key: "directory", label: "Employee Directory", href: "/modules/directory", status: directory.status });
       if (policies) companyChildren.push({ key: "policies", label: "Policies & Acknowledgement", href: "/modules/policies", status: policies.status });
+      if (tickets) companyChildren.push({ key: "support-tickets", label: "Support tickets", href: "/modules/support-tickets", status: tickets.status });
       if (companyChildren.length > 0) {
         nav.push({
           key: "policies",
-          label: "Company Policies",
+          label: entry.key === "support-tickets" ? "Support tickets" : "Company Policies",
           href: companyChildren[0].href,
           status: "live",
-          children: companyChildren,
+          ...(companyChildren.length > 1 ? { children: companyChildren } : {}),
         });
       }
       continue;
@@ -110,7 +113,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
   // Nothing runs on a schedule, so "task is due today" reminders are sent by whoever opens a page first (at most every 10 minutes).
   after(() => maybeSendDueReminders());
 
-  const nav = buildNav(user.role, pendingApprovals, myOnboardingTasks);
+  const nav = buildNav(user, pendingApprovals, myOnboardingTasks);
 
   return (
     <AppShell
@@ -119,9 +122,9 @@ export default async function PortalLayout({ children }: { children: ReactNode }
       logoutAction={logoutAction}
       topBarExtra={
         <>
-          <HolidayCalendarButton />
+          {canOpenModule(user.role, "holidays", user.assignedModules) && <HolidayCalendarButton />}
           <NotificationBell initialUnread={unread} />
-          <AnnouncementButton />
+          {canOpenModule(user.role, "announcements", user.assignedModules) && <AnnouncementButton />}
         </>
       }
       logoSrc={logoSrc}
