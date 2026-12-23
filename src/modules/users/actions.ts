@@ -9,7 +9,7 @@ import { db } from "@/lib/db";
 import { isAdminRole, ROLE_LABELS, type Role } from "@/lib/rbac/roles";
 import { prepareNewUser } from "./provision";
 import { defaultModuleKeys, sanitizeModuleKeys } from "./modules";
-import { checkUserChange, type AccountStatus, type UserChange } from "./rules";
+import { canAssignModules, checkUserChange, type AccountStatus, type UserChange } from "./rules";
 import { accessActionSchema, createUserSchema, roleSchema, userIdSchema } from "./schema";
 
 /**
@@ -47,7 +47,9 @@ export async function createUserAction(_prev: UserActionResult, formData: FormDa
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the details and try again." };
 
   if (parsed.data.role === "SUPER_ADMIN" && admin.role !== "SUPER_ADMIN") return { error: "Only a Super Admin can create a Super Admin account." };
-  const modules = sanitizeModuleKeys(parsed.data.role, formData.getAll("modules").map(String));
+  const modules = canAssignModules(admin.role)
+    ? sanitizeModuleKeys(parsed.data.role, formData.getAll("modules").map(String))
+    : defaultModuleKeys(parsed.data.role);
   if (modules.filter((key) => key !== "notifications").length === 0) return { error: "Choose at least one module for this person." };
 
   const { data, tempPassword } = await prepareNewUser(parsed.data);
@@ -124,9 +126,8 @@ export async function changeUserRoleAction(userId: string, role: string): Promis
   return { ok: true, message: `${checked.target.name} is now ${ROLE_LABELS[parsedRole.data]}. The change applies on their next page load.` };
 }
 
-const ACCESS_STATUS = { lock: "LOCKED", deactivate: "DEACTIVATED", activate: "ACTIVE", delete: "DELETED" } as const;
+const ACCESS_STATUS = { deactivate: "DEACTIVATED", activate: "ACTIVE", delete: "DELETED" } as const;
 const ACCESS_MESSAGE = {
-  lock: "is locked and cannot sign in until you reactivate the account.",
   deactivate: "is deactivated and cannot sign in. The account can be reactivated later.",
   delete: "was deleted. Portal access is permanently revoked and the records are kept.",
   activate: "can sign in again.",
@@ -137,7 +138,7 @@ export async function setUserAccessAction(userId: string, action: string): Promi
   const actor = await requireModule("users");
   const parsed = accessActionSchema.safeParse(action);
   if (!parsed.success) return { error: "Unknown action." };
-  if (parsed.data !== "clear-lockout" && !isAdminRole(actor.role)) return { error: "Only an Admin or Super Admin can lock, deactivate, delete or reactivate an account." };
+  if (parsed.data !== "clear-lockout" && !isAdminRole(actor.role)) return { error: "Only an Admin or Super Admin can deactivate, delete or reactivate an account." };
   const admin = actor;
 
   if (parsed.data === "clear-lockout") {
@@ -161,7 +162,7 @@ export async function setUserAccessAction(userId: string, action: string): Promi
   });
   await logAudit({
     userId: admin.id,
-    action: `user.${parsed.data === "activate" ? "activated" : parsed.data === "lock" ? "locked" : parsed.data === "delete" ? "deleted" : "deactivated"}`,
+    action: `user.${parsed.data === "activate" ? "activated" : parsed.data === "delete" ? "deleted" : "deactivated"}`,
     entity: "user",
     entityId: checked.target.id,
     detail: { email: checked.target.email, from: checked.target.status, to: status },
@@ -188,12 +189,12 @@ export async function resetUserPasswordAction(userId: string): Promise<UserActio
 
 export async function updateUserModulesAction(userId: string, modules: string[]): Promise<UserActionResult> {
   const admin = await requireAdminUsers();
-  if (!admin) return { error: "Only an Admin or Super Admin can change module access." };
+  if (!admin || !canAssignModules(admin.role)) return { error: "Only a Super Admin can assign modules." };
   const id = userIdSchema.safeParse(userId);
   if (!id.success) return { error: "Unknown user." };
   const target = await db.user.findUnique({ where: { id: id.data }, select: { id: true, name: true, email: true, role: true } });
   if (!target) return { error: "This user no longer exists." };
-  if (target.id === admin.id) return { error: "You cannot change your own module access. Ask another Admin." };
+  if (target.id === admin.id) return { error: "You cannot change your own module access. Ask another Super Admin." };
   if (target.role === "SUPER_ADMIN" && admin.role !== "SUPER_ADMIN") return { error: "Only a Super Admin can change a Super Admin account." };
 
   const keys = sanitizeModuleKeys(target.role, modules);

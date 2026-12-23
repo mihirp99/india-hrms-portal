@@ -52,8 +52,10 @@ export default async function UsersPage({ searchParams }: PageProps<"/modules/us
           </Typography>
           <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 640 }}>
             {admin.role === "IT_ADMIN"
-              ? "Find a portal account, unlock a sign-in after too many wrong passwords, or reset a password. Role, module and account status stay with Admin."
-              : "Create portal accounts, set each person's role and modules, and lock, deactivate or delete access. Delete revokes sign-in and keeps the records. Every change is written to the audit trail."}
+              ? "Find a portal account, unlock a sign-in after too many wrong passwords, or reset a password. Role and account status stay with Admin. Module assignment stays with Super Admin."
+              : admin.role === "SUPER_ADMIN"
+                ? "Create portal accounts, set each person's role and modules, and deactivate or delete access. Delete revokes sign-in and keeps the records. Every change is written to the audit trail."
+                : "Create portal accounts, set each person's role, and deactivate or delete access. A Super Admin assigns modules. Delete revokes sign-in and keeps the records. Every change is written to the audit trail."}
           </Typography>
         </Box>
         {isAdminRole(admin.role) && <CreateUserButton actorRole={admin.role} />}

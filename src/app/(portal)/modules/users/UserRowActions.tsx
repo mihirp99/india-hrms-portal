@@ -32,12 +32,11 @@ export interface RowUser {
   modules: string[] | null;
 }
 
-type Pending = "role" | "modules" | "lock" | "deactivate" | "delete" | "activate" | "clear-lockout" | "reset";
+type Pending = "role" | "modules" | "deactivate" | "delete" | "activate" | "clear-lockout" | "reset";
 type ConfirmKind = Exclude<Pending, "role" | "modules">;
 
 const COPY: Record<ConfirmKind, { title: string; body: (name: string) => string; confirm: string; danger?: boolean }> = {
-  lock: { title: "Lock this account?", body: (n) => `${n} will not be able to sign in until you reactivate the account.`, confirm: "Lock account", danger: true },
-  deactivate: { title: "Deactivate this account?", body: (n) => `${n} will no longer be able to sign in (for example after leaving the company). Their records are kept. You can reactivate later.`, confirm: "Deactivate account", danger: true },
+  deactivate: { title: "Deactivate this account?", body: (n) => `${n} will no longer be able to sign in. Their records are kept. You can reactivate later.`, confirm: "Deactivate account", danger: true },
   delete: { title: "Delete this user?", body: (n) => `${n} will permanently lose portal access and will not be able to sign in. Their employee records stay in the database. This cannot be undone from User and access management.`, confirm: "Delete user", danger: true },
   activate: { title: "Reactivate this account?", body: (n) => `${n} will be able to sign in again.`, confirm: "Reactivate" },
   "clear-lockout": { title: "Clear the sign-in lock?", body: (n) => `${n} was temporarily locked after too many wrong passwords. They will be able to try again right away.`, confirm: "Unlock now" },
@@ -113,7 +112,7 @@ export default function UserRowActions({ user, isSelf, helpDesk = false, actorRo
             <ListItemText>Change role</ListItemText>
           </MenuItem>
         )}
-        {!helpDesk && (
+        {!helpDesk && actorRole === "SUPER_ADMIN" && (
           <MenuItem
             onClick={() => {
               setModules(user.modules ?? defaultModuleKeys(user.role));
@@ -129,11 +128,6 @@ export default function UserRowActions({ user, isSelf, helpDesk = false, actorRo
         {user.lockedNow && (
           <MenuItem onClick={() => open("clear-lockout")}>
             <ListItemText>Unlock sign-in</ListItemText>
-          </MenuItem>
-        )}
-        {!helpDesk && user.status === "ACTIVE" && (
-          <MenuItem onClick={() => open("lock")}>
-            <ListItemText>Lock account</ListItemText>
           </MenuItem>
         )}
         {!helpDesk && user.status === "ACTIVE" && (
