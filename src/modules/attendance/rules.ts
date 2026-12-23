@@ -289,7 +289,7 @@ export function validatePunchTransition(state: { checkedIn: boolean; onBreak: bo
 }
 
 export function canManageAttendance(role: string): boolean {
-  return role === "HR";
+  return role === "HR" || role === "SUPER_ADMIN";
 }
 
 export function parseCycleKey(key: string): CycleRange | null {

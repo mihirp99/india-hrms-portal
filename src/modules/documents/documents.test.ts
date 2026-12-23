@@ -79,6 +79,6 @@ describe("visibility rules", () => {
     assert.equal(canViewDocument("STAFF", "ADMIN_HR", true), false);
     assert.equal(canViewDocument("FINANCE", "ADMIN_HR_FINANCE", true), true);
     assert.equal(canViewDocument("STAFF", "ADMIN_HR_FINANCE", true), false);
-    assert.deepEqual(rolesWhoCanDownload("ADMIN_HR"), ["ADMIN", "HR"]);
+    assert.deepEqual(rolesWhoCanDownload("ADMIN_HR"), ["SUPER_ADMIN", "ADMIN", "HR"]);
   });
 });

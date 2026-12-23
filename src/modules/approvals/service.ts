@@ -43,7 +43,7 @@ export class ApprovalError extends Error {
   }
 }
 
-const stepSchema = z.union([z.object({ approverUserId: z.uuid() }).strict(), z.object({ approverRole: z.enum(["ADMIN", "HR", "FINANCE", "STAFF", "IT_ADMIN"]) }).strict()]);
+const stepSchema = z.union([z.object({ approverUserId: z.uuid() }).strict(), z.object({ approverRole: z.enum(["SUPER_ADMIN", "ADMIN", "HR", "FINANCE", "STAFF", "IT_ADMIN"]) }).strict()]);
 
 const createSchema = z.object({
   typeKey: z.string().regex(/^[a-z][a-z0-9_-]{0,49}$/, "typeKey must be a short lowercase key such as leave"),

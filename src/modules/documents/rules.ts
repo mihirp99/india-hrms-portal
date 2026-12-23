@@ -8,7 +8,7 @@ export type { Role };
 export type DocumentVisibility = "EVERYONE" | "ADMIN_HR" | "ADMIN_HR_FINANCE";
 
 export function canManageDocuments(role: string): boolean {
-  return role === "ADMIN" || role === "HR";
+  return role === "ADMIN" || role === "SUPER_ADMIN" || role === "HR";
 }
 
 /** Staff and Finance only see active files whose visibility includes their role. Admin and HR see every file. */
@@ -21,7 +21,7 @@ export function canViewDocument(role: string, visibility: DocumentVisibility, is
 }
 
 export function rolesWhoCanDownload(visibility: DocumentVisibility): Role[] {
-  if (visibility === "EVERYONE") return ["ADMIN", "HR", "FINANCE", "STAFF"];
-  if (visibility === "ADMIN_HR_FINANCE") return ["ADMIN", "HR", "FINANCE"];
-  return ["ADMIN", "HR"];
+  if (visibility === "EVERYONE") return ["SUPER_ADMIN", "ADMIN", "HR", "FINANCE", "STAFF"];
+  if (visibility === "ADMIN_HR_FINANCE") return ["SUPER_ADMIN", "ADMIN", "HR", "FINANCE"];
+  return ["SUPER_ADMIN", "ADMIN", "HR"];
 }
