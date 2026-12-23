@@ -21,7 +21,12 @@ export function isProfileDocumentKind(value: unknown): value is ProfileDocumentK
   return typeof value === "string" && (PROFILE_DOCUMENT_KINDS as readonly string[]).includes(value);
 }
 
-/** Who may open another employee's statutory file. The employee may open only their own. */
+/** Super Admin must not see statutory files, including their own. */
+export function canViewOwnStatutory(role: Role): boolean {
+  return role !== "SUPER_ADMIN";
+}
+
+/** Who may open another employee's statutory file. The employee may open only their own. Super Admin may open none. */
 export function canReviewProfileDocuments(role: Role): boolean {
   return role === "ADMIN" || role === "HR" || role === "FINANCE";
 }
@@ -31,6 +36,7 @@ export function canOpenProfileDocument(opts: {
   viewerEmployeeId: string | null;
   documentEmployeeId: string;
 }): boolean {
+  if (!canViewOwnStatutory(opts.role)) return false;
   if (canReviewProfileDocuments(opts.role)) return true;
   return opts.viewerEmployeeId === opts.documentEmployeeId;
 }

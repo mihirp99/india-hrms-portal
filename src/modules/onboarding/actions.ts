@@ -105,7 +105,8 @@ export async function registerJoinerAction(_prev: JoinerActionResult, formData: 
   });
 
   let login: Awaited<ReturnType<typeof createLoginForEmployee>> | null = null;
-  if (opts.createLogin && !employee.userId) login = await createLoginForEmployee(user, employeeId, opts.loginRole);
+  // Always leave a joiner with a portal login. The checkbox only chooses a role other than Staff.
+  if (!employee.userId) login = await createLoginForEmployee(user, employeeId, opts.createLogin ? opts.loginRole : "STAFF");
 
   const started = await createOnboarding(user, { employeeId, templateId: opts.templateId, portalLoginCreated: login?.ok === true });
   const credentials = login?.ok ? { tempPassword: login.tempPassword, userName: login.userName, userEmail: login.userEmail } : {};

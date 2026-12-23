@@ -34,7 +34,7 @@ export async function markAllNotificationsReadAction(): Promise<NotificationActi
 
 /** Admin only: sends a test email to the Admin's own address so SMTP settings can be checked. */
 export async function sendTestEmailAction(): Promise<NotificationActionResult> {
-  const admin = await requireRole("ADMIN");
+  const admin = await requireRole("ADMIN", "SUPER_ADMIN");
   const rendered = renderEmail({
     title: "Test email from SolidCAM India HRMS",
     body: "This is a test message sent from the Email outbox page.\n\nIf you can read this, the portal can send email.",
@@ -53,7 +53,7 @@ export async function sendTestEmailAction(): Promise<NotificationActionResult> {
 
 /** Admin only: tries a failed email again. */
 export async function retryEmailAction(emailId: string): Promise<NotificationActionResult> {
-  const admin = await requireRole("ADMIN");
+  const admin = await requireRole("ADMIN", "SUPER_ADMIN");
   const id = notificationIdSchema.safeParse(emailId);
   if (!id.success) return { error: "Unknown email." };
   const row = await db.emailOutbox.findUnique({ where: { id: id.data }, select: { status: true } });

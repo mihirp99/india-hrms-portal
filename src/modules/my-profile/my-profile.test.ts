@@ -83,5 +83,7 @@ describe("my profile details", () => {
     assert.equal(canOpenProfileDocument({ role: "STAFF", viewerEmployeeId: "emp-1", documentEmployeeId: "emp-2" }), false);
     assert.equal(canOpenProfileDocument({ role: "FINANCE", viewerEmployeeId: null, documentEmployeeId: "emp-2" }), true);
     assert.equal(canOpenProfileDocument({ role: "HR", viewerEmployeeId: null, documentEmployeeId: "emp-2" }), true);
+    assert.equal(canOpenProfileDocument({ role: "SUPER_ADMIN", viewerEmployeeId: "emp-1", documentEmployeeId: "emp-1" }), false);
+    assert.equal(canOpenProfileDocument({ role: "SUPER_ADMIN", viewerEmployeeId: null, documentEmployeeId: "emp-2" }), false);
   });
 });
