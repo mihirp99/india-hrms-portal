@@ -34,8 +34,8 @@ export const PUNCH_KIND_LABELS: Record<PunchKind, string> = {
   BREAK_END: "Break end",
 };
 
-/** Policy: rotational full-day target for deficit is 9 hours. */
-export const DEFAULT_EXPECTED_MINUTES = 540;
+/** One working day is 8 hours. There is no separate shift type. */
+export const DEFAULT_EXPECTED_MINUTES = 480;
 /** Full day credit needs at least 6 hours worked. */
 export const FULL_DAY_MIN_MINUTES = 360;
 /** Between 4h and 6h on a full-day roster → 0.5 Annual Leave. */

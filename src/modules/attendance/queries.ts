@@ -41,7 +41,7 @@ export async function getProfile(employeeId: string): Promise<{ scheduleKind: Sc
   const row = await db.employeeAttendanceProfile.findUnique({ where: { employeeId } });
   return {
     scheduleKind: (row?.scheduleKind as ScheduleKind) ?? "STANDARD",
-    expectedMinutesPerDay: row?.expectedMinutesPerDay ?? DEFAULT_EXPECTED_MINUTES,
+    expectedMinutesPerDay: DEFAULT_EXPECTED_MINUTES,
   };
 }
 
@@ -298,7 +298,7 @@ export async function listEmployeesForAttendance() {
     code: p.employeeCode,
     scheduleKind: (p.attendanceProfile?.scheduleKind as ScheduleKind) ?? "STANDARD",
     scheduleLabel: SCHEDULE_LABELS[(p.attendanceProfile?.scheduleKind as ScheduleKind) ?? "STANDARD"],
-    expectedMinutesPerDay: p.attendanceProfile?.expectedMinutesPerDay ?? DEFAULT_EXPECTED_MINUTES,
+    expectedMinutesPerDay: DEFAULT_EXPECTED_MINUTES,
   }));
 }
 

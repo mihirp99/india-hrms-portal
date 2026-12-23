@@ -50,7 +50,6 @@ export default async function AttendanceTeamPage() {
             <TableHead>
               <TableRow>
                 <TableCell>Employee</TableCell>
-                <TableCell>Schedule</TableCell>
                 <TableCell>Status</TableCell>
                 <TableCell>Check in</TableCell>
                 <TableCell align="right">Worked</TableCell>
@@ -67,7 +66,6 @@ export default async function AttendanceTeamPage() {
                       {r.code}
                     </Typography>
                   </TableCell>
-                  <TableCell>{r.scheduleLabel}</TableCell>
                   <TableCell>
                     <Chip size="small" label={r.statusLabel} variant="outlined" />
                   </TableCell>

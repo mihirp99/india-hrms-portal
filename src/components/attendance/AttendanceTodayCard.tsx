@@ -17,7 +17,6 @@ import CoffeeOutlined from "@mui/icons-material/CoffeeOutlined";
 import EventAvailableOutlined from "@mui/icons-material/EventAvailableOutlined";
 import LoginOutlined from "@mui/icons-material/LoginOutlined";
 import LogoutOutlined from "@mui/icons-material/LogoutOutlined";
-import ScheduleOutlined from "@mui/icons-material/ScheduleOutlined";
 import { LinkButton } from "@/components/LinkButton";
 import { brand } from "@/brand";
 import { punchSelfAction } from "@/modules/attendance/actions";
@@ -230,10 +229,9 @@ export default function AttendanceTodayCard({
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25}>
           <StatPill label="Worked" value={board.workedLabel} icon={<AccessTimeOutlined fontSize="small" />} tone="green" />
           <StatPill label="Break" value={board.breakLabel} icon={<CoffeeOutlined fontSize="small" />} tone="gold" />
-          <StatPill label="Schedule" value={board.profile.scheduleLabel} icon={<ScheduleOutlined fontSize="small" />} tone="dark" />
           <StatPill
             label="Expected"
-            value={`${Math.round(board.profile.expectedMinutesPerDay / 60)}h`}
+            value="8h"
             icon={<EventAvailableOutlined fontSize="small" />}
             tone="red"
           />
