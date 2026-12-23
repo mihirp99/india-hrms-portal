@@ -5,7 +5,7 @@ import type { DashboardData } from "@/components/dashboard/AdminDashboardView";
 import type { CurrentUser } from "@/lib/auth/dal";
 import { db } from "@/lib/db";
 import { listAnnouncements } from "@/modules/announcements/queries";
-import { listPendingFor } from "@/modules/approvals/service";
+import { approvalSubjectPath, listPendingFor } from "@/modules/approvals/service";
 import { getTodayBoard, requireLinkedEmployee, teamToday } from "@/modules/attendance/queries";
 import { cycleContaining, istToday } from "@/modules/attendance/rules";
 import { listHolidaysForYear } from "@/modules/holidays/queries";
@@ -294,6 +294,7 @@ export interface StaffHomeData {
   leaveBalances: { name: string; code: string; available: string }[];
   policiesPending: number;
   approvalsWaiting: number;
+  pendingDecisions: { id: string; title: string; summary: string; href: string }[];
   myPendingRequests: { id: string; title: string; summary: string; status: string }[];
   announcements: { title: string; date: string; text: string }[];
   holidays: { name: string; date: string; day: string; optional?: boolean }[];
@@ -388,6 +389,12 @@ export async function loadStaffHome(user: CurrentUser): Promise<StaffHomeData> {
     leaveBalances,
     policiesPending: policies.filter((p) => p.needsAck).length,
     approvalsWaiting: pendingApprovals.length,
+    pendingDecisions: pendingApprovals.slice(0, 5).map((item) => ({
+      id: item.id,
+      title: item.title,
+      summary: item.summary,
+      href: approvalSubjectPath(item.typeKey, item.subjectId, item.id),
+    })),
     myPendingRequests,
     announcements: announcements
       .filter((a) => a.isPublished)

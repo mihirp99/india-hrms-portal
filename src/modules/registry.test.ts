@@ -46,9 +46,14 @@ describe("module registry", () => {
     }
   });
 
-  it("opens notifications to every role and approvals to the people roles", () => {
+  it("keeps the Approvals screen off Staff", () => {
+    assert.equal(canAccessModule("STAFF", "approvals"), false);
+    assert.equal(canAccessModule("HR", "approvals"), true);
+    assert.equal(canAccessModule("FINANCE", "approvals"), true);
+  });
+
+  it("opens notifications to every role and support tickets to IT Admin", () => {
     for (const r of ROLES) assert.equal(canAccessModule(r, "notifications"), true, `notifications must be open to ${r}`);
-    assert.equal(canAccessModule("STAFF", "approvals"), true);
     assert.equal(canAccessModule("IT_ADMIN", "support-tickets"), true);
     assert.equal(canAccessModule("IT_ADMIN", "policies"), false);
   });

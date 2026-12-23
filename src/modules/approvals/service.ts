@@ -81,8 +81,16 @@ const listInclude = { requester: { select: { id: true, name: true } }, ...stepsI
 
 type RequestRow = Prisma.ApprovalRequestGetPayload<{ include: typeof listInclude }>;
 
-function link(id: string): string {
-  return `/modules/approvals/${id}`;
+/** Staff cannot open the Approvals screen, so a request notification opens the leave, WFH or regularisation page. */
+export function approvalSubjectPath(typeKey: string, subjectId: string, approvalId: string): string {
+  if (typeKey === "leave") return `/modules/leave/${subjectId}`;
+  if (typeKey === "wfh") return `/modules/wfh/${subjectId}`;
+  if (typeKey === "regularisation") return `/modules/regularisation/${subjectId}`;
+  return `/modules/approvals/${approvalId}`;
+}
+
+function link(request: { id: string; typeKey: string; subjectId: string }): string {
+  return approvalSubjectPath(request.typeKey, request.subjectId, request.id);
 }
 
 function info(row: { id: string; typeKey: string; subjectType: string; subjectId: string; requesterId: string; title: string; summary: string; payload: unknown }): ApprovalRequestInfo {
@@ -150,12 +158,12 @@ export async function createApproval(input: CreateApprovalInput): Promise<{ id: 
   });
 
   await logAudit({ userId: data.requesterId, action: "approval.created", entity: "approval", entityId: created.id, detail: { typeKey: data.typeKey, steps: data.steps.length } });
-  await notifyStepApprovers({ id: created.id, title: data.title, summary: data.summary, requesterId: data.requesterId, requesterName: requester.name }, { approverUserId: "approverUserId" in data.steps[0] ? data.steps[0].approverUserId : null, approverRole: "approverRole" in data.steps[0] ? data.steps[0].approverRole : null });
+  await notifyStepApprovers({ id: created.id, typeKey: data.typeKey, subjectId: data.subjectId, title: data.title, summary: data.summary, requesterId: data.requesterId, requesterName: requester.name }, { approverUserId: "approverUserId" in data.steps[0] ? data.steps[0].approverUserId : null, approverRole: "approverRole" in data.steps[0] ? data.steps[0].approverRole : null });
   return { id: created.id };
 }
 
 async function notifyStepApprovers(
-  request: { id: string; title: string; summary: string; requesterId: string; requesterName: string },
+  request: { id: string; typeKey: string; subjectId: string; title: string; summary: string; requesterId: string; requesterName: string },
   step: { approverUserId: string | null; approverRole: Role | null },
 ): Promise<void> {
   let userIds = await activeApproversOf(step, request.requesterId);
@@ -167,7 +175,7 @@ async function notifyStepApprovers(
     type: "approval.requested",
     title: `Approval needed: ${request.title}`,
     body: `${request.requesterName} sent a request that is waiting for your decision.\n\n${request.summary}`,
-    linkPath: link(request.id),
+    linkPath: link(request),
     email: true,
   });
 }
@@ -249,11 +257,11 @@ export async function decide(input: { requestId: string; actorId: string; decisi
         body: approved
           ? `Your request was approved by ${outcome.actorName}.${checkedComment.comment ? `\n\nComment: ${checkedComment.comment}` : ""}`
           : `Your request was rejected by ${outcome.actorName}.\n\nReason: ${checkedComment.comment}`,
-        linkPath: link(request.id),
+        linkPath: link(request),
         email: true,
       });
     } else if (outcome.nextStep) {
-      await notifyStepApprovers({ id: request.id, title: request.title, summary: request.summary, requesterId: request.requesterId, requesterName: request.requester.name }, outcome.nextStep);
+      await notifyStepApprovers({ id: request.id, typeKey: request.typeKey, subjectId: request.subjectId, title: request.title, summary: request.summary, requesterId: request.requesterId, requesterName: request.requester.name }, outcome.nextStep);
     }
 
     return {
@@ -301,13 +309,13 @@ export async function cancel(input: { requestId: string; actorId: string; allowR
     await logAudit({ userId: actorId, action: "approval.cancelled", entity: "approval", entityId: request.id, detail: { typeKey: request.typeKey, step: request.currentStep, byRequester } });
 
     if (!byRequester) {
-      await notify({ userId: request.requesterId, type: "approval.cancelled", title: `Cancelled: ${request.title}`, body: `Your request was cancelled by ${outcome.actorName}.`, linkPath: link(request.id), email: true });
+      await notify({ userId: request.requesterId, type: "approval.cancelled", title: `Cancelled: ${request.title}`, body: `Your request was cancelled by ${outcome.actorName}.`, linkPath: link(request), email: true });
     }
     const waiting = currentStepOf(request, request.steps);
     if (waiting) {
       const userIds = (await activeApproversOf(waiting, request.requesterId)).filter((id) => id !== actorId);
       if (userIds.length) {
-        await notify({ userIds, type: "approval.cancelled", title: `Withdrawn: ${request.title}`, body: `${request.requester.name} withdrew this request. Nothing more is needed from you.`, linkPath: link(request.id) });
+        await notify({ userIds, type: "approval.cancelled", title: `Withdrawn: ${request.title}`, body: `${request.requester.name} withdrew this request. Nothing more is needed from you.`, linkPath: link(request) });
       }
     }
     return { ok: true, status: "CANCELLED", message: "Request cancelled." };
@@ -333,6 +341,7 @@ export interface StepView {
 export interface ApprovalListItem {
   id: string;
   typeKey: string;
+  subjectId: string;
   typeLabel: string;
   title: string;
   summary: string;
@@ -350,6 +359,7 @@ function toItem(row: RequestRow): ApprovalListItem {
   return {
     id: row.id,
     typeKey: row.typeKey,
+    subjectId: row.subjectId,
     typeLabel: approvalTypeLabel(row.typeKey),
     title: row.title,
     summary: row.summary,
