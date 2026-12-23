@@ -8,6 +8,7 @@ import type { Role } from "@/lib/rbac/roles";
 export const TEST_PASSWORD = "Test@12345";
 
 export const TEST_USERS: ReadonlyArray<{ email: string; name: string; role: Role }> = [
+  { email: "superadmin@hrms.test", name: "Test Super Admin", role: "SUPER_ADMIN" },
   { email: "admin@hrms.test", name: "Test Admin", role: "ADMIN" },
   { email: "hr@hrms.test", name: "Test HR", role: "HR" },
   { email: "finance@hrms.test", name: "Test Finance", role: "FINANCE" },

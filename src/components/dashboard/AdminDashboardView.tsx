@@ -188,11 +188,13 @@ export default function AdminDashboardView({
   showSources: _showSources = false,
   variant = "admin",
   openModules,
+  actorRole = "ADMIN",
 }: {
   data: DashboardData;
   showSources?: boolean;
   variant?: "admin" | "hr";
   openModules?: readonly string[];
+  actorRole?: "ADMIN" | "SUPER_ADMIN";
 }) {
   const canEmployees = opensModule(openModules, "employees");
   const canOnboarding = opensModule(openModules, "onboarding");
@@ -279,7 +281,7 @@ export default function AdminDashboardView({
               )}
               {variant === "admin" && (
                 <>
-                  <CreateUserButton />
+                  <CreateUserButton actorRole={actorRole} />
                   <LinkButton href="/modules/users" variant="outlined" color="secondary" size="small">
                     Users
                   </LinkButton>
