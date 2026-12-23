@@ -16,12 +16,9 @@ Regularisation (correcting a wrong punch through approvals) is a **separate modu
 
 A login with no linked employee can open the module but cannot punch. HR links the login in Employee master.
 
-## Schedules
+## Working day
 
-| Kind | Default | Behaviour |
-|---|---|---|
-| `STANDARD` | yes (when no profile row) | Fixed office hours. Presence after check-in; under 4 hours after checkout → half day. No monthly hour-deficit charge. |
-| `ROTATIONAL` | unused | Kept in the data model only. The portal rejects a change to this schedule because hours are fixed. |
+There is no shift type. Every employee has the same fixed 8-hour day (10:00 a.m. – 6:00 p.m. IST). Presence is based on check-in; under 4 hours after checkout is a half day. The Schedule label is not shown on attendance screens.
 
 ## Calendar rules (shared with Leave)
 

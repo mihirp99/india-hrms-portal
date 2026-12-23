@@ -27,7 +27,7 @@ export const adminPunchSchema = z.object({
 export const profileUpdateSchema = z.object({
   employeeId: z.uuid("Unknown employee."),
   scheduleKind: scheduleKindSchema,
-  expectedMinutesPerDay: z.number().int().min(240).max(720).default(540),
+  expectedMinutesPerDay: z.number().int().min(240).max(720).default(480),
 });
 
 export const cycleSettleSchema = z.object({
