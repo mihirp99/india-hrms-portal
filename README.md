@@ -227,7 +227,9 @@ Created by `npm run db:setup`. Password for **all** of them: `Test@12345`
 
 | Role | Email | Home page | What this role can open |
 |---|---|---|---|
-| **Admin** | `admin@hrms.test` | `/admin` | Everything operational: users, audit, company settings, plus the HR modules |
+| **Super Admin** | `superadmin@hrms.test` | `/admin` | Every portal module. PAN, Aadhaar and UAN stay hidden |
+| **Admin** | `admin@hrms.test` | `/admin` | Users, audit, company settings, plus Employee master. Can reveal PAN, Aadhaar and UAN |
+| **IT Admin** | `it@hrms.test` | `/it-admin` | Unlock a sign-in, reset a password, and close support tickets |
 | **HR** | `hr@hrms.test` | `/hr` | People records, onboarding, holidays, policies, org masters, documents |
 | **Finance** | `finance@hrms.test` | `/finance` | Reports, payroll, expenses (Phase 2) plus the staff self-service modules |
 | **Staff** | `staff@hrms.test` | `/staff` | Self-service: attendance, leave, profile, holidays, policies, directory |
@@ -239,7 +241,7 @@ Try opening a page your role should not see (for example log in as HR and visit 
 
 **Security notes**
 
-- **Real people get their own accounts.** An Admin opens *User & access management* (`/modules/users`), clicks **Add user**, and shares the one-time temporary password privately. The person must choose their own password the first time they sign in. Admins can also change roles, reset passwords, lock and deactivate accounts there. Every one of these actions appears in *Audit trail* (`/modules/audit`).
+- **Real people get their own accounts.** An Admin opens *User & access management* (`/modules/users`), clicks **Add user**, and shares the one-time temporary password privately. The person must choose their own password the first time they sign in. Admins can also change roles, reset passwords, lock, deactivate and delete accounts there. Delete revokes sign-in and keeps the records. Every one of these actions appears in *Audit trail* (`/modules/audit`).
 - Test users exist for development and demos. They must be **deactivated or deleted before real employees use the portal.**
 - 5 wrong passwords lock an account for 15 minutes. If you lock a test user, run `npm run db:seed` to reset it.
 
