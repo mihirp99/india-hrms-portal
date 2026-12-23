@@ -49,7 +49,7 @@ export async function applyRegularisation(user: Actor, raw: unknown): Promise<Re
   let employee: { id: string; name: string; code: string; userId: string | null };
   const onBehalf = Boolean(input.employeeId);
   if (onBehalf) {
-    if (!manage) return fail("Only HR or an Admin can raise a regularisation for someone else.");
+    if (!manage) return fail("Only HR can raise a regularisation for someone else.");
     const emp = await db.employee.findUnique({
       where: { id: input.employeeId },
       select: { id: true, firstName: true, lastName: true, employeeCode: true, status: true, userId: true },

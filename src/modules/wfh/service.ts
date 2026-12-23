@@ -35,7 +35,7 @@ export async function applyForWfh(user: Actor, raw: unknown): Promise<WfhResult>
   let employee: LinkedEmployee | null = own;
   const onBehalf = Boolean(input.employeeId && input.employeeId !== own?.id);
   if (onBehalf) {
-    if (!canManageWfh(user.role)) return fail("Only HR or an Admin can request work from home on behalf of another employee.");
+    if (!canManageWfh(user.role)) return fail("Only HR can request work from home on behalf of another employee.");
     employee = await getEmployeeById(input.employeeId as string);
     if (!employee) return fail("This employee could not be found.");
     if (!employee.userId) return fail(`${employee.name} has no portal login linked yet, so the request cannot be routed for approval. Link a login in Employee master first.`);

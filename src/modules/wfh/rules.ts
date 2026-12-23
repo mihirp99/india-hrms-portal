@@ -6,6 +6,7 @@
  * Company holidays that are not optional are passed in by the caller.
  */
 
+import type { Role } from "@/lib/rbac/roles";
 import {
   addDays,
   dbDateToIso,
@@ -51,8 +52,8 @@ export interface BusyRange {
 
 export type WfhEvaluation = { ok: true; days: number; workingDates: string[] } | { ok: false; errors: string[] };
 
-export function canManageWfh(role: "ADMIN" | "HR" | "FINANCE" | "STAFF"): boolean {
-  return role === "ADMIN" || role === "HR";
+export function canManageWfh(role: Role): boolean {
+  return role === "HR";
 }
 
 export function formatWfhDays(days: number): string {
@@ -135,11 +136,11 @@ export function checkCancel(input: {
   startDate: string;
   today: string;
   actorIsOwner: boolean;
-  actorRole: "ADMIN" | "HR" | "FINANCE" | "STAFF";
+  actorRole: Role;
   reason: string;
 }): CancelCheck {
   const isHrOrAdmin = canManageWfh(input.actorRole);
-  if (!input.actorIsOwner && !isHrOrAdmin) return { ok: false, error: "Only the person who requested this, HR or an Admin can cancel it." };
+  if (!input.actorIsOwner && !isHrOrAdmin) return { ok: false, error: "Only the person who requested this, or HR, can cancel it." };
   if (input.status === "REJECTED" || input.status === "CANCELLED") {
     return { ok: false, error: `This work-from-home request is already ${input.status.toLowerCase()} and cannot be cancelled.` };
   }
@@ -148,7 +149,7 @@ export function checkCancel(input: {
   if (reason.length > MAX_REASON_LENGTH) return { ok: false, error: `The reason can be at most ${MAX_REASON_LENGTH} characters.` };
   if (input.status === "PENDING") return { ok: true, needsApprovalCancel: true };
   const started = input.startDate <= input.today;
-  if (started && !isHrOrAdmin) return { ok: false, error: "This work from home has already started, so only HR or an Admin can cancel it. Please ask them." };
+  if (started && !isHrOrAdmin) return { ok: false, error: "This work from home has already started, so only HR can cancel it. Please ask them." };
   if (started && reason.length < MIN_REASON_LENGTH) return { ok: false, error: "Please give a reason for cancelling work from home that has already started." };
   return { ok: true, needsApprovalCancel: false };
 }

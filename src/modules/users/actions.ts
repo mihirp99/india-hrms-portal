@@ -8,6 +8,7 @@ import { logAudit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { ROLE_LABELS, type Role } from "@/lib/rbac/roles";
 import { prepareNewUser } from "./provision";
+import { defaultModuleKeys, sanitizeModuleKeys } from "./modules";
 import { checkUserChange, type AccountStatus, type UserChange } from "./rules";
 import { accessActionSchema, createUserSchema, roleSchema, userIdSchema } from "./schema";
 
@@ -32,19 +33,33 @@ function isUniqueViolation(error: unknown): boolean {
   return typeof error === "object" && error !== null && (error as { code?: string }).code === "P2002";
 }
 
+async function requireAdminUsers() {
+  const user = await requireModule("users");
+  if (user.role !== "ADMIN") return null;
+  return user;
+}
+
 export async function createUserAction(_prev: UserActionResult, formData: FormData): Promise<UserActionResult> {
-  const admin = await requireModule("users");
+  const admin = await requireAdminUsers();
+  if (!admin) return { error: "Only an Admin can create a portal user." };
 
   const parsed = createUserSchema.safeParse({ name: formData.get("name"), email: formData.get("email"), role: formData.get("role") });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the details and try again." };
 
+  const modules = sanitizeModuleKeys(parsed.data.role, formData.getAll("modules").map(String));
+  if (modules.filter((key) => key !== "notifications").length === 0) return { error: "Choose at least one module for this person." };
+
   const { data, tempPassword } = await prepareNewUser(parsed.data);
   try {
     const created = await db.user.create({
-      data,
+      data: {
+        ...data,
+        moduleAccessRestricted: true,
+        moduleAccess: { create: modules.map((moduleKey) => ({ moduleKey })) },
+      },
       select: { id: true, name: true, email: true, role: true },
     });
-    await logAudit({ userId: admin.id, action: "user.created", entity: "user", entityId: created.id, detail: { email: created.email, role: created.role } });
+    await logAudit({ userId: admin.id, action: "user.created", entity: "user", entityId: created.id, detail: { email: created.email, role: created.role, modules } });
     revalidatePath(PAGE);
     return { ok: true, message: `Account created for ${created.name}.`, tempPassword, userName: created.name, userEmail: created.email };
   } catch (error) {
@@ -74,14 +89,26 @@ async function loadTargetAndCheck(adminId: string, userId: string, change: UserC
 }
 
 export async function changeUserRoleAction(userId: string, role: string): Promise<UserActionResult> {
-  const admin = await requireModule("users");
+  const admin = await requireAdminUsers();
+  if (!admin) return { error: "Only an Admin can change a role." };
   const parsedRole = roleSchema.safeParse(role);
   if (!parsedRole.success) return { error: "Choose a role." };
 
   const checked = await loadTargetAndCheck(admin.id, userId, { type: "role", role: parsedRole.data });
   if ("error" in checked) return { error: checked.error };
 
-  await db.user.update({ where: { id: checked.target.id }, data: { role: parsedRole.data } });
+  const modules = defaultModuleKeys(parsedRole.data);
+  await db.$transaction(async (tx) => {
+    await tx.userModuleAccess.deleteMany({ where: { userId: checked.target.id } });
+    await tx.user.update({
+      where: { id: checked.target.id },
+      data: {
+        role: parsedRole.data,
+        moduleAccessRestricted: true,
+        moduleAccess: { create: modules.map((moduleKey) => ({ moduleKey })) },
+      },
+    });
+  });
   await logAudit({
     userId: admin.id,
     action: "user.role_changed",
@@ -102,9 +129,11 @@ const ACCESS_MESSAGE = {
 } as const;
 
 export async function setUserAccessAction(userId: string, action: string): Promise<UserActionResult> {
-  const admin = await requireModule("users");
+  const actor = await requireModule("users");
   const parsed = accessActionSchema.safeParse(action);
   if (!parsed.success) return { error: "Unknown action." };
+  if (parsed.data !== "clear-lockout" && actor.role !== "ADMIN") return { error: "Only an Admin can lock, deactivate or reactivate an account." };
+  const admin = actor;
 
   if (parsed.data === "clear-lockout") {
     const id = userIdSchema.safeParse(userId);
@@ -138,6 +167,7 @@ export async function setUserAccessAction(userId: string, action: string): Promi
 
 export async function resetUserPasswordAction(userId: string): Promise<UserActionResult> {
   const admin = await requireModule("users");
+  if (admin.role !== "ADMIN" && admin.role !== "IT_ADMIN") return { error: "Not allowed." };
   const checked = await loadTargetAndCheck(admin.id, userId, { type: "reset-password" });
   if ("error" in checked) return { error: checked.error };
 
@@ -149,4 +179,28 @@ export async function resetUserPasswordAction(userId: string): Promise<UserActio
   await logAudit({ userId: admin.id, action: "user.password_reset", entity: "user", entityId: checked.target.id, detail: { email: checked.target.email } });
   revalidatePath(PAGE);
   return { ok: true, message: `Temporary password created for ${checked.target.name}.`, tempPassword, userName: checked.target.name, userEmail: checked.target.email };
+}
+
+export async function updateUserModulesAction(userId: string, modules: string[]): Promise<UserActionResult> {
+  const admin = await requireAdminUsers();
+  if (!admin) return { error: "Only an Admin can change module access." };
+  const id = userIdSchema.safeParse(userId);
+  if (!id.success) return { error: "Unknown user." };
+  const target = await db.user.findUnique({ where: { id: id.data }, select: { id: true, name: true, email: true, role: true } });
+  if (!target) return { error: "This user no longer exists." };
+  if (target.id === admin.id) return { error: "You cannot change your own module access. Ask another Admin." };
+
+  const keys = sanitizeModuleKeys(target.role, modules);
+  if (keys.filter((key) => key !== "notifications").length === 0) return { error: "Choose at least one module for this person." };
+
+  await db.$transaction(async (tx) => {
+    await tx.userModuleAccess.deleteMany({ where: { userId: target.id } });
+    await tx.user.update({
+      where: { id: target.id },
+      data: { moduleAccessRestricted: true, moduleAccess: { create: keys.map((moduleKey) => ({ moduleKey })) } },
+    });
+  });
+  await logAudit({ userId: admin.id, action: "user.modules_changed", entity: "user", entityId: target.id, detail: { email: target.email, modules: keys } });
+  revalidatePath(PAGE);
+  return { ok: true, message: `Module access saved for ${target.name}.` };
 }

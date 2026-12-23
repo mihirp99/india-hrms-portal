@@ -13,6 +13,7 @@ const ROLE_PREFIX: Record<string, Role> = {
   "/hr": "HR",
   "/finance": "FINANCE",
   "/staff": "STAFF",
+  "/it-admin": "IT_ADMIN",
 };
 
 export async function proxy(request: NextRequest) {
