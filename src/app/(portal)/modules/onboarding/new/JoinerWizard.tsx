@@ -27,7 +27,6 @@ interface Props {
   templates: { id: string; label: string; isDefault: boolean }[];
   eligible: { id: string; label: string; hasLogin: boolean }[];
   loginRoles: { value: string; label: string }[];
-  encryptionConfigured: boolean;
 }
 
 type Mode = "new" | "existing";
@@ -100,11 +99,10 @@ function NewEmployeeFlow({ submit, ...props }: Props & { submit: Submit }) {
       designations={props.designations}
       locations={props.locations}
       managers={props.managers}
-      encryptionConfigured={props.encryptionConfigured}
       cancelHref="/modules/onboarding"
       submitLabel="Register joiner and start onboarding"
       extraSections={
-        <Section id="onboarding" step={5} title="Onboarding" description="Which checklist to use, and whether to create the portal login now.">
+        <Section id="onboarding" step={4} title="Onboarding" description="Which checklist to use. A portal login is created so the joiner can sign in and set their password.">
           <input type="hidden" name="mode" value="new" />
           <OnboardingOptions templates={props.templates} loginRoles={props.loginRoles} hasLogin={false} />
         </Section>

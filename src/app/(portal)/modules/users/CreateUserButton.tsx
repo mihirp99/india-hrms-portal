@@ -19,19 +19,19 @@ import TempPasswordDialog from "./TempPasswordDialog";
 
 const initial: UserActionResult = {};
 
-export default function CreateUserButton() {
+export default function CreateUserButton({ actorRole }: { actorRole: Role }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button variant="contained" startIcon={<PersonAdd />} onClick={() => setOpen(true)}>
         Add user
       </Button>
-      {open && <CreateUserDialog onClose={() => setOpen(false)} />}
+      {open && <CreateUserDialog actorRole={actorRole} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function CreateUserDialog({ onClose }: { onClose: () => void }) {
+function CreateUserDialog({ actorRole, onClose }: { actorRole: Role; onClose: () => void }) {
   const [state, formAction, pending] = useActionState(createUserAction, initial);
   const [role, setRole] = useState<Role>("STAFF");
   const [modules, setModules] = useState<string[]>(() => defaultModuleKeys("STAFF"));
@@ -67,7 +67,7 @@ function CreateUserDialog({ onClose }: { onClose: () => void }) {
                 setModules(defaultModuleKeys(next));
               }}
             >
-              {ROLES.map((r) => (
+              {ROLES.filter((r) => actorRole === "SUPER_ADMIN" || r !== "SUPER_ADMIN").map((r) => (
                 <MenuItem key={r} value={r}>
                   {ROLE_LABELS[r]} - {ROLE_DESCRIPTIONS[r]}
                 </MenuItem>

@@ -38,7 +38,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/mo
           </Typography>
         </Box>
         <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", gap: 1 }}>
-          {user.role === "ADMIN" && (
+          {(user.role === "ADMIN" || user.role === "SUPER_ADMIN") && (
             <LinkButton href="/modules/notifications/outbox" variant="outlined" color="secondary">
               Email outbox
             </LinkButton>

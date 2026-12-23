@@ -8,7 +8,6 @@ import { requireModule } from "@/lib/auth/dal";
 import { ROLE_DESCRIPTIONS, ROLE_LABELS } from "@/lib/rbac/roles";
 import { assignableLoginRoles } from "@/modules/employees/rules";
 import { listFormOptions, listManagerOptions } from "@/modules/employees/queries";
-import { isEncryptionConfigured } from "@/modules/employees/sensitive";
 import { listActiveTemplates, listEligibleEmployees } from "@/modules/onboarding/queries";
 import { canManageOnboarding } from "@/modules/onboarding/rules";
 import { ensureTemplateExists } from "@/modules/onboarding/templates";
@@ -57,7 +56,6 @@ export default async function NewJoinerPage() {
         templates={templates}
         eligible={eligible}
         loginRoles={loginRoles}
-        encryptionConfigured={isEncryptionConfigured()}
       />
     </Stack>
   );
