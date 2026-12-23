@@ -15,6 +15,7 @@ import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { LinkButton } from "@/components/LinkButton";
 import { requireModule } from "@/lib/auth/dal";
+import { canOpenModule } from "@/modules/registry";
 import { currentStepOf } from "@/modules/approvals/rules";
 import { get as getApproval } from "@/modules/approvals/service";
 import { getRequestDetail } from "@/modules/regularisation/queries";
@@ -133,9 +134,11 @@ export default async function RegularisationDetailPage({ params }: { params: Pro
             Approval
           </Typography>
           <StepTimeline steps={approval.steps} currentStep={approval.currentStep} requestStatus={approval.status} />
-          <LinkButton href={`/modules/approvals/${approval.id}`} size="small" sx={{ mt: 1 }}>
-            Open in Approvals
-          </LinkButton>
+          {canOpenModule(user.role, "approvals", user.assignedModules) && (
+            <LinkButton href={`/modules/approvals/${approval.id}`} size="small" sx={{ mt: 1 }}>
+              Open in Approvals
+            </LinkButton>
+          )}
         </Box>
       )}
 

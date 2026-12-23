@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
@@ -8,9 +8,10 @@ import Chip from "@mui/material/Chip";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { LinkButton } from "@/components/LinkButton";
-import { requireModule } from "@/lib/auth/dal";
+import { requireUser } from "@/lib/auth/dal";
+import { canOpenModule } from "@/modules/registry";
 import { formatDateTimeIST } from "@/lib/format";
-import { get } from "@/modules/approvals/service";
+import { approvalSubjectPath, get } from "@/modules/approvals/service";
 import { currentStepOf } from "@/modules/approvals/rules";
 import { StatusChip, StepTimeline } from "../ApprovalParts";
 import { CancelRequestButton, DecisionButtons } from "../DecisionButtons";
@@ -31,11 +32,17 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 export default async function ApprovalDetailPage({ params }: PageProps<"/modules/approvals/[id]">) {
-  const user = await requireModule("approvals");
+  const user = await requireUser();
   const { id } = await params;
   // get() returns null both for "does not exist" and "not yours to see", so nothing leaks about other people's requests.
   const request = await get(id, user);
   if (!request) notFound();
+  // Staff no longer open the Approvals screen. An old notification still opens the leave, WFH or regularisation page.
+  if (!canOpenModule(user.role, "approvals", user.assignedModules)) {
+    const dest = approvalSubjectPath(request.typeKey, request.subjectId, request.id);
+    if (dest.startsWith("/modules/approvals")) redirect("/forbidden");
+    redirect(dest);
+  }
 
   const waiting = currentStepOf({ status: request.status, currentStep: request.currentStep }, request.steps);
   const waitingFor = waiting ? waiting.approverLabel.replace(/^Anyone/, "anyone") : "an approver";

@@ -13,8 +13,10 @@ import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { LinkButton } from "@/components/LinkButton";
 import { requireModule } from "@/lib/auth/dal";
+import { canOpenModule } from "@/modules/registry";
 import { formatDateTimeIST } from "@/lib/format";
-import { countPendingFor } from "@/modules/approvals/service";
+import { countPendingFor, listPendingFor } from "@/modules/approvals/service";
+import PendingDecisions from "../approvals/PendingDecisions";
 import { loadApplyContext } from "@/modules/leave/apply-context";
 import { getBalanceCards, getEmployeeByUser, listLeaveTypes, listRequestsForEmployee, NO_EMPLOYEE_MESSAGE } from "@/modules/leave/queries";
 import { canManageLeave, checkCancel, formatDays, istToday, yearOf } from "@/modules/leave/rules";
@@ -34,7 +36,13 @@ export default async function LeavePage({ searchParams }: PageProps<"/modules/le
   const yearParam = Number.parseInt((Array.isArray(params.year) ? params.year[0] : params.year) ?? "", 10);
   const year = Number.isInteger(yearParam) && yearParam >= 2000 && yearParam <= thisYear + 1 ? yearParam : thisYear;
 
-  const [employee, allTypes, approvalsWaiting] = await Promise.all([getEmployeeByUser(user.id), listLeaveTypes(), countPendingFor(user)]);
+  const canUseApprovals = canOpenModule(user.role, "approvals", user.assignedModules);
+  const [employee, allTypes, approvalsWaiting, pendingDecisions] = await Promise.all([
+    getEmployeeByUser(user.id),
+    listLeaveTypes(),
+    countPendingFor(user),
+    canUseApprovals ? Promise.resolve([]) : listPendingFor(user),
+  ]);
 
   const header = (
     <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, alignItems: "flex-start", justifyContent: "space-between" }}>
@@ -89,11 +97,12 @@ export default async function LeavePage({ searchParams }: PageProps<"/modules/le
       </Box>
       <LeaveTabs showManage={manage} />
 
-      {approvalsWaiting > 0 && (
+      {canUseApprovals && approvalsWaiting > 0 && (
         <Alert severity="warning" variant="outlined" action={<LinkButton href="/modules/approvals" color="inherit" size="small">Review</LinkButton>}>
           {approvalsWaiting} {approvalsWaiting === 1 ? "request is" : "requests are"} waiting for your decision in Approvals.
         </Alert>
       )}
+      {!canUseApprovals && <PendingDecisions items={pendingDecisions} typeKey="leave" />}
 
       {noTypes && (
         <Alert severity="info" variant="outlined" action={manage ? <LinkButton href="/modules/leave/types" color="inherit" size="small">Set up leave types</LinkButton> : undefined}>
@@ -230,7 +239,15 @@ export default async function LeavePage({ searchParams }: PageProps<"/modules/le
         )}
       </Box>
       <Typography variant="caption" color="text.secondary">
-        Need something else? <Link href="/modules/holidays">See the holiday calendar</Link> or check <Link href="/modules/approvals?tab=mine">your approvals</Link>.
+        Need something else? <Link href="/modules/holidays">See the holiday calendar</Link>
+        {canUseApprovals ? (
+          <>
+            {" "}
+            or check <Link href="/modules/approvals?tab=mine">your approvals</Link>.
+          </>
+        ) : (
+          "."
+        )}
       </Typography>
     </Stack>
   );
