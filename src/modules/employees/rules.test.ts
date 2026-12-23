@@ -4,6 +4,8 @@ import {
   assignableLoginRoles,
   buildApprovalSteps,
   canManageEmployees,
+  canRevealSensitive,
+  canViewSensitive,
   changedFieldNames,
   checkManagerEligible,
   checkStatusChange,
@@ -12,19 +14,40 @@ import {
   initialsOf,
   managerChain,
   nextEmployeeCode,
+  sensitiveWriteAttempted,
 } from "./rules";
 
 describe("roles", () => {
-  it("only Admin and HR manage employees", () => {
+  it("only Super Admin, Admin and HR manage employees", () => {
+    assert.equal(canManageEmployees("SUPER_ADMIN"), true);
     assert.equal(canManageEmployees("ADMIN"), true);
     assert.equal(canManageEmployees("HR"), true);
     assert.equal(canManageEmployees("FINANCE"), false);
     assert.equal(canManageEmployees("STAFF"), false);
   });
 
+  it("lets Admin, HR and Finance view sensitive details and hides them from Super Admin", () => {
+    assert.equal(canViewSensitive("ADMIN"), true);
+    assert.equal(canRevealSensitive("HR"), true);
+    assert.equal(canRevealSensitive("FINANCE"), true);
+    assert.equal(canViewSensitive("SUPER_ADMIN"), false);
+    assert.equal(canRevealSensitive("SUPER_ADMIN"), false);
+    assert.equal(canRevealSensitive("STAFF"), false);
+  });
+
+  it("refuses PAN, Aadhaar and UAN on the employee form", () => {
+    assert.equal(sensitiveWriteAttempted({ panNumber: "ABCDE1234F" }), true);
+    assert.equal(sensitiveWriteAttempted({ aadhaarLast4: "4321" }), true);
+    assert.equal(sensitiveWriteAttempted({ uanNumber: "100200300400" }), true);
+    assert.equal(sensitiveWriteAttempted({ clearSensitive: "true" }), true);
+    assert.equal(sensitiveWriteAttempted({ firstName: "Asha" }), false);
+  });
+
   it("HR can only create Staff logins; Admin can choose any role", () => {
     assert.deepEqual(assignableLoginRoles("HR"), ["STAFF"]);
     assert.ok(assignableLoginRoles("ADMIN").includes("ADMIN"));
+    assert.equal(assignableLoginRoles("ADMIN").includes("SUPER_ADMIN"), false);
+    assert.ok(assignableLoginRoles("SUPER_ADMIN").includes("SUPER_ADMIN"));
     assert.deepEqual(assignableLoginRoles("STAFF"), []);
     assert.deepEqual(assignableLoginRoles("FINANCE"), []);
   });

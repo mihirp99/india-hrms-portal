@@ -6,9 +6,9 @@ import { db } from "@/lib/db";
 import { ROLES, ROLE_LABELS, type Role } from "@/lib/rbac/roles";
 import { defaultModuleKeys } from "@/modules/users/modules";
 import { prepareNewUser } from "@/modules/users/provision";
-import { assignableLoginRoles, checkManagerEligible, fullName, nextEmployeeCode, EMPLOYEE_CODE_PREFIX } from "./rules";
-import { buildEmployeeSchema, fieldErrorsOf, isoToDbDate, istToday, providedSensitiveFields, sensitiveSchema, type EmployeeInput, type FieldErrors } from "./schema";
-import { encryptSensitive, getKeyring } from "./sensitive";
+import { assignableLoginRoles, checkManagerEligible, fullName, nextEmployeeCode, sensitiveWriteAttempted, SENSITIVE_WRITE_BLOCKED, EMPLOYEE_CODE_PREFIX } from "./rules";
+import { buildEmployeeSchema, fieldErrorsOf, isoToDbDate, istToday, type EmployeeInput, type FieldErrors } from "./schema";
+import { getKeyring } from "./sensitive";
 
 /**
  * Employee master logic that is shared with other modules (onboarding creates employees and logins through these
@@ -78,21 +78,13 @@ export type CreateEmployeeResult = { ok: true; id: string; employeeCode: string 
 
 const FIX_FIELDS = "Some details need your attention. Check the highlighted fields.";
 
-/** Validates the submitted employee form values and creates the employee (and encrypted sensitive details, if any). */
+/** Validates the submitted employee form values and creates the employee. Sensitive details are refused here. */
 export async function createEmployeeRecord(actor: { id: string }, values: Record<string, string>): Promise<CreateEmployeeResult> {
+  if (sensitiveWriteAttempted(values)) return { ok: false, error: SENSITIVE_WRITE_BLOCKED };
   const parsed = buildEmployeeSchema(istToday()).safeParse(values);
-  const sensitive = sensitiveSchema.safeParse(values);
-  const fieldErrors: FieldErrors = {
-    ...(parsed.success ? {} : fieldErrorsOf(parsed.error.issues)),
-    ...(sensitive.success ? {} : fieldErrorsOf(sensitive.error.issues)),
-  };
-  if (Object.keys(fieldErrors).length > 0) return { ok: false, error: FIX_FIELDS, fieldErrors };
-  if (!parsed.success || !sensitive.success) return { ok: false, error: "Check the details and try again." };
+  if (!parsed.success) return { ok: false, error: FIX_FIELDS, fieldErrors: fieldErrorsOf(parsed.error.issues) };
 
   const input = parsed.data;
-  const provided = providedSensitiveFields(sensitive.data);
-  const keyring = provided.length > 0 ? keyringOrMessage() : null;
-  if (keyring && !keyring.ok) return { ok: false, error: keyring.error };
 
   const referenceErrors = await checkOrgReferences(input);
   if (input.reportingManagerId) {
@@ -116,7 +108,6 @@ export async function createEmployeeRecord(actor: { id: string }, values: Record
             ...scalarData(input),
             reportingManagerId: input.reportingManagerId ?? null,
             createdById: actor.id,
-            ...(keyring?.ok ? { sensitive: { create: { ...encryptSensitive(id, sensitive.data, keyring.keyring), updatedById: actor.id } } } : {}),
           },
           select: { id: true, employeeCode: true },
         });
@@ -134,7 +125,7 @@ export async function createEmployeeRecord(actor: { id: string }, values: Record
     action: "employee.created",
     entity: "employee",
     entityId: created.id,
-    detail: { employeeCode: created.employeeCode, ...(provided.length ? { sensitiveFields: provided } : {}), ...(input.reportingManagerId ? { reportingManagerSet: true } : {}) },
+    detail: { employeeCode: created.employeeCode, ...(input.reportingManagerId ? { reportingManagerSet: true } : {}) },
   });
   return { ok: true, id: created.id, employeeCode: created.employeeCode };
 }

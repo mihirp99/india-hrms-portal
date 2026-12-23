@@ -1,4 +1,4 @@
-import type { Role } from "@/lib/rbac/roles";
+import { isAdminRole, type Role } from "@/lib/rbac/roles";
 import type { StepSpec } from "@/modules/approvals/rules";
 import { STATUS_LABELS, type EmployeeStatus } from "./schema";
 
@@ -8,22 +8,41 @@ import { STATUS_LABELS, type EmployeeStatus } from "./schema";
 
 // ------------------------------------------------------------------ roles
 
-/** Admin, HR and Finance may open Employee master. Only Admin and HR may add or change employee records. */
-export const EMPLOYEE_ROLES: readonly Role[] = ["ADMIN", "HR"];
+/** Super Admin, Admin and HR may add or change employee records. Finance may open records but not change them. */
+export const EMPLOYEE_ROLES: readonly Role[] = ["SUPER_ADMIN", "ADMIN", "HR"];
 
 export function canManageEmployees(role: Role): boolean {
   return EMPLOYEE_ROLES.includes(role);
 }
 
-/** Admin, HR and Finance may reveal PAN, Aadhaar and UAN. The values stay masked until then. */
-export function canRevealSensitive(role: Role): boolean {
+/** Admin, HR and Finance may see masked PAN, Aadhaar and UAN and reveal them. Super Admin never sees these values. */
+export function canViewSensitive(role: Role): boolean {
   return role === "ADMIN" || role === "HR" || role === "FINANCE";
+}
+
+/** Reveal is the same set of roles as viewing. Super Admin is excluded on purpose. */
+export function canRevealSensitive(role: Role): boolean {
+  return canViewSensitive(role);
 }
 
 /** Roles a person may give to a portal login they create for an employee. HR can only create ordinary Staff logins. */
 export function assignableLoginRoles(actorRole: Role): readonly Role[] {
-  return actorRole === "ADMIN" ? ["STAFF", "HR", "FINANCE", "IT_ADMIN", "ADMIN"] : actorRole === "HR" ? ["STAFF"] : [];
+  if (actorRole === "SUPER_ADMIN") return ["STAFF", "HR", "FINANCE", "IT_ADMIN", "ADMIN", "SUPER_ADMIN"];
+  if (actorRole === "ADMIN") return ["STAFF", "HR", "FINANCE", "IT_ADMIN", "ADMIN"];
+  return actorRole === "HR" ? ["STAFF"] : [];
 }
+
+const SENSITIVE_WRITE_KEYS = ["panNumber", "aadhaarLast4", "aadhaarNumber", "uanNumber", "clearSensitive"] as const;
+
+/** Employee master must not accept PAN, Aadhaar or UAN. Those are saved only from My profile. */
+export function sensitiveWriteAttempted(values: Record<string, string>): boolean {
+  return SENSITIVE_WRITE_KEYS.some((key) => {
+    const value = values[key]?.trim() ?? "";
+    return value !== "" && value !== "false";
+  });
+}
+
+export const SENSITIVE_WRITE_BLOCKED = "PAN, Aadhaar and UAN can be added or changed only by the employee in My profile.";
 
 // ------------------------------------------------------------------ employee code
 

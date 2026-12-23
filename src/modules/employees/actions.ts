@@ -9,7 +9,7 @@ import { db } from "@/lib/db";
 import { notify } from "@/modules/notifications/service";
 import { checkUserChange } from "@/modules/users/rules";
 import { loadManagerMap } from "./queries";
-import { canManageEmployees, canRevealSensitive, changedFieldNames, checkManagerEligible, checkStatusChange, findManagerProblem, fullName } from "./rules";
+import { canManageEmployees, canRevealSensitive, changedFieldNames, checkManagerEligible, checkStatusChange, findManagerProblem, fullName, sensitiveWriteAttempted, SENSITIVE_WRITE_BLOCKED } from "./rules";
 import {
   EMPLOYEE_FIELDS,
   buildEmployeeSchema,
@@ -20,15 +20,13 @@ import {
   formatCalendarDate,
   isoToDbDate,
   istToday,
-  providedSensitiveFields,
-  sensitiveBaseSchema,
   statusChangeSchema,
   type FieldErrors,
 } from "./schema";
 import { checkOrgReferences, createEmployeeRecord, createLoginForEmployee, isUniqueViolation, keyringOrMessage, scalarData, workEmailTaken } from "./service";
 import { sendWelcomeMessage } from "@/modules/onboarding/send-welcome";
 import { WELCOME_BODY_TEMPLATE, WELCOME_SUBJECT_TEMPLATE } from "@/modules/onboarding/welcome";
-import { encryptSensitive, readSensitiveValue, storedFields } from "./sensitive";
+import { readSensitiveValue } from "./sensitive";
 import { SENSITIVE_LABELS, isSensitiveField, type SensitiveField } from "./sensitive-fields";
 
 /**
@@ -47,6 +45,8 @@ export interface EmployeeActionResult {
   tempPassword?: string;
   userName?: string;
   userEmail?: string;
+  /** Where the Add employee form should go after the one-time password has been shown. */
+  redirectTo?: string;
   /** For the "Reveal" action: the plain value of the one field that was asked for. */
   value?: string;
 }
@@ -69,15 +69,19 @@ function refresh(employeeId?: string) {
 export async function createEmployeeAction(_prev: EmployeeActionResult, formData: FormData): Promise<EmployeeActionResult> {
   const user = await guard();
   const values = formValues(formData);
+  if (sensitiveWriteAttempted(values)) return { error: SENSITIVE_WRITE_BLOCKED };
   const result = await createEmployeeRecord(user, values);
   if (!result.ok) return { error: result.error, ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}) };
 
+  // A new employee gets a Staff login straight away so they can sign in and set their own password.
+  const login = await createLoginForEmployee(user, result.id, "STAFF");
+
   let welcome = "off";
+  const employee = await db.employee.findUniqueOrThrow({
+    where: { id: result.id },
+    select: { firstName: true, lastName: true, workEmail: true, personalEmail: true, dateOfJoining: true, userId: true, reportingManager: { select: { firstName: true, lastName: true } } },
+  });
   if (values.sendWelcome === "on" || values.sendWelcome === "true") {
-    const employee = await db.employee.findUniqueOrThrow({
-      where: { id: result.id },
-      select: { firstName: true, lastName: true, workEmail: true, personalEmail: true, dateOfJoining: true, userId: true, reportingManager: { select: { firstName: true, lastName: true } } },
-    });
     const sent = await sendWelcomeMessage({
       actorId: user.id,
       employeeId: result.id,
@@ -97,8 +101,10 @@ export async function createEmployeeAction(_prev: EmployeeActionResult, formData
     welcome = sent.ok ? "sent" : "failed";
   }
 
-  refresh();
-  redirect(`${PAGE}/${result.id}?created=1&welcome=${welcome}`);
+  refresh(result.id);
+  const redirectTo = `${PAGE}/${result.id}?created=1&welcome=${welcome}${login.ok ? "" : "&login=failed"}`;
+  if (!login.ok) return { ok: true, redirectTo, message: `The employee was added, but the portal login was not created: ${login.error}` };
+  return { ok: true, redirectTo, tempPassword: login.tempPassword, userName: login.userName, userEmail: login.userEmail };
 }
 
 // ------------------------------------------------------------------ update
@@ -110,25 +116,15 @@ export async function updateEmployeeAction(employeeId: string, _prev: EmployeeAc
 
   const existing = await db.employee.findUnique({
     where: { id: id.data },
-    include: { sensitive: { select: { panNumberEnc: true, aadhaarLast4Enc: true, uanNumberEnc: true } } },
   });
   if (!existing) return { error: "This employee no longer exists." };
 
   const values = formValues(formData);
+  if (sensitiveWriteAttempted(values)) return { error: SENSITIVE_WRITE_BLOCKED };
   const parsed = buildEmployeeSchema(istToday()).safeParse(values);
-  const clearSensitive = values.clearSensitive === "true";
-  const sensitive = sensitiveBaseSchema.safeParse(clearSensitive ? {} : values);
-  const fieldErrors: FieldErrors = {
-    ...(parsed.success ? {} : fieldErrorsOf(parsed.error.issues)),
-    ...(sensitive.success ? {} : fieldErrorsOf(sensitive.error.issues)),
-  };
-  if (Object.keys(fieldErrors).length > 0) return { error: "Some details need your attention. Check the highlighted fields.", fieldErrors };
-  if (!parsed.success || !sensitive.success) return { error: "Check the details and try again." };
+  if (!parsed.success) return { error: "Some details need your attention. Check the highlighted fields.", fieldErrors: fieldErrorsOf(parsed.error.issues) };
 
   const input = parsed.data;
-  const provided = providedSensitiveFields(sensitive.data);
-  const keyring = provided.length > 0 ? keyringOrMessage() : null;
-  if (keyring && !keyring.ok) return { error: keyring.error };
 
   const referenceErrors = await checkOrgReferences(input, existing);
   if (await workEmailTaken(input.workEmail, existing.id)) referenceErrors.workEmail = "Another employee already has this work email.";
@@ -140,25 +136,13 @@ export async function updateEmployeeAction(employeeId: string, _prev: EmployeeAc
   const changed = changedFieldNames(existing as unknown as Record<string, unknown>, input as unknown as Record<string, unknown>, fields);
 
   try {
-    await db.$transaction(async (tx) => {
-      await tx.employee.update({ where: { id: existing.id }, data: scalarData(input) });
-      if (clearSensitive) {
-        await tx.employeeSensitive.deleteMany({ where: { employeeId: existing.id } });
-      } else if (keyring?.ok) {
-        const data = { ...encryptSensitive(existing.id, sensitive.data, keyring.keyring), updatedById: user.id };
-        await tx.employeeSensitive.upsert({ where: { employeeId: existing.id }, create: { employeeId: existing.id, ...data }, update: data });
-      }
-    });
+    await db.employee.update({ where: { id: existing.id }, data: scalarData(input) });
   } catch (error) {
     if (isUniqueViolation(error)) return { error: "Another employee already has this work email.", fieldErrors: { workEmail: "Another employee already has this work email." } };
     throw error;
   }
 
   if (changed.length > 0) await logAudit({ userId: user.id, action: "employee.updated", entity: "employee", entityId: existing.id, detail: { employeeCode: existing.employeeCode, changed } });
-  if (provided.length > 0) await logAudit({ userId: user.id, action: "employee.sensitive_updated", entity: "employee", entityId: existing.id, detail: { employeeCode: existing.employeeCode, fields: provided } });
-  if (clearSensitive && existing.sensitive) {
-    await logAudit({ userId: user.id, action: "employee.sensitive_cleared", entity: "employee", entityId: existing.id, detail: { employeeCode: existing.employeeCode, fields: storedFields(existing.sensitive) } });
-  }
 
   refresh(existing.id);
   redirect(`${PAGE}/${existing.id}?saved=1`);
