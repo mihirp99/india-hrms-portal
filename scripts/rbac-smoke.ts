@@ -97,7 +97,8 @@ async function main() {
 
     for (const m of MODULES.filter((x) => x.hasScreen)) {
       const res = await get(`/modules/${m.key}`, cookie);
-      if (m.roles.includes(role)) check(`${role}: /modules/${m.key} is 200`, res.status === 200, `status ${res.status}`);
+      const open = m.roles.includes(role) && m.phase === 1 && m.status === "live";
+      if (open) check(`${role}: /modules/${m.key} is 200`, res.status === 200, `status ${res.status}`);
       else check(`${role}: /modules/${m.key} is blocked`, isRedirectTo(res, "/forbidden"), `status ${res.status} ${res.location}`);
     }
 

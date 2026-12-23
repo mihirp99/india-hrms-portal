@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import AdminDashboardView from "@/components/dashboard/AdminDashboardView";
 import { requireRole } from "@/lib/auth/dal";
 import { db } from "@/lib/db";
+import { openModuleKeys } from "@/lib/rbac/access";
 import { loadOpsDashboard } from "@/modules/dashboard/queries";
 
 export const metadata: Metadata = { title: "Admin dashboard" };
@@ -19,6 +20,7 @@ export default async function AdminDashboardPage() {
   return (
     <AdminDashboardView
       variant="admin"
+      openModules={openModuleKeys(user)}
       data={{
         ...data,
         kpis: [

@@ -5,6 +5,7 @@ import { generateTempPassword } from "../src/lib/auth/password-policy";
 import { createPrismaClient } from "../src/lib/db-client";
 import { ROLES, type Role } from "../src/lib/rbac/roles";
 import { EMPLOYEE_CODE_PREFIX, nextEmployeeCode } from "../src/modules/employees/rules";
+import { defaultModuleKeys } from "../src/modules/users/modules";
 
 /**
  * Creates a real portal login that is already linked to an employee record, so Attendance
@@ -122,9 +123,17 @@ async function main() {
               role,
               passwordHash,
               mustChangePassword: true,
+              moduleAccessRestricted: true,
+              moduleAccess: { create: defaultModuleKeys(role).map((moduleKey) => ({ moduleKey })) },
             },
             select: { id: true, email: true, name: true, role: true },
           });
+      if (existing) {
+        const modules = defaultModuleKeys(role);
+        await tx.user.update({ where: { id: user.id }, data: { moduleAccessRestricted: true } });
+        await tx.userModuleAccess.deleteMany({ where: { userId: user.id } });
+        await tx.userModuleAccess.createMany({ data: modules.map((moduleKey) => ({ userId: user.id, moduleKey })) });
+      }
 
       const linked = await tx.employee.findFirst({ where: { userId: user.id }, select: { id: true, employeeCode: true } });
       const byEmail = await tx.employee.findFirst({

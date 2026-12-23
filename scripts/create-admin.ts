@@ -2,6 +2,7 @@ import "dotenv/config";
 import { hashPassword } from "../src/lib/auth/password";
 import { generateTempPassword } from "../src/lib/auth/password-policy";
 import { createPrismaClient } from "../src/lib/db-client";
+import { defaultModuleKeys } from "../src/modules/users/modules";
 
 /**
  * Creates the first real Admin on a new server (the four test users are never created in production).
@@ -42,7 +43,23 @@ async function main() {
           where: { email },
           data: { passwordHash, mustChangePassword: true, role: "ADMIN", status: "ACTIVE", failedLoginCount: 0, lockedUntil: null },
         })
-      : await db.user.create({ data: { email, name, role: "ADMIN", passwordHash, mustChangePassword: true } });
+      : await db.user.create({
+          data: {
+            email,
+            name,
+            role: "ADMIN",
+            passwordHash,
+            mustChangePassword: true,
+            moduleAccessRestricted: true,
+            moduleAccess: { create: defaultModuleKeys("ADMIN").map((moduleKey) => ({ moduleKey })) },
+          },
+        });
+    if (existing) {
+      const modules = defaultModuleKeys("ADMIN");
+      await db.user.update({ where: { id: user.id }, data: { moduleAccessRestricted: true } });
+      await db.userModuleAccess.deleteMany({ where: { userId: user.id } });
+      await db.userModuleAccess.createMany({ data: modules.map((moduleKey) => ({ userId: user.id, moduleKey })) });
+    }
 
     await db.auditLog.create({
       data: {
