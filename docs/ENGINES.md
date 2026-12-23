@@ -196,12 +196,12 @@ If nobody except the requester holds a step's role (for example the only HR pers
 
 ### What the user sees
 
-`/modules/approvals` (all roles):
+`/modules/approvals` (HR and Finance). Staff decide from the leave, work-from-home or regularisation request:
 
 - **To approve**: requests waiting for me, with Approve / Reject (reject asks for a reason and confirms) and a details page.
 - **My requests**: my own requests with a step-by-step status and a Cancel button while pending.
-- **All requests** (Admin and HR only): every request with filters (status, type, search) and pagination. The tab does not exist for Finance and Staff, and asking for it by URL falls back to To approve.
-- **Request details** (`/modules/approvals/<id>`): steps, who decided, comments and times in IST. Only the requester, Admin, HR and the request's approvers can open it; everyone else gets "not found".
+- **All requests** (HR only): every request with filters (status, type, search) and pagination. The tab does not exist for Finance, and asking for it by URL falls back to To approve.
+- **Request details** (`/modules/approvals/<id>`): steps, who decided, comments and times in IST. Only the requester, Admin, HR and the request's approvers can open it; everyone else gets "not found". Staff who open an old Approvals link are sent to the leave, work-from-home or regularisation page.
 
 The sidebar badge and the bell show what is waiting.
 

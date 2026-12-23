@@ -140,7 +140,7 @@ async function main() {
       assert.equal(row.approvalRequest?.steps[1].approverRole, "HR");
       assert.equal((await entriesOf(first)).length, 0);
       assert.equal(await balance(employee.id, casual.id), 10, "the yearly quota was granted up front");
-      const note = await db.notification.findFirst({ where: { userId: mgrUser.id, linkPath: `/modules/approvals/${row.approvalRequestId}` } });
+      const note = await db.notification.findFirst({ where: { userId: mgrUser.id, linkPath: `/modules/leave/${row.id}` } });
       assert.ok(note, "the manager must be notified");
     });
 

@@ -109,15 +109,15 @@ async function main() {
     if (role === "ADMIN") check("ADMIN: /modules/notifications/outbox is 200", outbox.status === 200, `status ${outbox.status}`);
     else check(`${role}: /modules/notifications/outbox is blocked`, isRedirectTo(outbox, "/forbidden"), `status ${outbox.status} ${outbox.location}`);
 
-    // Approvals: everybody has the page; the "All requests" tab silently falls back for roles that may not see it;
+    // Approvals: HR and Finance have the page. Staff, Admin and IT Admin are sent to /forbidden.
     // an unknown request id is a 404 for everyone (the same answer as "not yours to see").
-    const approvalsOpen = role !== "ADMIN" && role !== "IT_ADMIN";
+    const approvalsOpen = role === "HR" || role === "FINANCE";
     for (const tab of ["todo", "mine", "all"]) {
       const res = await get(`/modules/approvals?tab=${tab}`, cookie);
       if (approvalsOpen) check(`${role}: /modules/approvals?tab=${tab} is 200`, res.status === 200, `status ${res.status}`);
       else check(`${role}: /modules/approvals?tab=${tab} is blocked`, isRedirectTo(res, "/forbidden"), `status ${res.status} ${res.location}`);
     }
-    if (approvalsOpen) {
+    if (approvalsOpen || role === "STAFF") {
       check(`${role}: unknown approval request is 404`, (await get("/modules/approvals/00000000-0000-4000-8000-000000000000", cookie)).status === 404);
       check(`${role}: malformed approval id is 404`, (await get("/modules/approvals/not-an-id", cookie)).status === 404);
     }
