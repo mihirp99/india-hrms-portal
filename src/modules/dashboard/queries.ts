@@ -123,7 +123,8 @@ export async function loadOpsDashboard(user: CurrentUser): Promise<DashboardData
   const year = Number(today.slice(0, 4));
   const cycle = cycleContaining(today);
 
-  const [headcount, team, pending, announcements, holidaysYear, onboardingRows, activityRows, leaveByMonth, hours, wfhToday] =
+  const linked = await requireLinkedEmployee(user.id);
+  const [headcount, team, pending, announcements, holidaysYear, onboardingRows, activityRows, leaveByMonth, hours, wfhToday, punchBoard] =
     await Promise.all([
       db.employee.count({ where: { status: { in: ["ACTIVE", "ON_NOTICE"] } } }),
       teamToday(null, true, now),
@@ -155,6 +156,7 @@ export async function loadOpsDashboard(user: CurrentUser): Promise<DashboardData
       leaveDaysByMonth(year),
       averageHoursLast7WorkingDays(),
       wfhCountToday(today),
+      linked ? getTodayBoard(linked.id, now) : Promise.resolve(null),
     ]);
 
   const present = team.filter((p) => p.status === "PRESENT" || p.status === "HALF_DAY").length;
@@ -273,6 +275,8 @@ export async function loadOpsDashboard(user: CurrentUser): Promise<DashboardData
       text: a.action.replace(/\./g, " · "),
       when: relativeWhen(a.createdAt, now),
     })),
+    punchBoard,
+    employeeLabel: linked ? `${linked.name} (${linked.code})` : null,
   };
 }
 

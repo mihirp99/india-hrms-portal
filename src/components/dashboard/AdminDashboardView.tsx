@@ -17,6 +17,9 @@ import EventBusyOutlined from "@mui/icons-material/EventBusyOutlined";
 import HowToRegOutlined from "@mui/icons-material/HowToRegOutlined";
 import PersonAddAltOutlined from "@mui/icons-material/PersonAddAltOutlined";
 import PersonOffOutlined from "@mui/icons-material/PersonOffOutlined";
+import Alert from "@mui/material/Alert";
+import AttendanceTodayCard from "@/components/attendance/AttendanceTodayCard";
+import type { AttendanceBoardView } from "@/components/attendance/types";
 import { LinkButton } from "@/components/LinkButton";
 import { DividedStack } from "@/components/dashboard/DividedStack";
 import { brand } from "@/brand";
@@ -46,6 +49,8 @@ export interface DashboardData {
   onboarding: { name: string; role: string; joining: string; done: number; total: number }[];
   outToday: { name: string; type: string; until: string }[];
   activity: { text: string; when: string }[];
+  punchBoard: AttendanceBoardView | null;
+  employeeLabel: string | null;
 }
 
 /** Which widget is backed by a finished module (shown only on the mock-up). */
@@ -189,7 +194,9 @@ export default function AdminDashboardView({
   const activityLabel = variant === "admin" ? "Audit trail" : "Approvals";
   const heroLine =
     variant === "hr"
-      ? "People, leave and onboarding for SolidCAM India today."
+      ? data.punchBoard
+        ? "Check in below, then manage people, leave and onboarding for SolidCAM India today."
+        : "Manage people, leave and onboarding for SolidCAM India today."
       : "Workforce pulse for SolidCAM India today.";
 
   return (
@@ -256,6 +263,13 @@ export default function AdminDashboardView({
           </Stack>
         </Stack>
       </Box>
+
+      {variant === "hr" &&
+        (data.punchBoard ? (
+          <AttendanceTodayCard board={data.punchBoard} variant="compact" employeeLabel={data.employeeLabel} />
+        ) : (
+          <Alert severity="warning">Your login is not linked to an employee record, so you cannot punch yet. Link your profile in Employee master.</Alert>
+        ))}
 
       <Box
         sx={{

@@ -224,7 +224,8 @@ export function classifyDay(input: DayClassificationInput): { status: DayStatus;
     return { status: "OPEN", dayLeaveCharge: 0, deficitMinutes: deficit, expectedMinutes: expected };
   }
 
-  if (!input.checkedIn || input.workedMinutes <= 0) {
+  // A finished check-out is classified from the hours worked, even when that is under a minute.
+  if (!input.checkedOut && (!input.checkedIn || input.workedMinutes <= 0)) {
     const charge = input.scheduleKind === "ROTATIONAL" && !input.dayIsToday ? 1 : 0;
     return { status: input.dayIsToday ? "OPEN" : "ABSENT", dayLeaveCharge: charge, deficitMinutes: input.dayIsToday ? 0 : expected, expectedMinutes: expected };
   }

@@ -137,6 +137,21 @@ describe("day classification", () => {
     assert.equal(absent.dayLeaveCharge, 1);
   });
 
+  it("closes today after check-out even when the visit is under a minute", () => {
+    const done = classifyDay({
+      date: "2026-12-23",
+      isWeeklyOff: false,
+      isHoliday: false,
+      onApprovedLeave: false,
+      scheduleKind: "STANDARD",
+      workedMinutes: 0,
+      checkedIn: false,
+      checkedOut: true,
+      dayIsToday: true,
+    });
+    assert.equal(done.status, "HALF_DAY");
+  });
+
   it("keeps today open when still checked in", () => {
     const open = classifyDay({
       date: "2026-12-18",
