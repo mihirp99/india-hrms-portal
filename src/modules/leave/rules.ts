@@ -1002,7 +1002,7 @@ export function checkAdjustment(input: { days: number; reason: string; currentBa
 // ------------------------------------------------------------------ roles
 
 export function canManageLeave(role: Role): boolean {
-  return role === "HR";
+  return role === "HR" || role === "SUPER_ADMIN";
 }
 
 // ------------------------------------------------------------------ month calendar

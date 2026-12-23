@@ -11,6 +11,7 @@ import { maybeNotifyOnboardingProgress } from "@/modules/onboarding/progress";
 
 export async function saveOwnProfileDocument(user: CurrentUser, kindValue: unknown, file: File | null): Promise<{ error?: string; message?: string }> {
   if (!isProfileDocumentKind(kindValue)) return { error: "Choose PAN, Aadhaar or UAN." };
+  if (user.role === "SUPER_ADMIN") return { error: "Super Admin cannot view or change statutory documents." };
   const employee = await db.employee.findUnique({ where: { userId: user.id }, select: { id: true, status: true } });
   if (!employee) return { error: "Your login is not linked to an employee record. Ask HR to link it." };
   if (!canEditOwnContact(employee.status)) return { error: "This profile can no longer be edited. Ask HR if a document needs to change." };

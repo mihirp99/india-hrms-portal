@@ -22,7 +22,7 @@ function isUniqueViolation(error: unknown): boolean {
 
 export async function saveHolidayAction(idInput: string | null, input: unknown): Promise<HolidayActionResult> {
   const user = await requireModule("holidays");
-  if (user.role !== "ADMIN" && user.role !== "HR") return { error: "Only HR or an Admin can change the holiday calendar." };
+  if (user.role !== "ADMIN" && user.role !== "SUPER_ADMIN" && user.role !== "HR") return { error: "Only HR or an Admin can change the holiday calendar." };
   const parsed = holidaySchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the details and try again." };
   const date = new Date(`${parsed.data.date}T00:00:00Z`);
@@ -50,7 +50,7 @@ export async function saveHolidayAction(idInput: string | null, input: unknown):
 
 export async function deleteHolidayAction(idInput: string): Promise<HolidayActionResult> {
   const user = await requireModule("holidays");
-  if (user.role !== "ADMIN" && user.role !== "HR") return { error: "Only HR or an Admin can change the holiday calendar." };
+  if (user.role !== "ADMIN" && user.role !== "SUPER_ADMIN" && user.role !== "HR") return { error: "Only HR or an Admin can change the holiday calendar." };
   const id = holidayIdSchema.safeParse(idInput);
   if (!id.success) return { error: "Unknown holiday." };
   const existing = await db.holiday.findUnique({ where: { id: id.data }, select: { id: true, date: true } });

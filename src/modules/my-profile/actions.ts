@@ -28,6 +28,9 @@ export async function updateOwnProfileAction(_prev: unknown, formData: FormData)
   });
   if (!employee) return { error: NO_EMPLOYEE_MESSAGE };
   if (!canEditOwnContact(employee.status)) return { error: "This profile can no longer be edited. Ask HR if a detail needs to change." };
+  if (user.role === "SUPER_ADMIN" && (text(formData, "panNumber").trim() || text(formData, "aadhaarNumber").trim() || text(formData, "uanNumber").trim())) {
+    return { error: "Super Admin cannot view or change PAN, Aadhaar or UAN." };
+  }
 
   const onboardingOpen = employee.onboarding?.status === "NOT_STARTED" || employee.onboarding?.status === "IN_PROGRESS";
   const workEmailInput = text(formData, "workEmail").trim().toLowerCase();
