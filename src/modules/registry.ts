@@ -27,33 +27,33 @@ export interface HrmsModule {
   hasScreen: boolean;
 }
 
-const ALL: readonly Role[] = ["ADMIN", "HR", "FINANCE", "STAFF", "IT_ADMIN"];
-const PEOPLE: readonly Role[] = ["HR", "FINANCE", "STAFF"];
-const ADMIN_HR: readonly Role[] = ["ADMIN", "HR"];
-const ADMIN_HR_FINANCE: readonly Role[] = ["ADMIN", "HR", "FINANCE"];
-const EVERYONE_EXCEPT_IT: readonly Role[] = ["ADMIN", "HR", "FINANCE", "STAFF"];
+const ALL: readonly Role[] = ["SUPER_ADMIN", "ADMIN", "HR", "FINANCE", "STAFF", "IT_ADMIN"];
+const PEOPLE: readonly Role[] = ["SUPER_ADMIN", "HR", "FINANCE", "STAFF"];
+const ADMIN_HR: readonly Role[] = ["SUPER_ADMIN", "ADMIN", "HR"];
+const ADMIN_HR_FINANCE: readonly Role[] = ["SUPER_ADMIN", "ADMIN", "HR", "FINANCE"];
+const EVERYONE_EXCEPT_IT: readonly Role[] = ["SUPER_ADMIN", "ADMIN", "HR", "FINANCE", "STAFF"];
 
 export const MODULES: readonly HrmsModule[] = [
   // ------------------------------------------------------------------ Mihir
   { key: "auth", name: "Authentication & sessions", description: "Login, logout, session cookie, lockout after failed attempts. Later: password reset, 2FA, Microsoft sign-in.", owner: "mihir", phase: 1, status: "live", roles: ALL, hasScreen: false },
   { key: "rbac", name: "Roles & permissions (RBAC)", description: "Role checks on every page and API. Later: manager scope (own team) and finer permissions.", owner: "mihir", phase: 1, status: "live", roles: ALL, hasScreen: false },
-  { key: "users", name: "User & access management", description: "Admin creates users, assigns roles and modules, and locks or deactivates accounts. IT Admin can unlock a sign-in and reset a password.", owner: "mihir", phase: 1, status: "live", roles: ["ADMIN", "IT_ADMIN"], hasScreen: true },
-  { key: "audit", name: "Audit trail", description: "Who changed what and when, for sensitive actions. Admin-only viewer.", owner: "mihir", phase: 1, status: "live", roles: ["ADMIN"], hasScreen: true },
-  { key: "employees", name: "Employee master", description: "Employee records: personal, job, reporting manager, portal login link. Admin, HR and Finance can open the records. Adding and editing stays with Admin and HR. PAN, Aadhaar and UAN are encrypted and shown masked. Admin, HR and Finance can reveal them.", owner: "mihir", phase: 1, status: "live", roles: ADMIN_HR_FINANCE, hasScreen: true },
+  { key: "users", name: "User & access management", description: "Admin and Super Admin create users, assign roles and modules, and lock, deactivate or delete accounts. IT Admin can unlock a sign-in and reset a password.", owner: "mihir", phase: 1, status: "live", roles: ["SUPER_ADMIN", "ADMIN", "IT_ADMIN"], hasScreen: true },
+  { key: "audit", name: "Audit trail", description: "Who changed what and when, for sensitive actions. Admin and Super Admin viewer.", owner: "mihir", phase: 1, status: "live", roles: ["SUPER_ADMIN", "ADMIN"], hasScreen: true },
+  { key: "employees", name: "Employee master", description: "Employee records: personal, job, reporting manager, portal login link. Super Admin, Admin, HR and Finance can open the records. Adding and editing stays with Super Admin, Admin and HR. PAN, Aadhaar and UAN are encrypted. Admin, HR and Finance can reveal them. Super Admin cannot view them. Employees update their own sensitive details in My profile.", owner: "mihir", phase: 1, status: "live", roles: ADMIN_HR_FINANCE, hasScreen: true },
   { key: "onboarding", name: "New joiner & Day-1 onboarding", description: "Register a new joiner on top of the Employee master, generate a Day-1 checklist from a template, track tasks by owner (Admin, HR, Finance, reporting manager) and send a welcome message. Microsoft account creation is a manual task for now.", owner: "mihir", phase: 1, status: "live", roles: ADMIN_HR, hasScreen: true },
   { key: "attendance", name: "Attendance", description: "Check-in / check-out with server time (IST), breaks, weekly offs and holidays. Office hours are fixed.", owner: "mihir", phase: 1, status: "live", roles: PEOPLE, hasScreen: true },
   { key: "regularisation", name: "Attendance regularisation", description: "Request a correction for a wrong or missing punch; reporting manager then HR approve; approved punches are written with source REGULARISATION.", owner: "mihir", phase: 1, status: "live", roles: PEOPLE, hasScreen: true },
   { key: "leave", name: "Leave management", description: "HR defines leave types; employees, HR and Finance apply and see balances; the reporting manager then HR approve; balances are an immutable ledger.", owner: "mihir", phase: 1, status: "live", roles: PEOPLE, hasScreen: true },
-  { key: "approvals", name: "Approvals", description: "Approve or reject requests waiting for you and follow your own. The shared engine behind leave, WFH, regularisation and (Phase 2) expenses. Staff decide a request from the leave, WFH or regularisation page.", owner: "mihir", phase: 1, status: "live", roles: ["HR", "FINANCE"], hasScreen: true },
+  { key: "approvals", name: "Approvals", description: "Approve or reject requests waiting for you and follow your own. The shared engine behind leave, WFH, regularisation and (Phase 2) expenses. Staff decide a request from the leave, WFH or regularisation page.", owner: "mihir", phase: 1, status: "live", roles: ["SUPER_ADMIN", "HR", "FINANCE"], hasScreen: true },
   { key: "notifications", name: "Notifications", description: "In-portal alerts (the bell) and transactional email for approvals and, later, leave, attendance and onboarding.", owner: "mihir", phase: 1, status: "live", roles: ALL, hasScreen: true },
   { key: "support-tickets", name: "Support tickets", description: "Raise a request or a problem with the portal. IT Admin sees every ticket and closes it.", owner: "mihir", phase: 1, status: "live", roles: ALL, hasScreen: true },
-  { key: "reports", name: "Reports & Excel export", description: "Attendance, leave and people reports with role-restricted downloads.", owner: "mihir", phase: 2, status: "planned", roles: ["ADMIN", "HR", "FINANCE"], hasScreen: true },
+  { key: "reports", name: "Reports & Excel export", description: "Attendance, leave and people reports with role-restricted downloads.", owner: "mihir", phase: 2, status: "planned", roles: ["SUPER_ADMIN", "ADMIN", "HR", "FINANCE"], hasScreen: true },
   { key: "expenses", name: "Expense claims & reimbursement", description: "Employee claim, approver confirms, Finance pays or returns.", owner: "mihir", phase: 2, status: "planned", roles: ALL, hasScreen: true },
-  { key: "payroll", name: "Payroll", description: "Payroll period, inputs from attendance/leave/claims, calculate, review, lock.", owner: "mihir", phase: 2, status: "planned", roles: ["ADMIN", "FINANCE"], hasScreen: true },
+  { key: "payroll", name: "Payroll", description: "Payroll period, inputs from attendance/leave/claims, calculate, review, lock.", owner: "mihir", phase: 2, status: "planned", roles: ["SUPER_ADMIN", "ADMIN", "FINANCE"], hasScreen: true },
   { key: "payslips", name: "Salary slips", description: "PDF slip after payroll lock; employees see only their own.", owner: "mihir", phase: 2, status: "planned", roles: ALL, hasScreen: true },
   { key: "exit", name: "Resignation & exit", description: "Resignation, clearance checklist, last payslip path, access removal.", owner: "mihir", phase: 2, status: "planned", roles: ALL, hasScreen: true },
-  { key: "security-backup", name: "Data security & backup", description: "Encryption of sensitive fields, backups, restore drills.", owner: "mihir", phase: 2, status: "planned", roles: ["ADMIN"], hasScreen: false },
-  { key: "microsoft", name: "Microsoft account & sign-in", description: "Create Microsoft work account for new joiners and optional Microsoft login. Skipped for now.", owner: "mihir", phase: 2, status: "planned", roles: ["ADMIN"], hasScreen: false },
+  { key: "security-backup", name: "Data security & backup", description: "Encryption of sensitive fields, backups, restore drills.", owner: "mihir", phase: 2, status: "planned", roles: ["SUPER_ADMIN", "ADMIN"], hasScreen: false },
+  { key: "microsoft", name: "Microsoft account & sign-in", description: "Create Microsoft work account for new joiners and optional Microsoft login. Skipped for now.", owner: "mihir", phase: 2, status: "planned", roles: ["SUPER_ADMIN", "ADMIN"], hasScreen: false },
 
   // ------------------------------------------------------------------ Vaibhav
   { key: "org-masters", name: "Organisation masters", description: "Departments, designations and office locations (simple CRUD lists). Interim version seeded by Mihir so the Employee master could ship; Vaibhav owns and may extend it.", owner: "vaibhav", phase: 1, status: "live", roles: ADMIN_HR, hasScreen: true },
@@ -64,7 +64,7 @@ export const MODULES: readonly HrmsModule[] = [
   { key: "my-profile", name: "My profile", description: "Employee views own details and edits allowed fields.", owner: "vaibhav", phase: 1, status: "live", roles: ALL, hasScreen: true },
   { key: "directory", name: "Employee directory", description: "Searchable read-only list of colleagues (name, department, work contact).", owner: "vaibhav", phase: 1, status: "live", roles: EVERYONE_EXCEPT_IT, hasScreen: true },
   { key: "announcements", name: "Announcements", description: "HR posts company notices; everyone reads them.", owner: "vaibhav", phase: 1, status: "live", roles: EVERYONE_EXCEPT_IT, hasScreen: true },
-  { key: "settings", name: "Company settings", description: "Company profile and basic configuration (working days, time zone, logo).", owner: "vaibhav", phase: 1, status: "live", roles: ["ADMIN"], hasScreen: true },
+  { key: "settings", name: "Company settings", description: "Company profile and basic configuration (working days, time zone, logo).", owner: "vaibhav", phase: 1, status: "live", roles: ["SUPER_ADMIN", "ADMIN"], hasScreen: true },
   { key: "celebrations", name: "Birthdays & anniversaries", description: "Friendly automatic wishes and a small celebrations widget.", owner: "vaibhav", phase: 2, status: "planned", roles: EVERYONE_EXCEPT_IT, hasScreen: true },
 ] as const;
 
@@ -72,6 +72,7 @@ export const OWNER_LABELS: Record<ModuleOwner, string> = { mihir: "Mihir", vaibh
 
 /** Modules that stay open even when Admin unticks them, so the account cannot lock itself out of portal control. */
 export const LOCKED_MODULES: Partial<Record<Role, readonly string[]>> = {
+  SUPER_ADMIN: ["users", "audit", "settings", "notifications"],
   ADMIN: ["users", "audit", "settings", "notifications"],
   IT_ADMIN: ["users", "support-tickets", "notifications"],
 };

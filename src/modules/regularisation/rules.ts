@@ -21,7 +21,7 @@ export const PUNCH_KINDS = ["CHECK_IN", "CHECK_OUT", "BREAK_START", "BREAK_END"]
 export { PUNCH_KIND_LABELS };
 
 export function canManageRegularisation(role: string): boolean {
-  return role === "HR";
+  return role === "HR" || role === "SUPER_ADMIN";
 }
 
 /** Combine an IST calendar date (YYYY-MM-DD) and wall-clock HH:MM into a Date (Asia/Kolkata, UTC+5:30). */

@@ -31,18 +31,19 @@ describe("module registry", () => {
     assert.equal(canAccessModule("HR", "payroll"), false);
   });
 
-  it("lets Admin and IT Admin open user access, and keeps the audit trail Admin-only", () => {
+  it("lets Admin, Super Admin and IT Admin open user access, and keeps the audit trail for Admin roles", () => {
     for (const r of ROLES) {
-      assert.equal(canAccessModule(r, "users"), r === "ADMIN" || r === "IT_ADMIN");
-      assert.equal(canAccessModule(r, "audit"), r === "ADMIN");
+      assert.equal(canAccessModule(r, "users"), r === "ADMIN" || r === "SUPER_ADMIN" || r === "IT_ADMIN");
+      assert.equal(canAccessModule(r, "audit"), r === "ADMIN" || r === "SUPER_ADMIN");
     }
   });
 
-  it("keeps attendance and leave away from Admin and IT Admin", () => {
+  it("keeps attendance and leave away from Admin and IT Admin, and opens them to Super Admin", () => {
     for (const key of ["attendance", "leave", "approvals", "wfh", "regularisation"]) {
       assert.equal(canAccessModule("ADMIN", key), false, `${key} must be closed to ADMIN`);
       assert.equal(canAccessModule("IT_ADMIN", key), false, `${key} must be closed to IT_ADMIN`);
       assert.equal(canAccessModule("HR", key), true, `${key} must stay open to HR`);
+      assert.equal(canAccessModule("SUPER_ADMIN", key), true, `${key} must be open to SUPER_ADMIN`);
     }
   });
 
@@ -59,6 +60,7 @@ describe("module registry", () => {
   });
 
   it("lets Finance open Employee master and keeps Staff out", () => {
+    assert.equal(canAccessModule("SUPER_ADMIN", "employees"), true);
     assert.equal(canAccessModule("ADMIN", "employees"), true);
     assert.equal(canAccessModule("HR", "employees"), true);
     assert.equal(canAccessModule("FINANCE", "employees"), true);
