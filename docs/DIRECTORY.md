@@ -12,7 +12,7 @@ Employees whose status is Active or On notice. People who have exited are not li
 
 Name, employee code, department, designation, location and work email.
 
-Not shown: phone, personal email, address, date of birth, gender, reporting line, portal role, PAN, Aadhaar, bank details or UAN. The employee record has one phone field, and My profile treats it as a personal mobile, so the directory does not publish it.
+Not shown: phone, personal email, address, date of birth, gender, reporting line, portal role, PAN, Aadhaar or UAN. The employee record has one phone field, and My profile treats it as a personal mobile, so the directory does not publish it.
 
 ## Search
 

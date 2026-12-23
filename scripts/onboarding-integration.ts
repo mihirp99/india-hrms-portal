@@ -354,7 +354,7 @@ async function main() {
       assert.ok(login.ok);
       if (!login.ok) return;
       created.users.push(login.userId);
-      const body = buildWelcomeBody({ firstName: "Echo", joiningDateText: "soon", workEmail: login.userEmail, managerName: null });
+      const body = buildWelcomeBody({ firstName: "Echo", joiningDateText: "soon", workEmail: login.userEmail, managerName: null, portalUrl: "https://team.solidcam.in" });
       await notify({ userId: login.userId, type: "onboarding.welcome", title: "Welcome to SolidCAM India", body, linkPath: "/", email: true });
       const mails = await db.emailOutbox.findMany({ where: { toUserId: login.userId } });
       assert.equal(mails.length, 1);

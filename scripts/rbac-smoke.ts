@@ -103,19 +103,24 @@ async function main() {
 
     // Notifications: everybody has their own; the email outbox is Admin-only.
     check(`${role}: /api/notifications is 200`, (await get("/api/notifications", cookie)).status === 200);
-    check(`${role}: /api/holidays is 200`, (await get("/api/holidays", cookie)).status === 200);
-    check(`${role}: /api/announcements is 200`, (await get("/api/announcements", cookie)).status === 200);
+    check(`${role}: /api/holidays is ${role === "IT_ADMIN" ? "403" : "200"}`, (await get("/api/holidays", cookie)).status === (role === "IT_ADMIN" ? 403 : 200));
+    check(`${role}: /api/announcements is ${role === "IT_ADMIN" ? "403" : "200"}`, (await get("/api/announcements", cookie)).status === (role === "IT_ADMIN" ? 403 : 200));
     const outbox = await get("/modules/notifications/outbox", cookie);
     if (role === "ADMIN") check("ADMIN: /modules/notifications/outbox is 200", outbox.status === 200, `status ${outbox.status}`);
     else check(`${role}: /modules/notifications/outbox is blocked`, isRedirectTo(outbox, "/forbidden"), `status ${outbox.status} ${outbox.location}`);
 
     // Approvals: everybody has the page; the "All requests" tab silently falls back for roles that may not see it;
     // an unknown request id is a 404 for everyone (the same answer as "not yours to see").
+    const approvalsOpen = role !== "ADMIN" && role !== "IT_ADMIN";
     for (const tab of ["todo", "mine", "all"]) {
-      check(`${role}: /modules/approvals?tab=${tab} is 200`, (await get(`/modules/approvals?tab=${tab}`, cookie)).status === 200);
+      const res = await get(`/modules/approvals?tab=${tab}`, cookie);
+      if (approvalsOpen) check(`${role}: /modules/approvals?tab=${tab} is 200`, res.status === 200, `status ${res.status}`);
+      else check(`${role}: /modules/approvals?tab=${tab} is blocked`, isRedirectTo(res, "/forbidden"), `status ${res.status} ${res.location}`);
     }
-    check(`${role}: unknown approval request is 404`, (await get("/modules/approvals/00000000-0000-4000-8000-000000000000", cookie)).status === 404);
-    check(`${role}: malformed approval id is 404`, (await get("/modules/approvals/not-an-id", cookie)).status === 404);
+    if (approvalsOpen) {
+      check(`${role}: unknown approval request is 404`, (await get("/modules/approvals/00000000-0000-4000-8000-000000000000", cookie)).status === 404);
+      check(`${role}: malformed approval id is 404`, (await get("/modules/approvals/not-an-id", cookie)).status === 404);
+    }
 
     // Employee master: Admin, HR and Finance can open the list and a record. Adding, editing and organisation
     // masters stay Admin and HR. Staff is sent to /forbidden before anything about employees is looked up
@@ -184,62 +189,82 @@ async function main() {
       [`/modules/leave/balances/${unknownEmployee}`, 404],
       ["/modules/leave/balances/not-an-id", 404],
     ];
+    const leaveOpen = role === "HR" || role === "FINANCE" || role === "STAFF";
+    const leaveManage = role === "HR";
     for (const [path, allowedStatus] of leavePages) {
       const res = await get(path, cookie);
-      if (staffBlocked) check(`${role}: ${path} is blocked`, isRedirectTo(res, "/forbidden"), `status ${res.status} ${res.location}`);
-      else check(`${role}: ${path} is ${allowedStatus}`, res.status === allowedStatus, `status ${res.status}`);
+      if (!leaveOpen || (!leaveManage && (path.includes("/types") || path.includes("/balances") || path.includes("/requests") || path.includes("/calendar")))) {
+        if (!leaveOpen || !leaveManage) check(`${role}: ${path} is blocked`, isRedirectTo(res, "/forbidden"), `status ${res.status} ${res.location}`);
+        else check(`${role}: ${path} is ${allowedStatus}`, res.status === allowedStatus, `status ${res.status}`);
+      } else check(`${role}: ${path} is ${allowedStatus}`, res.status === allowedStatus, `status ${res.status}`);
     }
+    if (!leaveOpen) {
+      check(`${role}: /modules/leave is blocked`, isRedirectTo(await get("/modules/leave", cookie), "/forbidden"));
+    } else {
     check(`${role}: /modules/leave?year=1999 is 200`, (await get("/modules/leave?year=1999", cookie)).status === 200);
     check(`${role}: unknown leave request is 404`, (await get(`/modules/leave/${unknownEmployee}`, cookie)).status === 404);
     check(`${role}: malformed leave request id is 404`, (await get("/modules/leave/not-an-id", cookie)).status === 404);
     const leaveHome = await getBody("/modules/leave", cookie);
     check(`${role}: /modules/leave shows the My leave tab`, leaveHome.status === 200 && leaveHome.text.includes("My leave"));
-    check(`${role}: management tabs are ${staffBlocked ? "hidden" : "shown"}`, staffBlocked ? !leaveHome.text.includes("/modules/leave/types") : leaveHome.text.includes("/modules/leave/types"));
-    if (!staffBlocked) {
+    check(`${role}: management tabs are ${leaveManage ? "shown" : "hidden"}`, leaveManage ? leaveHome.text.includes("/modules/leave/types") : !leaveHome.text.includes("/modules/leave/types"));
+    if (leaveManage) {
       const typesPage = await getBody("/modules/leave/types", cookie);
       check(`${role}: the leave types screen offers the policy loader and the rules in plain English`, typesPage.text.includes("Load SolidCAM policy leave types"), "button missing");
       const balancesPage = await getBody("/modules/leave/balances?year=2026", cookie);
       check(`${role}: the balances screen offers Run monthly accrual`, balancesPage.text.includes("Run monthly accrual"), "button missing");
     }
-    // Holidays: everyone may read the calendar; only Admin and HR see the editing controls.
+    }
+    // Holidays: IT Admin does not open company pages. Admin and HR see the editing controls.
     const holidays = await getBody("/modules/holidays", cookie);
-    check(`${role}: /modules/holidays is 200`, holidays.status === 200, `status ${holidays.status}`);
-    check(`${role}: holiday editing controls are ${staffBlocked ? "hidden" : "shown"}`, staffBlocked ? !holidays.text.includes("Add holiday") : holidays.text.includes("Add holiday"));
+    if (role === "IT_ADMIN") check("IT_ADMIN: /modules/holidays is blocked", isRedirectTo(await get("/modules/holidays", cookie), "/forbidden"));
+    else {
+      check(`${role}: /modules/holidays is 200`, holidays.status === 200, `status ${holidays.status}`);
+      check(`${role}: holiday editing controls are ${staffBlocked ? "hidden" : "shown"}`, staffBlocked ? !holidays.text.includes("Add holiday") : holidays.text.includes("Add holiday"));
+    }
 
-    // Policies: everyone may open the list; only Admin and HR see manage controls. Unknown ids are 404.
     const policies = await getBody("/modules/policies", cookie);
-    check(`${role}: /modules/policies is 200`, policies.status === 200, `status ${policies.status}`);
-    check(`${role}: policy manage controls are ${staffBlocked ? "hidden" : "shown"}`, staffBlocked ? !policies.text.includes("Add policy") : policies.text.includes("Add policy"));
-    check(`${role}: unknown policy is 404`, (await get("/modules/policies/00000000-0000-4000-8000-000000000000", cookie)).status === 404);
-    check(`${role}: malformed policy id is 404`, (await get("/modules/policies/not-an-id", cookie)).status === 404);
-    check(`${role}: unknown policy PDF is 404`, (await get("/api/policies/00000000-0000-4000-8000-000000000000/file", cookie)).status === 404);
+    if (role === "IT_ADMIN") check("IT_ADMIN: /modules/policies is blocked", isRedirectTo(await get("/modules/policies", cookie), "/forbidden"));
+    else {
+      check(`${role}: /modules/policies is 200`, policies.status === 200, `status ${policies.status}`);
+      check(`${role}: policy manage controls are ${staffBlocked ? "hidden" : "shown"}`, staffBlocked ? !policies.text.includes("Add policy") : policies.text.includes("Add policy"));
+      check(`${role}: unknown policy is 404`, (await get("/modules/policies/00000000-0000-4000-8000-000000000000", cookie)).status === 404);
+      check(`${role}: malformed policy id is 404`, (await get("/modules/policies/not-an-id", cookie)).status === 404);
+      check(`${role}: unknown policy PDF is 404`, (await get("/api/policies/00000000-0000-4000-8000-000000000000/file", cookie)).status === 404);
+    }
 
-    // Documents: everyone may open the list; only Admin and HR see upload controls. Unknown files are 404.
     const documents = await getBody("/modules/documents", cookie);
-    check(`${role}: /modules/documents is 200`, documents.status === 200, `status ${documents.status}`);
-    check(`${role}: document upload controls are ${staffBlocked ? "hidden" : "shown"}`, staffBlocked ? !documents.text.includes("Upload document") : documents.text.includes("Upload document"));
-    check(`${role}: unknown document file is 404`, (await get("/api/documents/00000000-0000-4000-8000-000000000000/file", cookie)).status === 404);
+    if (role === "IT_ADMIN") check("IT_ADMIN: /modules/documents is blocked", isRedirectTo(await get("/modules/documents", cookie), "/forbidden"));
+    else {
+      check(`${role}: /modules/documents is 200`, documents.status === 200, `status ${documents.status}`);
+      check(`${role}: document upload controls are ${staffBlocked ? "hidden" : "shown"}`, staffBlocked ? !documents.text.includes("Upload document") : documents.text.includes("Upload document"));
+      check(`${role}: unknown document file is 404`, (await get("/api/documents/00000000-0000-4000-8000-000000000000/file", cookie)).status === 404);
+    }
 
-    // Regularisation: everyone opens My requests; All requests is Admin/HR only. Unknown ids are 404.
+    const peopleAttendance = role === "HR" || role === "FINANCE" || role === "STAFF";
     const regHome = await getBody("/modules/regularisation", cookie);
-    check(`${role}: /modules/regularisation is 200`, regHome.status === 200, `status ${regHome.status}`);
-    check(`${role}: regularisation shows My requests`, regHome.text.includes("My requests"));
-    const regAll = await get("/modules/regularisation/requests", cookie);
-    if (staffBlocked) check(`${role}: /modules/regularisation/requests is blocked`, isRedirectTo(regAll, "/forbidden"), `status ${regAll.status} ${regAll.location}`);
-    else check(`${role}: /modules/regularisation/requests is 200`, regAll.status === 200, `status ${regAll.status}`);
-    check(`${role}: unknown regularisation is 404`, (await get("/modules/regularisation/00000000-0000-4000-8000-000000000000", cookie)).status === 404);
-    check(`${role}: malformed regularisation id is 404`, (await get("/modules/regularisation/not-an-id", cookie)).status === 404);
+    if (!peopleAttendance) check(`${role}: /modules/regularisation is blocked`, isRedirectTo(await get("/modules/regularisation", cookie), "/forbidden"));
+    else {
+      check(`${role}: /modules/regularisation is 200`, regHome.status === 200, `status ${regHome.status}`);
+      check(`${role}: regularisation shows My requests`, regHome.text.includes("My requests"));
+      const regAll = await get("/modules/regularisation/requests", cookie);
+      if (role !== "HR") check(`${role}: /modules/regularisation/requests is blocked`, isRedirectTo(regAll, "/forbidden"), `status ${regAll.status} ${regAll.location}`);
+      else check(`${role}: /modules/regularisation/requests is 200`, regAll.status === 200, `status ${regAll.status}`);
+      check(`${role}: unknown regularisation is 404`, (await get("/modules/regularisation/00000000-0000-4000-8000-000000000000", cookie)).status === 404);
+      check(`${role}: malformed regularisation id is 404`, (await get("/modules/regularisation/not-an-id", cookie)).status === 404);
+    }
 
-    // Work from home: every role opens the module. All requests is Admin and HR only. Unknown ids are 404.
     const wfhHome = await getBody("/modules/wfh", cookie);
-    check(`${role}: /modules/wfh is 200`, wfhHome.status === 200, `status ${wfhHome.status}`);
-    check(`${role}: /modules/wfh shows My requests`, wfhHome.text.includes("My requests"));
-    check(`${role}: WFH management tab is ${staffBlocked ? "hidden" : "shown"}`, staffBlocked ? !wfhHome.text.includes("/modules/wfh/requests") : wfhHome.text.includes("/modules/wfh/requests"));
-    const wfhAll = await get("/modules/wfh/requests", cookie);
-    if (staffBlocked) check(`${role}: /modules/wfh/requests is blocked`, isRedirectTo(wfhAll, "/forbidden"), `status ${wfhAll.status} ${wfhAll.location}`);
-    else check(`${role}: /modules/wfh/requests is 200`, wfhAll.status === 200, `status ${wfhAll.status}`);
-    check(`${role}: unknown WFH request is 404`, (await get("/modules/wfh/00000000-0000-4000-8000-000000000000", cookie)).status === 404);
-    check(`${role}: malformed WFH request id is 404`, (await get("/modules/wfh/not-an-id", cookie)).status === 404);
+    if (!peopleAttendance) check(`${role}: /modules/wfh is blocked`, isRedirectTo(await get("/modules/wfh", cookie), "/forbidden"));
+    else {
+      check(`${role}: /modules/wfh is 200`, wfhHome.status === 200, `status ${wfhHome.status}`);
+      check(`${role}: /modules/wfh shows My requests`, wfhHome.text.includes("My requests"));
+      check(`${role}: WFH management tab is ${role === "HR" ? "shown" : "hidden"}`, role === "HR" ? wfhHome.text.includes("/modules/wfh/requests") : !wfhHome.text.includes("/modules/wfh/requests"));
+      const wfhAll = await get("/modules/wfh/requests", cookie);
+      if (role !== "HR") check(`${role}: /modules/wfh/requests is blocked`, isRedirectTo(wfhAll, "/forbidden"), `status ${wfhAll.status} ${wfhAll.location}`);
+      else check(`${role}: /modules/wfh/requests is 200`, wfhAll.status === 200, `status ${wfhAll.status}`);
+      check(`${role}: unknown WFH request is 404`, (await get("/modules/wfh/00000000-0000-4000-8000-000000000000", cookie)).status === 404);
+      check(`${role}: malformed WFH request id is 404`, (await get("/modules/wfh/not-an-id", cookie)).status === 404);
+    }
 
     const profile = await getBody("/modules/my-profile", cookie);
     check(`${role}: /modules/my-profile is 200`, profile.status === 200, `status ${profile.status}`);
@@ -251,17 +276,24 @@ async function main() {
     check(`${role}: unknown profile document is 404`, (await get("/api/my-profile/documents/00000000-0000-4000-8000-000000000000/file", cookie)).status === 404);
 
     const directory = await getBody("/modules/directory?q=staff", cookie);
-    check(`${role}: /modules/directory is 200`, directory.status === 200, `status ${directory.status}`);
-    check(`${role}: directory does not show sensitive identity fields`, !directory.text.includes("PAN") && !directory.text.includes("Aadhaar") && !directory.text.includes("UAN"));
-    check(`${role}: /modules/directory?department=nope is 200`, (await get("/modules/directory?department=nope&page=abc", cookie)).status === 200);
+    if (role === "IT_ADMIN") check("IT_ADMIN: /modules/directory is blocked", isRedirectTo(await get("/modules/directory", cookie), "/forbidden"));
+    else {
+      check(`${role}: /modules/directory is 200`, directory.status === 200, `status ${directory.status}`);
+      check(`${role}: directory does not show sensitive identity fields`, !directory.text.includes("PAN") && !directory.text.includes("Aadhaar") && !directory.text.includes("UAN"));
+      check(`${role}: /modules/directory?department=nope is 200`, (await get("/modules/directory?department=nope&page=abc", cookie)).status === 200);
+    }
 
     const settingsPage = await get("/modules/settings", cookie);
     if (role === "ADMIN") check("ADMIN: /modules/settings is 200", settingsPage.status === 200, `status ${settingsPage.status}`);
     else check(`${role}: /modules/settings is blocked`, isRedirectTo(settingsPage, "/forbidden"), `status ${settingsPage.status} ${settingsPage.location}`);
 
     const announcements = await getBody("/modules/announcements", cookie);
-    check(`${role}: /modules/announcements is 200`, announcements.status === 200, `status ${announcements.status}`);
-    check(`${role}: announcement posting controls are ${staffBlocked ? "hidden" : "shown"}`, staffBlocked ? !announcements.text.includes("Post announcement") : announcements.text.includes("Post announcement"));
+    if (role === "IT_ADMIN") check("IT_ADMIN: /modules/announcements is blocked", isRedirectTo(await get("/modules/announcements", cookie), "/forbidden"));
+    else {
+      check(`${role}: /modules/announcements is 200`, announcements.status === 200, `status ${announcements.status}`);
+      check(`${role}: announcement posting controls are ${staffBlocked ? "hidden" : "shown"}`, staffBlocked ? !announcements.text.includes("Post announcement") : announcements.text.includes("Post announcement"));
+    }
+    check(`${role}: /modules/support-tickets is 200`, (await get("/modules/support-tickets", cookie)).status === 200);
 
     check(`${role}: /modules/does-not-exist is 404`, (await get("/modules/does-not-exist", cookie)).status === 404);
     check(`${role}: /login redirects to own dashboard`, isRedirectTo(await get("/login", cookie), ROLE_HOME[role]));

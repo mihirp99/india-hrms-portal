@@ -55,7 +55,6 @@ async function main() {
   const hrUser = await db.user.findUniqueOrThrow({ where: { email: "hr@hrms.test" } });
   const adminUser = await db.user.findUniqueOrThrow({ where: { email: "admin@hrms.test" } });
   const hr = { id: hrUser.id, name: hrUser.name, role: hrUser.role };
-  const admin = { id: adminUser.id, name: adminUser.name, role: adminUser.role };
 
   const run = randomUUID().slice(0, 8);
   const created = { users: [] as string[], employees: [] as string[], types: [] as string[], holidays: [] as string[] };
@@ -315,15 +314,15 @@ async function main() {
       const odd = await leave.adjustBalance(hr, { employeeId: employee.id, leaveTypeId: type.id, year, days: 0.3, reason: `${TAG} odd` });
       assert.equal(odd.ok, false);
       const denied = await leave.adjustBalance(empUser as never, { employeeId: employee.id, leaveTypeId: type.id, year, days: 5, reason: `${TAG} self-service` });
-      assert.equal(denied.ok, false, "only HR or Admin may adjust");
-      const ok = await leave.adjustBalance(admin, { employeeId: employee.id, leaveTypeId: type.id, year, days: 2.5, reason: `${TAG} comp-off for a weekend release` });
+      assert.equal(denied.ok, false, "only HR may adjust");
+      const ok = await leave.adjustBalance(hr, { employeeId: employee.id, leaveTypeId: type.id, year, days: 2.5, reason: `${TAG} comp-off for a weekend release` });
       assert.equal(ok.ok, true, !ok.ok ? ok.error : "");
       const rows = await db.leaveBalanceEntry.findMany({ where: { employeeId: employee.id, leaveTypeId: type.id } });
-      assert.deepEqual(rows.map((r) => [r.kind, Number(r.days), r.createdById]), [["ADJUSTMENT", 2.5, adminUser.id]]);
+      assert.deepEqual(rows.map((r) => [r.kind, Number(r.days), r.createdById]), [["ADJUSTMENT", 2.5, hrUser.id]]);
       assert.equal(await balance(employee.id, type.id), 2.5);
     });
 
-    await step("only Admin and HR can run the yearly grant and carry-forward jobs", async () => {
+    await step("only HR can run the yearly grant and carry-forward jobs", async () => {
       assert.equal((await leave.runYearlyGrant(empUser as never, year)).ok, false);
       assert.equal((await leave.runCarryForward(empUser as never, year - 1)).ok, false);
     });
@@ -355,7 +354,7 @@ async function main() {
     await step("Load SolidCAM policy leave types: only Admin/HR, creates the 13 types, and is idempotent", async () => {
       assert.equal((await leave.loadPolicyLeaveTypes(empUser as never)).ok, false);
       const startedAt = new Date();
-      const firstRun = await leave.loadPolicyLeaveTypes(admin);
+      const firstRun = await leave.loadPolicyLeaveTypes(hr);
       assert.equal(firstRun.ok, true, !firstRun.ok ? firstRun.error : "");
       const secondRun = await leave.loadPolicyLeaveTypes(hr);
       assert.equal(secondRun.ok, true);
@@ -457,7 +456,7 @@ async function main() {
       const onBehalf = { leaveTypeId: al, employeeId: policyEmp.id, startDate: pw(2, 3), endDate: pw(2, 3) };
       assert.match(refusal(await apply(hr, onBehalf)), /cannot be clubbed|exception/);
       assert.match(refusal(await apply(hr, { ...onBehalf, overrideReason: "ok" })), /reason/);
-      assert.match(refusal(await apply(empUser, { ...onBehalf, overrideReason: "Approved by Head-HR on the phone" })), /Only HR or an Admin/);
+      assert.match(refusal(await apply(empUser, { ...onBehalf, overrideReason: "Approved by Head-HR on the phone" })), /Only HR/);
       const ok = await apply(hr, { ...onBehalf, overrideReason: "Approved by Head-HR on 1 Dec, handover done" });
       assert.equal(ok.ok, true, !ok.ok ? ok.error : "");
       const row = await db.leaveRequest.findUniqueOrThrow({ where: { id: ok.ok ? (ok.id as string) : "" } });
@@ -553,7 +552,7 @@ async function main() {
       }
     });
 
-    await step("only Admin and HR can run the monthly accrual", async () => {
+    await step("only HR can run the monthly accrual", async () => {
       assert.equal((await leave.runMonthlyAccrual(empUser as never)).ok, false);
     });
   } finally {

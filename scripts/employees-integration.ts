@@ -107,23 +107,22 @@ async function main() {
 
     await step("sensitive details are encrypted at rest, masked in views, and revealed per field", async () => {
       const keyring = getKeyring();
-      const values = { panNumber: "ABCDE1234F", aadhaarLast4: "4321", bankAccountNumber: "123456789012", bankIfsc: "HDFC0001234", bankName: "HDFC Bank", uanNumber: "100200300400" };
+      const values = { panNumber: "ABCDE1234F", aadhaarLast4: "4321", uanNumber: "100200300400" };
       await db.employeeSensitive.create({ data: { employeeId: manager.id, ...encryptSensitive(manager.id, values, keyring) } });
       const raw = await db.employeeSensitive.findUniqueOrThrow({ where: { employeeId: manager.id } });
       const dump = JSON.stringify(raw);
       for (const plain of Object.values(values)) assert.ok(!dump.includes(plain), `plaintext "${plain}" found in the database row`);
-      assert.deepEqual(storedFields(raw).length, 6);
+      assert.deepEqual(storedFields(raw).length, 3);
 
       const view = await readSensitiveView(manager.id);
       assert.equal(view.state, "ok");
       if (view.state === "ok") {
         assert.equal(view.masks.panNumber, "XXXXXX234F");
-        assert.equal(view.masks.bankAccountNumber, "XXXXXXXX9012");
         assert.equal(view.masks.aadhaarLast4, "XXXX XXXX 4321");
         assert.ok(!JSON.stringify(view).includes("ABCDE1234F"));
       }
       assert.equal(await readSensitiveValue(manager.id, "panNumber"), "ABCDE1234F");
-      assert.equal(await readSensitiveValue(manager.id, "bankIfsc"), "HDFC0001234");
+      assert.equal(await readSensitiveValue(manager.id, "uanNumber"), "100200300400");
       assert.equal((await readSensitiveView(requester.id)).state, "none");
     });
 

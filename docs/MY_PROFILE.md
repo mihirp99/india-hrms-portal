@@ -38,7 +38,7 @@ Employees can upload one PDF, JPG, JPEG or PNG file for PAN, Aadhaar and UAN, up
 
 The employee can open only their own file. Admin, HR and Finance can open any employee's statutory file. Other people get a 404.
 
-Admin, HR and Finance review another employee's details and documents on the Employee master contact and sensitive tabs. Finance can open those records. Adding, editing, status changes and revealing a sensitive value stay with Admin and HR. Finance sees PAN, Aadhaar and UAN masked, and can preview or download the statutory file from the sensitive tab.
+Admin, HR and Finance review another employee's details and documents on the Employee master contact and sensitive tabs. Finance can open those records. Adding, editing and status changes stay with Admin and HR. Admin, HR and Finance can reveal PAN, Aadhaar and UAN. Finance can also preview or download the statutory file from the sensitive tab.
 
 ## Validation
 
@@ -50,5 +50,5 @@ The same Indian mobile and email rules as Employee master. Personal email must d
 
 ## Assumptions to confirm
 
-- Finance can open Employee master to review another employee's details and statutory documents. Finance cannot add or edit an employee, change status or manager, manage a portal login, or reveal a sensitive value.
+- Finance can open Employee master to review another employee's details and statutory documents, and can reveal PAN, Aadhaar and UAN. Finance cannot add or edit an employee, change status or manager, or manage a portal login.
 - Employees can see their own PAN, Aadhaar and UAN in masked form, and can replace them. They do not see another employee's numbers.

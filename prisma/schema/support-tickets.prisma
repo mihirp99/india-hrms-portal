@@ -1,0 +1,34 @@
+// Support tickets: anyone with the module raises a request or a problem. Only IT Admin sees the full queue and closes a ticket.
+
+enum SupportTicketKind {
+  REQUEST
+  PROBLEM
+}
+
+enum SupportTicketStatus {
+  OPEN
+  CLOSED
+}
+
+model SupportTicket {
+  id       String              @id @default(uuid()) @db.Uuid
+  ticketNo Int                 @unique @default(autoincrement()) @map("ticket_no")
+  kind     SupportTicketKind
+  title    String
+  details  String
+  status   SupportTicketStatus @default(OPEN)
+
+  createdById String    @map("created_by_id") @db.Uuid
+  closedById  String?   @map("closed_by_id") @db.Uuid
+  closeNote   String?   @map("close_note")
+  closedAt    DateTime? @map("closed_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy User  @relation("SupportTicketRaisedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  closedBy  User? @relation("SupportTicketClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([createdById, createdAt])
+  @@map("support_tickets")
+}

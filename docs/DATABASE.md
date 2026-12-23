@@ -184,9 +184,6 @@ erDiagram
         uuid employee_id FK "unique"
         text pan_number_enc
         text aadhaar_last4_enc
-        text bank_account_number_enc
-        text bank_ifsc_enc
-        text bank_name_enc
         text uan_number_enc
         uuid updated_by_id FK
         timestamptz created_at
@@ -328,7 +325,7 @@ erDiagram
 
 | Enum | Values | Used by |
 |---|---|---|
-| `Role` | `ADMIN`, `HR`, `FINANCE`, `STAFF` | `users.role`, `approval_steps.approver_role` |
+| `Role` | `ADMIN`, `HR`, `FINANCE`, `STAFF`, `IT_ADMIN` | `users.role`, `approval_steps.approver_role` |
 | `UserStatus` | `ACTIVE`, `LOCKED`, `DEACTIVATED` | `users.status` |
 | `EmailStatus` | `QUEUED`, `SENT`, `FAILED`, `SKIPPED` | `email_outbox.status` |
 | `ApprovalStatus` | `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED` | `approval_requests.status` |
@@ -534,7 +531,7 @@ Indexes: `status`, `department_id`, `designation_id`, `location_id`, `reporting_
 
 ### `employee_sensitive`
 
-One optional row per employee with identity and bank details. **Every `*_enc` column holds an AES-256-GCM token, never a plain value**:
+One optional row per employee with identity details. **Every `*_enc` column holds an AES-256-GCM token, never a plain value**:
 `enc:v1:<key id>:<iv>:<tag>:<ciphertext>`. The key is `FIELD_ENCRYPTION_KEY` (see [README](../README.md#sensitive-employee-data-field-encryption)); the
 employee id and the field name are bound into each token, so a value copied to another row or column fails verification.
 
@@ -544,9 +541,6 @@ employee id and the field name are bound into each token, so a value copied to a
 | `employee_id` | uuid | no | Unique. FK `employees.id`, cascade on delete |
 | `pan_number_enc` | text | yes | PAN, `ABCDE1234F` |
 | `aadhaar_last4_enc` | text | yes | Only the **last 4 digits** of the Aadhaar number are ever stored |
-| `bank_account_number_enc` | text | yes | |
-| `bank_ifsc_enc` | text | yes | |
-| `bank_name_enc` | text | yes | |
 | `uan_number_enc` | text | yes | Provident fund UAN |
 | `updated_by_id` | uuid | yes | FK `users.id`, set null on delete |
 | `created_at` / `updated_at` | timestamptz | no | now | |

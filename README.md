@@ -10,7 +10,7 @@ If any step does not work, jump to [Troubleshooting](#troubleshooting).
 > dashboard per role, User management, the Audit trail, the two engines other modules plug into -
 > **Notifications & email** (the bell, `/modules/notifications`) and **Approvals** (`/modules/approvals`) - and the
 > **Employee master** (`/modules/employees`, Admin, HR and Finance can open employee records; Admin and HR add and edit them. Encrypted and masked
-> PAN / Aadhaar / bank details with an audited "Reveal" for Admin and HR, portal logins, and "reporting manager, then HR" approvals) are done.
+> PAN / Aadhaar / UAN with an audited "Reveal" for Admin, HR and Finance, portal logins, and "reporting manager, then HR" approvals) are done.
 > **New joiner & Day-1 onboarding** (`/modules/onboarding`, Admin and HR: a wizard that registers the joiner, a Day-1 checklist with due dates and owners,
 > an optional portal login with a one-time temporary password, a welcome message, and "My onboarding tasks" for reporting managers) is live too.
 > It comes with an interim **Organisation masters** screen (`/modules/org-masters`: departments, designations, locations),
@@ -126,7 +126,7 @@ Environment variables are settings and secrets that must **not** be in Git. They
 | `APP_URL` | Address of the app | `http://localhost:3000` |
 | `SHOW_TEST_LOGINS` | `true` shows one-click test-login buttons on the login page (development only) | `true` |
 | `SHADOW_DATABASE_URL` | Leave empty for local work | |
-| `FIELD_ENCRYPTION_KEY` | **Needed only to save or reveal sensitive employee details** (PAN, Aadhaar last 4, bank, UAN). 32 random bytes, base64: run `npm run secret:field` and paste the output. Without it the portal works and those fields show a clear "not configured" message. See [Sensitive employee data](#sensitive-employee-data-field-encryption) | `q3...=` |
+| `FIELD_ENCRYPTION_KEY` | **Needed only to save or reveal sensitive employee details** (PAN, Aadhaar last 4, UAN). 32 random bytes, base64: run `npm run secret:field` and paste the output. Without it the portal works and those fields show a clear "not configured" message. See [Sensitive employee data](#sensitive-employee-data-field-encryption) | `q3...=` |
 | `FIELD_ENCRYPTION_KEY_PREVIOUS` | **Optional.** Old key(s), comma separated, only while you rotate the key | |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_SECURE` | **Optional.** Mail account used for notification emails. Leave empty in development: emails are then recorded as "Skipped" (Admin > Notifications > Email outbox) and nothing is sent | |
 
@@ -135,7 +135,7 @@ Environment variables are settings and secrets that must **not** be in Git. They
 
 ### Sensitive employee data (field encryption)
 
-The Employee master stores PAN, the last 4 digits of Aadhaar, bank account, IFSC, bank name and UAN **encrypted in the database** (AES-256-GCM,
+The Employee master stores PAN, the last 4 digits of Aadhaar and UAN **encrypted in the database** (AES-256-GCM,
 `src/lib/crypto/field-encryption.ts`). The key is `FIELD_ENCRYPTION_KEY`:
 
 1. `npm run secret:field` prints a new key (32 random bytes, base64). Put it in `.env` (never in Git, chat or tickets).
@@ -418,7 +418,7 @@ How to start:
   in `.env` or are shared privately.
 - **Access is checked on the server**, always. Hiding a menu item or button is only cosmetic.
 - **Validate input** on the server with zod. Never trust the browser.
-- **Personal data is sensitive** (salary, ID numbers, bank details, documents). Show it only to roles that need it, and never print
+- **Personal data is sensitive** (salary, ID numbers, documents). Show it only to roles that need it, and never print
   it to logs.
 - **Audit sensitive actions** with `logAudit(...)`.
 - **MUI only** for the UI. Keep screens responsive.

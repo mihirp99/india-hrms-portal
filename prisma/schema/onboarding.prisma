@@ -69,6 +69,10 @@ model Onboarding {
   completedAt  DateTime?        @map("completed_at") @db.Timestamptz(6)
   cancelledAt  DateTime?        @map("cancelled_at") @db.Timestamptz(6)
   cancelReason String?          @map("cancel_reason")
+  /// Set once, when HR has been told the joiner finished their profile. Cancelled onboardings never set this.
+  profileNotifiedAt  DateTime? @map("profile_notified_at") @db.Timestamptz(6)
+  /// Set once, when HR has been told the joiner acknowledged the current policies.
+  policiesNotifiedAt DateTime? @map("policies_notified_at") @db.Timestamptz(6)
   createdById  String?          @map("created_by_id") @db.Uuid
   createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
