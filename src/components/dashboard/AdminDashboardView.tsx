@@ -9,6 +9,7 @@ import LinearProgress from "@mui/material/LinearProgress";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import AddCircleOutline from "@mui/icons-material/AddCircleOutlined";
+import CreateUserButton from "@/app/(portal)/modules/users/CreateUserButton";
 import ArrowForward from "@mui/icons-material/ArrowForward";
 import BadgeOutlined from "@mui/icons-material/BadgeOutlined";
 import CelebrationOutlined from "@mui/icons-material/CelebrationOutlined";
@@ -23,6 +24,7 @@ import type { AttendanceBoardView } from "@/components/attendance/types";
 import { LinkButton } from "@/components/LinkButton";
 import { DividedStack } from "@/components/dashboard/DividedStack";
 import { brand } from "@/brand";
+import { opensModule } from "@/modules/registry";
 import { AreaChart, BarChart, DonutChart, type Segment } from "./charts";
 
 export interface DashboardKpi {
@@ -185,13 +187,24 @@ export default function AdminDashboardView({
   data,
   showSources: _showSources = false,
   variant = "admin",
+  openModules,
 }: {
   data: DashboardData;
   showSources?: boolean;
   variant?: "admin" | "hr";
+  openModules?: readonly string[];
 }) {
+  const canEmployees = opensModule(openModules, "employees");
+  const canOnboarding = opensModule(openModules, "onboarding");
+  const canLeave = opensModule(openModules, "leave");
+  const canHolidays = opensModule(openModules, "holidays");
+  const canAttendance = opensModule(openModules, "attendance");
+  const canApprovals = opensModule(openModules, "approvals");
+  const canAnnouncements = opensModule(openModules, "announcements");
+  const canAudit = opensModule(openModules, "audit");
   const activityHref = variant === "admin" ? "/modules/audit" : "/modules/approvals";
   const activityLabel = variant === "admin" ? "Audit trail" : "Approvals";
+  const showActivityLink = variant === "admin" ? canAudit : canApprovals;
   const heroLine =
     variant === "hr"
       ? data.punchBoard
@@ -249,31 +262,40 @@ export default function AdminDashboardView({
               />
             )}
             <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1, justifyContent: { lg: "flex-end" } }}>
+              {canEmployees && (
               <LinkButton href="/modules/employees/new" variant="contained" size="small" startIcon={<PersonAddAltOutlined />}>
                 Add employee
               </LinkButton>
+              )}
+              {canOnboarding && (
               <LinkButton href="/modules/onboarding/new" variant="outlined" color="secondary" size="small" startIcon={<AddCircleOutline />}>
                 New joiner
               </LinkButton>
-              {variant === "hr" && (
+              )}
+              {variant === "hr" && canLeave && (
                 <LinkButton href="/modules/leave" variant="outlined" color="secondary" size="small" startIcon={<EventAvailableOutlined />}>
                   Leave
                 </LinkButton>
               )}
               {variant === "admin" && (
-                <LinkButton href="/modules/users" variant="outlined" color="secondary" size="small">
-                  Users
-                </LinkButton>
+                <>
+                  <CreateUserButton />
+                  <LinkButton href="/modules/users" variant="outlined" color="secondary" size="small">
+                    Users
+                  </LinkButton>
+                </>
               )}
+              {canHolidays && (
               <LinkButton href="/modules/holidays" variant="outlined" color="secondary" size="small" startIcon={<CelebrationOutlined />}>
                 Holidays
               </LinkButton>
+              )}
             </Stack>
           </Stack>
         </Stack>
       </Box>
 
-      {variant === "hr" &&
+      {variant === "hr" && canAttendance &&
         (data.punchBoard ? (
           <AttendanceTodayCard board={data.punchBoard} variant="compact" employeeLabel={data.employeeLabel} />
         ) : (
@@ -292,8 +314,9 @@ export default function AdminDashboardView({
         ))}
       </Box>
 
-      {variant === "hr" && (
+      {variant === "hr" && (canAttendance || canApprovals) && (
       <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1.15fr) minmax(0, 0.85fr)" } }}>
+        {canAttendance && (
         <Panel title="Today's attendance" subtitle={`${data.today.total} active employees`} soft>
           <Stack
             direction={{ xs: "column", sm: "row" }}
@@ -321,7 +344,9 @@ export default function AdminDashboardView({
             </Stack>
           </Stack>
         </Panel>
+        )}
 
+        {canApprovals && (
         <Panel
           title="Waiting for approval"
           subtitle={
@@ -356,26 +381,31 @@ export default function AdminDashboardView({
             </DividedStack>
           )}
         </Panel>
+        )}
       </Box>
       )}
 
-      {variant === "hr" && (
+      {variant === "hr" && (canAttendance || canLeave) && (
       <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" } }}>
+        {canAttendance && (
         <Panel title="Average working hours" subtitle="Per employee, last 7 working days">
           <Box sx={{ pt: 0.5 }}>
             <AreaChart labels={data.hours.labels} values={data.hours.values} target={8} targetLabel="8 h target" unit="hours per day" yMax={10} />
           </Box>
         </Panel>
+        )}
+        {canLeave && (
         <Panel title="Leave days taken" subtitle={`Approved leave per month · ${data.leaveByMonth.year}`}>
           <Box sx={{ pt: 0.5 }}>
             <BarChart labels={data.leaveByMonth.labels} values={data.leaveByMonth.values} highlightIndex={data.leaveByMonth.currentIndex} unit="leave days per month" />
           </Box>
         </Panel>
+        )}
       </Box>
       )}
 
       <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" } }}>
-        {variant === "hr" && (
+        {variant === "hr" && canLeave && (
         <Panel title="Out of office today" subtitle="Approved leave covering today">
           {data.outToday.length === 0 ? (
             <EmptyLine text="Everyone is in today." />
@@ -398,6 +428,7 @@ export default function AdminDashboardView({
         </Panel>
         )}
 
+        {canOnboarding && (
         <Panel
           title="New joiners"
           subtitle="Onboarding in progress"
@@ -446,9 +477,12 @@ export default function AdminDashboardView({
             </DividedStack>
           )}
         </Panel>
+        )}
       </Box>
 
+      {(canHolidays || canAnnouncements) && (
       <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" } }}>
+        {canHolidays && (
         <Panel
           title="Upcoming holidays"
           action={
@@ -481,7 +515,9 @@ export default function AdminDashboardView({
             </DividedStack>
           )}
         </Panel>
+        )}
 
+        {canAnnouncements && (
         <Panel title="Announcements">
           {data.announcements.length === 0 ? (
             <EmptyLine text="No announcements yet." />
@@ -505,15 +541,19 @@ export default function AdminDashboardView({
             </DividedStack>
           )}
         </Panel>
+        )}
       </Box>
+      )}
 
       <Panel
         title="Recent activity"
         subtitle={variant === "admin" ? "Latest events from the audit trail" : "Latest portal activity"}
         action={
+          showActivityLink ? (
           <LinkButton href={activityHref} size="small" color="secondary" endIcon={<ArrowForward fontSize="small" />}>
             {activityLabel}
           </LinkButton>
+          ) : undefined
         }
       >
         {data.activity.length === 0 ? (

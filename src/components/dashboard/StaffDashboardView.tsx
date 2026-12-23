@@ -17,6 +17,7 @@ import AttendanceTodayCard from "@/components/attendance/AttendanceTodayCard";
 import { LinkButton } from "@/components/LinkButton";
 import { DividedStack } from "@/components/dashboard/DividedStack";
 import { brand } from "@/brand";
+import { opensModule } from "@/modules/registry";
 import type { StaffHomeData } from "@/modules/dashboard/queries";
 
 function Panel({ title, subtitle, action, children }: { title: string; subtitle?: string; action?: ReactNode; children: ReactNode }) {
@@ -78,7 +79,15 @@ function KpiCard({ label, value, note, icon, tone }: { label: string; value: str
   );
 }
 
-export default function StaffDashboardView({ data }: { data: StaffHomeData }) {
+export default function StaffDashboardView({ data, openModules }: { data: StaffHomeData; openModules?: readonly string[] }) {
+  const canLeave = opensModule(openModules, "leave");
+  const canWfh = opensModule(openModules, "wfh");
+  const canHolidays = opensModule(openModules, "holidays");
+  const canPolicies = opensModule(openModules, "policies");
+  const canAttendance = opensModule(openModules, "attendance");
+  const canAnnouncements = opensModule(openModules, "announcements");
+  const canDecide = canLeave || canWfh || opensModule(openModules, "regularisation");
+
   return (
     <Stack spacing={3}>
       <Stack direction={{ xs: "column", md: "row" }} sx={{ justifyContent: "space-between", alignItems: { md: "flex-end" }, gap: 2 }}>
@@ -87,31 +96,40 @@ export default function StaffDashboardView({ data }: { data: StaffHomeData }) {
             {data.greeting}, {data.firstName}
           </Typography>
           <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-            {data.dateLabel}. Check in below, then manage leave and requests from here.
+            {data.dateLabel}. {canAttendance ? "Check in below, then manage leave and requests from here." : "Your assigned modules are in the menu."}
           </Typography>
         </Box>
         <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1 }}>
-          <LinkButton href="/modules/leave" variant="outlined" color="secondary" size="small" startIcon={<EventAvailableOutlined />}>
-            Apply for leave
-          </LinkButton>
-          <LinkButton href="/modules/wfh" variant="outlined" color="secondary" size="small" startIcon={<HomeWorkOutlined />}>
-            Work from home
-          </LinkButton>
-          <LinkButton href="/modules/holidays" variant="outlined" color="secondary" size="small" startIcon={<CelebrationOutlined />}>
-            Holiday calendar
-          </LinkButton>
+          {canLeave && (
+            <LinkButton href="/modules/leave" variant="outlined" color="secondary" size="small" startIcon={<EventAvailableOutlined />}>
+              Apply for leave
+            </LinkButton>
+          )}
+          {canWfh && (
+            <LinkButton href="/modules/wfh" variant="outlined" color="secondary" size="small" startIcon={<HomeWorkOutlined />}>
+              Work from home
+            </LinkButton>
+          )}
+          {canHolidays && (
+            <LinkButton href="/modules/holidays" variant="outlined" color="secondary" size="small" startIcon={<CelebrationOutlined />}>
+              Holiday calendar
+            </LinkButton>
+          )}
         </Stack>
       </Stack>
 
-      {data.punchBoard ? (
-        <AttendanceTodayCard board={data.punchBoard} variant="compact" employeeLabel={data.employeeLabel} />
-      ) : (
-        <Alert severity="warning">
-          Your login is not linked to an employee record, so you cannot punch yet. Ask HR to link your profile in Employee master.
-        </Alert>
-      )}
+      {canAttendance &&
+        (data.punchBoard ? (
+          <AttendanceTodayCard board={data.punchBoard} variant="compact" employeeLabel={data.employeeLabel} />
+        ) : (
+          <Alert severity="warning">
+            Your login is not linked to an employee record, so you cannot punch yet. Ask HR to link your profile in Employee master.
+          </Alert>
+        ))}
 
+      {(canLeave || canPolicies) && (
       <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" } }}>
+        {canLeave && (
         <KpiCard
           label="Leave available"
           value={data.leaveAvailable}
@@ -119,6 +137,8 @@ export default function StaffDashboardView({ data }: { data: StaffHomeData }) {
           icon={<EventAvailableOutlined />}
           tone="gold"
         />
+        )}
+        {canPolicies && (
         <KpiCard
           label="Policies to ack"
           value={String(data.policiesPending)}
@@ -126,9 +146,13 @@ export default function StaffDashboardView({ data }: { data: StaffHomeData }) {
           icon={<PolicyOutlined />}
           tone={data.policiesPending ? "red" : "green"}
         />
+        )}
       </Box>
+      )}
 
+      {(canLeave || canDecide) && (
       <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 7fr) minmax(0, 5fr)" } }}>
+        {canLeave && (
         <Panel
           title="My leave balances"
           subtitle="Available days this year"
@@ -160,7 +184,9 @@ export default function StaffDashboardView({ data }: { data: StaffHomeData }) {
             </Box>
           )}
         </Panel>
+        )}
 
+        {canDecide && (
         <Panel
           title="Waiting on you"
           subtitle={data.approvalsWaiting ? `${data.approvalsWaiting} request${data.approvalsWaiting === 1 ? "" : "s"}` : "Nothing waiting"}
@@ -182,9 +208,13 @@ export default function StaffDashboardView({ data }: { data: StaffHomeData }) {
             </DividedStack>
           )}
         </Panel>
+        )}
       </Box>
+      )}
 
+      {(canLeave || canPolicies || canHolidays) && (
       <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))", lg: "repeat(3, minmax(0, 1fr))" } }}>
+        {canLeave && (
         <Panel
           title="My open requests"
           subtitle="Leave and WFH waiting for approval"
@@ -214,7 +244,9 @@ export default function StaffDashboardView({ data }: { data: StaffHomeData }) {
             </DividedStack>
           )}
         </Panel>
+        )}
 
+        {canPolicies && (
         <Panel
           title="Policies to acknowledge"
           action={
@@ -238,7 +270,9 @@ export default function StaffDashboardView({ data }: { data: StaffHomeData }) {
             </DividedStack>
           )}
         </Panel>
+        )}
 
+        {canHolidays && (
         <Panel
           title="Upcoming holidays"
           action={
@@ -271,8 +305,11 @@ export default function StaffDashboardView({ data }: { data: StaffHomeData }) {
             </DividedStack>
           )}
         </Panel>
+        )}
       </Box>
+      )}
 
+      {canAnnouncements && (
       <Panel title="Announcements">
         {data.announcements.length === 0 ? (
           <EmptyLine text="No announcements yet." />
@@ -296,6 +333,7 @@ export default function StaffDashboardView({ data }: { data: StaffHomeData }) {
           </DividedStack>
         )}
       </Panel>
+      )}
     </Stack>
   );
 }

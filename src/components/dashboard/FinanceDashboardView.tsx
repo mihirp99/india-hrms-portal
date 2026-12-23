@@ -17,6 +17,7 @@ import ReceiptLongOutlined from "@mui/icons-material/ReceiptLongOutlined";
 import { LinkButton } from "@/components/LinkButton";
 import { DividedStack } from "@/components/dashboard/DividedStack";
 import { brand } from "@/brand";
+import { opensModule } from "@/modules/registry";
 import type { FinanceHomeData } from "@/modules/dashboard/queries";
 
 function Panel({ title, subtitle, action, children }: { title: string; subtitle?: string; action?: ReactNode; children: ReactNode }) {
@@ -87,7 +88,13 @@ function KpiCard({ label, value, note, icon, tone }: { label: string; value: str
   );
 }
 
-export default function FinanceDashboardView({ data }: { data: FinanceHomeData }) {
+export default function FinanceDashboardView({ data, openModules }: { data: FinanceHomeData; openModules?: readonly string[] }) {
+  const canApprovals = opensModule(openModules, "approvals");
+  const canDirectory = opensModule(openModules, "directory");
+  const canOnboarding = opensModule(openModules, "onboarding");
+  const canAnnouncements = opensModule(openModules, "announcements");
+  const canHolidays = opensModule(openModules, "holidays");
+
   return (
     <Stack spacing={3}>
       <Stack direction={{ xs: "column", md: "row" }} sx={{ justifyContent: "space-between", alignItems: { md: "flex-end" }, gap: 2 }}>
@@ -103,15 +110,21 @@ export default function FinanceDashboardView({ data }: { data: FinanceHomeData }
       </Stack>
 
       <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1 }}>
+        {canApprovals && (
         <LinkButton href="/modules/approvals" variant="contained" size="small" startIcon={<HowToRegOutlined />}>
           Approvals
         </LinkButton>
+        )}
+        {canDirectory && (
         <LinkButton href="/modules/directory" variant="outlined" color="secondary" size="small" startIcon={<PeopleOutlined />}>
           Directory
         </LinkButton>
+        )}
+        {canOnboarding && (
         <LinkButton href="/modules/onboarding" variant="outlined" color="secondary" size="small" startIcon={<BadgeOutlined />}>
           Onboarding tasks
         </LinkButton>
+        )}
       </Stack>
 
       <Card sx={{ p: { xs: 2, sm: 2.5 }, bgcolor: (theme) => (theme.palette.mode === "dark" ? "rgba(227,210,173,0.08)" : "#fff8f0"), border: "1px solid", borderColor: (theme) => (theme.palette.mode === "dark" ? "divider" : brand.gold) }}>
@@ -143,9 +156,11 @@ export default function FinanceDashboardView({ data }: { data: FinanceHomeData }
           title="Waiting for approval"
           subtitle={`${data.pendingApprovals} request${data.pendingApprovals === 1 ? "" : "s"} need a decision`}
           action={
+            canApprovals ? (
             <LinkButton href="/modules/approvals" size="small" color="secondary" endIcon={<ArrowForward fontSize="small" />}>
               View all
             </LinkButton>
+            ) : undefined
           }
         >
           {data.approvals.length === 0 ? (
@@ -189,6 +204,7 @@ export default function FinanceDashboardView({ data }: { data: FinanceHomeData }
       </Box>
 
       <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" } }}>
+        {canAnnouncements && (
         <Panel title="Announcements">
           {data.announcements.length === 0 ? (
             <EmptyLine text="No announcements yet." />
@@ -212,7 +228,9 @@ export default function FinanceDashboardView({ data }: { data: FinanceHomeData }
             </DividedStack>
           )}
         </Panel>
+        )}
 
+        {canHolidays && (
         <Panel
           title="Upcoming holidays"
           action={
@@ -245,6 +263,7 @@ export default function FinanceDashboardView({ data }: { data: FinanceHomeData }
             </DividedStack>
           )}
         </Panel>
+        )}
       </Box>
     </Stack>
   );
