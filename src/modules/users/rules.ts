@@ -10,6 +10,11 @@ export interface RuleTarget {
 
 export type UserChange = { type: "role"; role: Role } | { type: "status"; status: AccountStatus } | { type: "reset-password" };
 
+/** Only a Super Admin chooses which modules an account can open. */
+export function canAssignModules(role: Role): boolean {
+  return role === "SUPER_ADMIN";
+}
+
 /**
  * The safety rules for Admin user management, kept free of database code so they are easy to test.
  * Returns a friendly error message, or null when the change is allowed.

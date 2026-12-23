@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { checkUserChange, type RuleTarget } from "./rules";
+import { canAssignModules, checkUserChange, type RuleTarget } from "./rules";
 import { createUserSchema, accessActionSchema } from "./schema";
 
 const staff: RuleTarget = { id: "u-staff", role: "STAFF", status: "ACTIVE" };
@@ -48,8 +48,18 @@ describe("createUserSchema", () => {
 });
 
 describe("accessActionSchema", () => {
-  it("only accepts the four known actions", () => {
-    for (const a of ["lock", "deactivate", "activate", "delete", "clear-lockout"]) assert.equal(accessActionSchema.safeParse(a).success, true);
+  it("only accepts the known actions", () => {
+    for (const a of ["deactivate", "activate", "delete", "clear-lockout"]) assert.equal(accessActionSchema.safeParse(a).success, true);
+    assert.equal(accessActionSchema.safeParse("lock").success, false);
     assert.equal(accessActionSchema.safeParse("erase").success, false);
+  });
+});
+
+describe("canAssignModules", () => {
+  it("allows only a Super Admin to assign modules", () => {
+    assert.equal(canAssignModules("SUPER_ADMIN"), true);
+    assert.equal(canAssignModules("ADMIN"), false);
+    assert.equal(canAssignModules("IT_ADMIN"), false);
+    assert.equal(canAssignModules("HR"), false);
   });
 });
