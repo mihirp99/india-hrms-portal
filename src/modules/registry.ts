@@ -35,7 +35,7 @@ const EVERYONE_EXCEPT_IT: readonly Role[] = ["SUPER_ADMIN", "ADMIN", "HR", "FINA
 
 export const MODULES: readonly HrmsModule[] = [
   // ------------------------------------------------------------------ Mihir
-  { key: "auth", name: "Authentication & sessions", description: "Login, logout, session cookie, lockout after failed attempts. Later: password reset, 2FA, Microsoft sign-in.", owner: "mihir", phase: 1, status: "live", roles: ALL, hasScreen: false },
+  { key: "auth", name: "Authentication & sessions", description: "Login, logout, session cookie, lockout after failed attempts, and a forgot-password link. Later: 2FA, Microsoft sign-in.", owner: "mihir", phase: 1, status: "live", roles: ALL, hasScreen: false },
   { key: "rbac", name: "Roles & permissions (RBAC)", description: "Role checks on every page and API. Later: manager scope (own team) and finer permissions.", owner: "mihir", phase: 1, status: "live", roles: ALL, hasScreen: false },
   { key: "users", name: "User & access management", description: "Admin and Super Admin create users and assign roles. Only Super Admin assigns modules. Accounts can be deactivated or deleted. IT Admin can unlock a sign-in and reset a password.", owner: "mihir", phase: 1, status: "live", roles: ["SUPER_ADMIN", "ADMIN", "IT_ADMIN"], hasScreen: true },
   { key: "audit", name: "Audit trail", description: "Who changed what and when, for sensitive actions. Admin and Super Admin viewer.", owner: "mihir", phase: 1, status: "live", roles: ["SUPER_ADMIN", "ADMIN"], hasScreen: true },

@@ -180,7 +180,7 @@ export async function resetUserPasswordAction(userId: string): Promise<UserActio
   const tempPassword = generateTempPassword();
   await db.user.update({
     where: { id: checked.target.id },
-    data: { passwordHash: await hashPassword(tempPassword), mustChangePassword: true, failedLoginCount: 0, lockedUntil: null },
+    data: { passwordHash: await hashPassword(tempPassword), mustChangePassword: true, failedLoginCount: 0, lockedUntil: null, sessionVersion: { increment: 1 } },
   });
   await logAudit({ userId: admin.id, action: "user.password_reset", entity: "user", entityId: checked.target.id, detail: { email: checked.target.email } });
   revalidatePath(PAGE);

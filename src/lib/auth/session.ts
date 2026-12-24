@@ -6,6 +6,7 @@ export const SESSION_COOKIE = "hrms_session";
 export interface SessionPayload {
   userId: string;
   role: Role;
+  sessionVersion: number;
 }
 
 function secretKey(): Uint8Array {
@@ -24,7 +25,7 @@ export function sessionMaxAgeSeconds(): number {
 }
 
 export async function encryptSession(payload: SessionPayload): Promise<string> {
-  return new SignJWT({ role: payload.role })
+  return new SignJWT({ role: payload.role, sv: payload.sessionVersion })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(payload.userId)
     .setIssuedAt()
@@ -38,7 +39,8 @@ export async function decryptSession(token: string | undefined): Promise<Session
   try {
     const { payload } = await jwtVerify(token, secretKey(), { algorithms: ["HS256"] });
     if (typeof payload.sub !== "string" || !isRole(payload.role)) return null;
-    return { userId: payload.sub, role: payload.role };
+    const sessionVersion = typeof payload.sv === "number" ? payload.sv : 0;
+    return { userId: payload.sub, role: payload.role, sessionVersion };
   } catch {
     return null;
   }
