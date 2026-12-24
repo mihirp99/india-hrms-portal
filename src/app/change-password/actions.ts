@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth/dal";
+import { createSession, getCurrentUser } from "@/lib/auth/dal";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { validateNewPassword } from "@/lib/auth/password-policy";
 import { logAudit } from "@/lib/audit";
@@ -35,8 +35,9 @@ export async function changePasswordAction(_prev: ChangePasswordState, formData:
 
   await db.user.update({
     where: { id: user.id },
-    data: { passwordHash: await hashPassword(next), mustChangePassword: false },
+    data: { passwordHash: await hashPassword(next), mustChangePassword: false, sessionVersion: { increment: 1 } },
   });
+  await createSession(user);
   await activateAndLinkPortalAccess(user.id);
   await logAudit({ userId: user.id, action: "auth.password.changed" });
   redirect(ROLE_HOME[user.role]);
