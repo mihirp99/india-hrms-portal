@@ -26,7 +26,8 @@ export interface CurrentUser {
 }
 
 export async function createSession(user: { id: string; role: Role }): Promise<void> {
-  const token = await encryptSession({ userId: user.id, role: user.role });
+  const record = await db.user.findUnique({ where: { id: user.id }, select: { sessionVersion: true } });
+  const token = await encryptSession({ userId: user.id, role: user.role, sessionVersion: record?.sessionVersion ?? 0 });
   (await cookies()).set(SESSION_COOKIE, token, sessionCookieOptions());
 }
 
@@ -47,12 +48,13 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       email: true,
       role: true,
       status: true,
+      sessionVersion: true,
       mustChangePassword: true,
       moduleAccessRestricted: true,
       moduleAccess: { select: { moduleKey: true } },
     },
   });
-  if (!user || user.status !== "ACTIVE") return null;
+  if (!user || user.status !== "ACTIVE" || user.sessionVersion !== session.sessionVersion) return null;
 
   return {
     id: user.id,
