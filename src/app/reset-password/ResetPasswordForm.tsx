@@ -5,7 +5,7 @@ import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
+import PasswordField from "@/components/PasswordField";
 import { resetPasswordAction, type ResetPasswordState } from "./actions";
 
 const initial: ResetPasswordState = {};
@@ -22,17 +22,16 @@ export default function ResetPasswordForm({ token }: { token: string }) {
           </Alert>
         )}
         <input type="hidden" name="token" value={token} />
-        <TextField
+        <PasswordField
           name="newPassword"
           label="New password"
-          type="password"
           autoComplete="new-password"
           helperText="At least 10 characters, with upper-case, lower-case and a number."
           autoFocus
           required
           fullWidth
         />
-        <TextField name="confirmPassword" label="Repeat new password" type="password" autoComplete="new-password" required fullWidth />
+        <PasswordField name="confirmPassword" label="Repeat new password" autoComplete="new-password" required fullWidth />
         <Button type="submit" variant="contained" size="large" disabled={pending} fullWidth>
           {pending ? "Saving..." : "Save new password"}
         </Button>

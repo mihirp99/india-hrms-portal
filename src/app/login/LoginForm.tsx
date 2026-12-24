@@ -10,6 +10,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import MuiLink from "@mui/material/Link";
+import PasswordField from "@/components/PasswordField";
 import { loginAction, type LoginState } from "./actions";
 
 export interface QuickLogin {
@@ -49,11 +50,10 @@ export default function LoginForm({ quickLogins }: { quickLogins: QuickLogin[] }
           required
           fullWidth
         />
-        <TextField
+        <PasswordField
           inputRef={passwordRef}
           name="password"
           label="Password"
-          type="password"
           autoComplete="current-password"
           required
           fullWidth

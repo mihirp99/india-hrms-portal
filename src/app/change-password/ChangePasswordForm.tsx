@@ -5,7 +5,7 @@ import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
+import PasswordField from "@/components/PasswordField";
 import { changePasswordAction, type ChangePasswordState } from "./actions";
 
 const initialState: ChangePasswordState = {};
@@ -22,10 +22,9 @@ export default function ChangePasswordForm({ forced }: { forced: boolean }) {
             {state.error}
           </Alert>
         )}
-        <TextField
+        <PasswordField
           name="currentPassword"
           label={forced ? "Temporary password" : "Current password"}
-          type="password"
           autoComplete="current-password"
           value={current}
           onChange={(e) => setCurrent(e.target.value)}
@@ -33,16 +32,15 @@ export default function ChangePasswordForm({ forced }: { forced: boolean }) {
           required
           fullWidth
         />
-        <TextField
+        <PasswordField
           name="newPassword"
           label="New password"
-          type="password"
           autoComplete="new-password"
           helperText="At least 10 characters, with upper-case, lower-case and a number."
           required
           fullWidth
         />
-        <TextField name="confirmPassword" label="Repeat new password" type="password" autoComplete="new-password" required fullWidth />
+        <PasswordField name="confirmPassword" label="Repeat new password" autoComplete="new-password" required fullWidth />
         <Button type="submit" variant="contained" size="large" disabled={pending} fullWidth>
           {pending ? "Saving..." : "Save new password"}
         </Button>
