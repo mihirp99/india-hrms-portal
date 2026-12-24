@@ -12,7 +12,8 @@ import LoginForm, { type QuickLogin } from "./LoginForm";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: PageProps<"/login">) {
+  const resetDone = (await searchParams).reset === "1";
   // Test-login shortcuts only appear when explicitly enabled AND never in production.
   const showTestLogins = process.env.SHOW_TEST_LOGINS === "true" && process.env.NODE_ENV !== "production";
   const quickLogins: QuickLogin[] = showTestLogins
@@ -40,6 +41,11 @@ export default async function LoginPage() {
           <Typography color="text.secondary" sx={{ mt: 0.5, mb: 3 }}>
             Sign in to see your dashboard, attendance and leave.
           </Typography>
+          {resetDone && (
+            <Typography color="success.main" sx={{ mb: 2 }}>
+              Your password was updated. Sign in with the new password.
+            </Typography>
+          )}
           <LoginForm quickLogins={quickLogins} />
         </CardContent>
       </AuthCard>

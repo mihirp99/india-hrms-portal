@@ -8,6 +8,8 @@ import Chip from "@mui/material/Chip";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import Link from "next/link";
+import MuiLink from "@mui/material/Link";
 import { loginAction, type LoginState } from "./actions";
 
 export interface QuickLogin {
@@ -56,6 +58,11 @@ export default function LoginForm({ quickLogins }: { quickLogins: QuickLogin[] }
           required
           fullWidth
         />
+        <Box sx={{ textAlign: "right", mt: -1 }}>
+          <MuiLink component={Link} href="/forgot-password" variant="body2" underline="hover">
+            Forgot password?
+          </MuiLink>
+        </Box>
         <Button type="submit" variant="contained" size="large" disabled={pending} fullWidth>
           {pending ? "Signing in..." : "Sign in"}
         </Button>
