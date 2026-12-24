@@ -20,8 +20,8 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const session = await decryptSession(request.cookies.get(SESSION_COOKIE)?.value);
 
-  if (pathname === "/login") {
-    if (session) return NextResponse.redirect(new URL(ROLE_HOME[session.role], request.url));
+  if (pathname === "/login" || pathname === "/forgot-password" || pathname === "/reset-password") {
+    if (pathname === "/login" && session) return NextResponse.redirect(new URL(ROLE_HOME[session.role], request.url));
     return NextResponse.next();
   }
 
