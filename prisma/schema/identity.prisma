@@ -26,6 +26,8 @@ model User {
   /// True when only the modules listed in moduleAccess are open. Portal screens that create a login set this and write the assigned modules.
   moduleAccessRestricted Boolean @default(false) @map("module_access_restricted")
   status             UserStatus @default(ACTIVE)
+  /// Bumped when the password changes, so older login cookies stop working.
+  sessionVersion     Int        @default(0) @map("session_version")
   failedLoginCount   Int        @default(0) @map("failed_login_count")
   lockedUntil        DateTime?  @map("locked_until") @db.Timestamptz(6)
   lastLoginAt        DateTime?  @map("last_login_at") @db.Timestamptz(6)
@@ -45,6 +47,8 @@ model User {
   approvalStepsDecided  ApprovalStep[]    @relation("ApprovalStepDecider")
 
   // Back-links for the Employee master.
+  passwordResetTokens      PasswordResetToken[]
+
   employee                 Employee?           @relation("EmployeeUser")
   employeesCreated         Employee[]          @relation("EmployeeCreatedBy")
   employeeSensitiveUpdated EmployeeSensitive[] @relation("EmployeeSensitiveUpdatedBy")
@@ -109,6 +113,21 @@ model AuditLog {
   @@index([action])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+/// One-time link a person can use to choose a new password. Only a hash of the link token is stored.
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
 }
 
 /// One assigned screen module for a user whose access is restricted. The role still decides the maximum.

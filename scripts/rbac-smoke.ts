@@ -49,6 +49,8 @@ async function main() {
   check("anonymous /api/me is 401", (await get("/api/me")).status === 401);
   check("anonymous /api/admin/users is 401", (await get("/api/admin/users")).status === 401);
   check("anonymous /change-password redirects to /login", isRedirectTo(await get("/change-password"), "/login"));
+  check("anonymous /forgot-password is 200", (await get("/forgot-password")).status === 200);
+  check("anonymous /reset-password is 200", (await get("/reset-password")).status === 200);
   check("health endpoint is public", (await get("/api/health")).status === 200);
   check("anonymous /api/notifications is 401", (await get("/api/notifications")).status === 401);
   check("anonymous /api/holidays is 401", (await get("/api/holidays")).status === 401);

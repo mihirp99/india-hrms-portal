@@ -235,6 +235,8 @@ Created by `npm run db:setup`. Password for **all** of them: `Test@12345`
 | **Staff** | `staff@hrms.test` | `/staff` | Self-service: attendance, leave, profile, holidays, policies, directory |
 
 On the login page, with `SHOW_TEST_LOGINS=true`, click a role chip to fill the form, then press **Sign in**.
+
+**Forgot password.** The sign-in page has **Forgot password?**. The person enters their work email. An active account receives a one-time link that expires in 1 hour. The reply on screen is the same whether or not the email belongs to an account. Mail must be configured (`SMTP_HOST` and the other `SMTP_` settings) before those emails can be delivered. In development, when mail is not configured, the forgot-password page shows the reset link so the flow can be tested. An Admin can still reset a password from *User & access management*.
 Each dashboard shows the modules that role can open and an **access matrix** (generated from the registry).
 Try opening a page your role should not see (for example log in as HR and visit `/finance`) - you land on
 "You do not have access", and the attempt is recorded in the audit log.
