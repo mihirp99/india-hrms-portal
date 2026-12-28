@@ -34,7 +34,7 @@ export async function proxy(request: NextRequest) {
   }
 
   for (const [prefix, role] of Object.entries(ROLE_PREFIX)) {
-    const allowed = prefix === "/admin" ? session.role === "ADMIN" || session.role === "SUPER_ADMIN" : session.role === role;
+    const allowed = session.role === role || ROLE_HOME[session.role] === prefix;
     if ((pathname === prefix || pathname.startsWith(`${prefix}/`)) && !allowed) {
       return NextResponse.redirect(new URL("/forbidden", request.url));
     }

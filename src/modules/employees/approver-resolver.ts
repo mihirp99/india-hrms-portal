@@ -1,5 +1,6 @@
 import "server-only";
 import { registerApproverResolver, type ApproverResolver } from "@/modules/approvals/resolver";
+import { canAccessModule } from "@/modules/registry";
 import { findReportingManager } from "./reporting";
 import { buildApprovalSteps } from "./rules";
 
@@ -17,11 +18,13 @@ import { buildApprovalSteps } from "./rules";
  */
 export const REPORTING_MANAGER_APPROVAL_TYPES = ["sample", "leave", "wfh", "regularisation"] as const;
 
-export const reportingManagerResolver: ApproverResolver = async ({ requesterId }) => {
+export const reportingManagerResolver: ApproverResolver = async ({ typeKey, requesterId }) => {
   const manager = await findReportingManager(requesterId);
+  // A manager whose role cannot open this kind of request is skipped, so the request goes straight to HR.
+  const canOpen = !manager?.userRole || typeKey === "sample" || canAccessModule(manager.userRole, typeKey);
   return buildApprovalSteps({
     requesterUserId: requesterId,
-    manager: manager ? { userId: manager.userId, userActive: manager.userActive, employeeStatus: manager.status } : null,
+    manager: manager && canOpen ? { userId: manager.userId, userActive: manager.userActive, employeeStatus: manager.status } : null,
   });
 };
 

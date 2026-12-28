@@ -22,7 +22,7 @@ export default async function SettingsPage() {
           Company settings
         </Typography>
         <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 720 }}>
-          Only Admin, Super Admin and IT Admin can open this page. Save the company profile and logo here. The working week and time zone stay as the company policy already uses them.
+          Only Admin, Super Admin and Technical Admin (IT) can open this page. Save the company profile and logo here. The working week and time zone stay as the company policy already uses them.
         </Typography>
       </Box>
 

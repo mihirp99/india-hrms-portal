@@ -8,7 +8,7 @@ import AttendanceTodayCard from "@/components/attendance/AttendanceTodayCard";
 import { LinkButton } from "@/components/LinkButton";
 import { brand } from "@/brand";
 import { requireModule } from "@/lib/auth/dal";
-import { canManageAttendance, cycleContaining, istToday } from "@/modules/attendance/rules";
+import { canViewTeamAttendance, cycleContaining, istToday } from "@/modules/attendance/rules";
 import { getTodayBoard, requireLinkedEmployee } from "@/modules/attendance/queries";
 import AttendanceTabs from "./AttendanceTabs";
 
@@ -16,7 +16,6 @@ export const metadata: Metadata = { title: "Attendance" };
 
 export default async function AttendancePage() {
   const user = await requireModule("attendance");
-  const canManage = canManageAttendance(user.role);
   const employee = await requireLinkedEmployee(user.id);
   const cycle = cycleContaining(istToday());
 
@@ -39,7 +38,7 @@ export default async function AttendancePage() {
         </Typography>
       </Box>
 
-      <AttendanceTabs active="today" canManage={canManage} />
+      <AttendanceTabs active="today" showTeam={canViewTeamAttendance(user.role)} />
 
       {!employee ? (
         <Alert severity="warning">

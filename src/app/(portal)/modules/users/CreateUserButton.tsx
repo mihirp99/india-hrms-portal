@@ -11,7 +11,7 @@ import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import PersonAdd from "@mui/icons-material/PersonAdd";
-import { ROLE_DESCRIPTIONS, ROLE_LABELS, type Role } from "@/lib/rbac/roles";
+import { ROLE_LABELS, type Role } from "@/lib/rbac/roles";
 import { assignableUserRoles } from "@/modules/users/rules";
 import { createUserAction, type UserActionResult } from "@/modules/users/actions";
 import { defaultModuleKeys } from "@/modules/users/modules";
@@ -70,17 +70,11 @@ function CreateUserDialog({ actorRole, onClose }: { actorRole: Role; onClose: ()
             >
               {assignableUserRoles(actorRole).map((r) => (
                 <MenuItem key={r} value={r}>
-                  {ROLE_LABELS[r]} - {ROLE_DESCRIPTIONS[r]}
+                  {ROLE_LABELS[r]}
                 </MenuItem>
               ))}
             </TextField>
-            {actorRole === "SUPER_ADMIN" ? (
-              <ModuleChecklist role={role} selected={modules} onChange={setModules} />
-            ) : (
-              <Alert severity="info" variant="outlined">
-                This account receives the standard modules for the chosen role. A Super Admin can change those modules later.
-              </Alert>
-            )}
+            <ModuleChecklist role={role} selected={modules} onChange={setModules} readOnly={actorRole !== "SUPER_ADMIN"} />
             <Alert severity="info" variant="outlined">
               A temporary password is created and shown to you once. The person must choose their own at first sign-in.
             </Alert>

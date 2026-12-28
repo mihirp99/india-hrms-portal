@@ -2,25 +2,27 @@
  * Roles are plain strings so this file is safe to import from both server and client code.
  * They mirror the `Role` enum in prisma/schema/identity.prisma - keep the two in sync.
  */
-export const ROLES = ["SUPER_ADMIN", "ADMIN", "HR", "FINANCE", "STAFF", "IT_ADMIN"] as const;
+export const ROLES = ["IT_ADMIN", "HR", "FINANCE", "REPORTING_MANAGER", "STAFF", "SUPER_ADMIN", "ADMIN"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_LABELS: Record<Role, string> = {
   SUPER_ADMIN: "Super Admin",
   ADMIN: "Admin",
-  HR: "HR",
-  FINANCE: "Finance",
-  STAFF: "Staff",
-  IT_ADMIN: "IT Admin",
+  HR: "HR Admin",
+  FINANCE: "Finance Admin",
+  REPORTING_MANAGER: "Reporting Manager",
+  STAFF: "Employee",
+  IT_ADMIN: "Technical Admin (IT)",
 };
 
 export const ROLE_DESCRIPTIONS: Record<Role, string> = {
   SUPER_ADMIN: "Opens every portal module. Sensitive employee details such as PAN and Aadhaar stay hidden.",
   ADMIN: "Controls access, roles and company setup.",
-  HR: "Owns employee records, onboarding, attendance, leave, WFH, holidays and policies. No payroll access.",
-  FINANCE: "Owns payroll, claims and reimbursements, and reviews employment and statutory details.",
-  STAFF: "Uses their own profile, attendance, leave and requests. Reporting managers also see their team.",
-  IT_ADMIN: "Manages user accounts, company settings and support tickets. No access to employee records.",
+  HR: "Employee records, onboarding, attendance, leave, WFH, holidays, documents and policies. No payroll, payslips or expenses.",
+  FINANCE: "Payroll, payslips, expenses and employment details. No attendance or WFH records.",
+  REPORTING_MANAGER: "Own self-service plus the attendance, leave and WFH of their direct reports. No salary or confidential HR records.",
+  STAFF: "Own profile, attendance, leave, WFH, payslips, expense claims and personal documents.",
+  IT_ADMIN: "User accounts, integrations and system configuration. No access to confidential employee data.",
 };
 
 /** Where each role lands after login. Each path has its own guarded page. */
@@ -29,6 +31,7 @@ export const ROLE_HOME: Record<Role, string> = {
   ADMIN: "/admin",
   HR: "/hr",
   FINANCE: "/finance",
+  REPORTING_MANAGER: "/staff",
   STAFF: "/staff",
   IT_ADMIN: "/it-admin",
 };
@@ -45,4 +48,9 @@ export function isAdminRole(role: Role): boolean {
 /** Roles that run user accounts and company settings. IT Admin gets these without any employee data. */
 export function isTechnicalAdminRole(role: Role): boolean {
   return isAdminRole(role) || role === "IT_ADMIN";
+}
+
+/** The Reporting Manager role sees the attendance, leave and WFH of their direct reports. */
+export function isReportingManagerRole(role: Role): boolean {
+  return role === "REPORTING_MANAGER";
 }

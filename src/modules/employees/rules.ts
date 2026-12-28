@@ -1,4 +1,4 @@
-import { isAdminRole, type Role } from "@/lib/rbac/roles";
+import { ROLES, type Role } from "@/lib/rbac/roles";
 import type { StepSpec } from "@/modules/approvals/rules";
 import { STATUS_LABELS, type EmployeeStatus } from "./schema";
 
@@ -32,8 +32,8 @@ export function canViewPersonalDetails(role: Role): boolean {
 
 /** Roles a person may give to a portal login they create for an employee. HR can only create ordinary Staff logins. */
 export function assignableLoginRoles(actorRole: Role): readonly Role[] {
-  if (actorRole === "SUPER_ADMIN") return ["STAFF", "HR", "FINANCE", "IT_ADMIN", "ADMIN", "SUPER_ADMIN"];
-  if (actorRole === "ADMIN") return ["STAFF", "HR", "FINANCE", "IT_ADMIN", "ADMIN"];
+  if (actorRole === "SUPER_ADMIN") return ["STAFF", ...ROLES.filter((role) => role !== "STAFF")];
+  if (actorRole === "ADMIN") return ["STAFF", ...ROLES.filter((role) => role !== "STAFF" && role !== "SUPER_ADMIN")];
   return actorRole === "HR" ? ["STAFF"] : [];
 }
 

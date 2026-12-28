@@ -210,7 +210,7 @@ The policy leaves these open. Each is one field or one constant, so it is easy t
 14. **LOP** can be taken by interns and anyone else, with no limit.
 15. **Intern Leave** allows half days, and an intern's balance carries over without limit during training.
 16. **The attendance cycle (25th to 24th)** is only a constant here. Leave stays on calendar months. Attendance settlement writes AL adjustments into this ledger.
-17. **Reporting managers** see the leave of their active direct reports on the calendar and request list. Balances and the HR exception reason stay with HR.
+17. **The Reporting Manager role** sees the leave of their active direct reports on the calendar and request list. Balances and the HR exception reason stay with HR.
 
 ## Policy questions still open
 

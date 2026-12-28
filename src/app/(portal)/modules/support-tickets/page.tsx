@@ -37,7 +37,7 @@ export default async function SupportTicketsPage() {
             Support tickets
           </Typography>
           <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 680 }}>
-            {manage ? "Every request and problem raised on the portal. Close a ticket when it is solved." : "Raise a request or a problem. You can follow the tickets you raised. IT Admin closes them."}
+            {manage ? "Every request and problem raised on the portal. Close a ticket when it is solved." : "Raise a request or a problem. You can follow the tickets you raised. Technical Admin (IT) closes them."}
           </Typography>
         </Box>
         <RaiseTicketButton />

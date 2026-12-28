@@ -8,6 +8,7 @@ import { requireUser, type CurrentUser } from "@/lib/auth/dal";
 import { ROLE_HOME, ROLE_LABELS } from "@/lib/rbac/roles";
 import { canOpenModule, modulesForRole, type HrmsModule } from "@/modules/registry";
 import { countPendingFor } from "@/modules/approvals/service";
+import { canViewTeamAttendance } from "@/modules/attendance/rules";
 import { countUnread } from "@/modules/notifications/service";
 import { countMyOpenTasks } from "@/modules/onboarding/queries";
 import { maybeSendDueReminders } from "@/modules/onboarding/service";
@@ -68,8 +69,8 @@ function buildNav(user: CurrentUser, pendingApprovals: number, myOnboardingTasks
       const children: NavItem[] = [
         { key: "attendance-today", label: "Today", href: "/modules/attendance", status: "live" },
         { key: "attendance-history", label: "My History", href: "/modules/attendance/history", status: "live" },
-        { key: "attendance-team", label: "Team Today", href: "/modules/attendance/team", status: "live" },
       ];
+      if (canViewTeamAttendance(role)) children.push({ key: "attendance-team", label: "Team Today", href: "/modules/attendance/team", status: "live" });
       const regularisation = byKey.get("regularisation");
       if (regularisation) children.push({ key: "regularisation", label: "Attendance Regularisation", href: "/modules/regularisation", status: regularisation.status });
       nav.push({ key: "attendance", label: "Attendance", href: "/modules/attendance", status: entry.status, children });

@@ -22,7 +22,7 @@ export async function requireLeaveManager(): Promise<CurrentUser> {
 export async function requireLeaveTeamView(): Promise<{ user: CurrentUser; managerId: string | null }> {
   const user = await requireModule("leave");
   if (canManageLeave(user.role)) return { user, managerId: null };
-  const managerId = await reportingManagerIdFor(user.id);
+  const managerId = await reportingManagerIdFor(user);
   if (!managerId) {
     await logAudit({ userId: user.id, action: "access.denied", entity: "module", entityId: "leave:manage", detail: { role: user.role } });
     redirect("/forbidden");

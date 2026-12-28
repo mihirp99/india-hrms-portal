@@ -83,7 +83,7 @@ export default async function LeavePage({ searchParams }: PageProps<"/modules/le
   }
 
   const context = await loadApplyContext(employee, today);
-  const [cards, requests, managerId] = await Promise.all([getBalanceCards(employee.id, year, employee), listRequestsForEmployee(employee.id), manage ? null : reportingManagerIdFor(user.id)]);
+  const [cards, requests, managerId] = await Promise.all([getBalanceCards(employee.id, year, employee), listRequestsForEmployee(employee.id), manage ? null : reportingManagerIdFor(user)]);
   const noTypes = allTypes.filter((t) => t.isActive).length === 0;
   const canGoBack = year > yearOf(employee.dateOfJoining);
 

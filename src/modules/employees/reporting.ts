@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
+import type { Role } from "@/lib/rbac/roles";
 import type { EmployeeStatus } from "./schema";
 
 export interface ReportingManager {
@@ -9,6 +10,7 @@ export interface ReportingManager {
   /** The manager's portal login, when they have one. Null = they cannot approve anything in the portal. */
   userId: string | null;
   userActive: boolean;
+  userRole: Role | null;
 }
 
 /**
@@ -20,10 +22,10 @@ export async function findReportingManager(requesterUserId: string): Promise<Rep
   const employee = await db.employee.findUnique({
     where: { userId: requesterUserId },
     select: {
-      reportingManager: { select: { id: true, firstName: true, lastName: true, status: true, userId: true, user: { select: { status: true } } } },
+      reportingManager: { select: { id: true, firstName: true, lastName: true, status: true, userId: true, user: { select: { status: true, role: true } } } },
     },
   });
   const m = employee?.reportingManager;
   if (!m) return null;
-  return { employeeId: m.id, name: `${m.firstName} ${m.lastName}`.trim(), status: m.status, userId: m.userId, userActive: m.user?.status === "ACTIVE" };
+  return { employeeId: m.id, name: `${m.firstName} ${m.lastName}`.trim(), status: m.status, userId: m.userId, userActive: m.user?.status === "ACTIVE", userRole: m.user?.role ?? null };
 }

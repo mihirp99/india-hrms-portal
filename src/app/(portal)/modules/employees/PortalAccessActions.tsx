@@ -15,7 +15,7 @@ import TextField from "@mui/material/TextField";
 import LinkIcon from "@mui/icons-material/Link";
 import LinkOff from "@mui/icons-material/LinkOff";
 import VpnKey from "@mui/icons-material/VpnKey";
-import { ROLE_DESCRIPTIONS, ROLE_LABELS, type Role } from "@/lib/rbac/roles";
+import { ROLE_LABELS, type Role } from "@/lib/rbac/roles";
 import { createPortalLoginAction, linkPortalUserAction, unlinkPortalUserAction, type EmployeeActionResult } from "@/modules/employees/actions";
 import TempPasswordDialog from "../users/TempPasswordDialog";
 
@@ -93,12 +93,12 @@ export default function PortalAccessActions({ employeeId, name, workEmail, hasLo
               <TextField label="Role" select value={role} onChange={(e) => setRole(e.target.value as Role)} fullWidth slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}>
                 {assignableRoles.map((r) => (
                   <option key={r} value={r}>
-                    {ROLE_LABELS[r]} - {ROLE_DESCRIPTIONS[r]}
+                    {ROLE_LABELS[r]}
                   </option>
                 ))}
               </TextField>
             ) : (
-              <TextField label="Role" value={ROLE_LABELS[assignableRoles[0] ?? "STAFF"]} fullWidth disabled helperText="HR creates Staff logins. An Admin can change the role later in User & access management." />
+              <TextField label="Role" value={ROLE_LABELS[assignableRoles[0] ?? "STAFF"]} fullWidth disabled helperText="HR Admin creates Employee logins. An Admin can change the role later in User & access management." />
             )}
             <Alert severity="info" variant="outlined">
               A temporary password is created and shown to you once. {name.split(" ")[0]} must choose their own password at first sign-in.

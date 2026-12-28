@@ -9,7 +9,7 @@ import { canManageWfh } from "./rules";
 export async function requireWfhTeamView(): Promise<{ user: CurrentUser; managerId: string | null }> {
   const user = await requireModule("wfh");
   if (canManageWfh(user.role)) return { user, managerId: null };
-  const managerId = await reportingManagerIdFor(user.id);
+  const managerId = await reportingManagerIdFor(user);
   if (!managerId) {
     await logAudit({ userId: user.id, action: "access.denied", entity: "module", entityId: "wfh:manage", detail: { role: user.role } });
     redirect("/forbidden");

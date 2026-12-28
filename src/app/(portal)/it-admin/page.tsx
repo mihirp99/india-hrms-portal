@@ -8,7 +8,7 @@ import { requireRole } from "@/lib/auth/dal";
 import { db } from "@/lib/db";
 import { countOpenTickets } from "@/modules/support-tickets/queries";
 
-export const metadata: Metadata = { title: "IT Admin dashboard" };
+export const metadata: Metadata = { title: "Technical Admin (IT) dashboard" };
 
 export default async function ItAdminDashboardPage() {
   await requireRole("IT_ADMIN");
@@ -22,7 +22,7 @@ export default async function ItAdminDashboardPage() {
     <Stack spacing={3}>
       <Box>
         <Typography variant="h4" component="h1">
-          IT Admin
+          Technical Admin (IT)
         </Typography>
         <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 680 }}>
           Manage user accounts and company settings, and close support tickets. Employee records are not available to this role.

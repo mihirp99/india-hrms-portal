@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
+import { isReportingManagerRole, type Role } from "@/lib/rbac/roles";
 import { EMPLOYEES_PAGE_SIZE, searchTerms, type EmployeeFilters } from "./filters";
 import type { ManagerMap } from "./rules";
 
@@ -156,19 +157,18 @@ export async function listEmployeeBriefs(ids: readonly string[]) {
 
 const ACTIVE_EMPLOYEES: ("ACTIVE" | "ON_NOTICE")[] = ["ACTIVE", "ON_NOTICE"];
 
-/** The signed-in person's employee id when at least one active employee reports to them, otherwise null. */
-export async function reportingManagerIdFor(userId: string): Promise<string | null> {
-  const me = await db.employee.findFirst({
-    where: { userId, status: { in: ACTIVE_EMPLOYEES }, directReports: { some: { status: { in: ACTIVE_EMPLOYEES } } } },
-    select: { id: true },
-  });
+/** The employee id of a Reporting Manager whose login is linked to an active employee, otherwise null. */
+export async function reportingManagerIdFor(user: { id: string; role: Role }): Promise<string | null> {
+  if (!isReportingManagerRole(user.role)) return null;
+  const me = await db.employee.findFirst({ where: { userId: user.id, status: { in: ACTIVE_EMPLOYEES } }, select: { id: true } });
   return me?.id ?? null;
 }
 
-/** True when `employeeId` reports directly to the signed-in person. */
-export async function isDirectReportOf(userId: string, employeeId: string): Promise<boolean> {
+/** True when `employeeId` reports directly to this Reporting Manager. */
+export async function isDirectReportOf(user: { id: string; role: Role }, employeeId: string): Promise<boolean> {
+  if (!isReportingManagerRole(user.role)) return false;
   const found = await db.employee.findFirst({
-    where: { id: employeeId, status: { in: ACTIVE_EMPLOYEES }, reportingManager: { userId, status: { in: ACTIVE_EMPLOYEES } } },
+    where: { id: employeeId, status: { in: ACTIVE_EMPLOYEES }, reportingManager: { userId: user.id, status: { in: ACTIVE_EMPLOYEES } } },
     select: { id: true },
   });
   return found !== null;

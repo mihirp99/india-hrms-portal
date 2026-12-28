@@ -42,7 +42,7 @@ export default async function LeaveDetailPage({ params }: PageProps<"/modules/le
   const manage = canManageLeave(user.role);
   // The approval engine decides whether an approver may see it; owner, HR and the reporting manager always may. Everyone else gets a 404.
   const approval = leave.approvalRequestId ? await getApproval(leave.approvalRequestId, user) : null;
-  const teamView = !isOwner && !manage && (await isDirectReportOf(user.id, leave.employeeId));
+  const teamView = !isOwner && !manage && (await isDirectReportOf(user, leave.employeeId));
   if (!isOwner && !manage && !approval && !teamView) notFound();
 
   const today = istToday();

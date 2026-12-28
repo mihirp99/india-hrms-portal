@@ -48,7 +48,7 @@ export default async function WfhDetailPage({ params }: PageProps<"/modules/wfh/
   const isOwner = row.ownerUserId === user.id;
   const manage = canManageWfh(user.role);
   const approval = row.approvalRequestId ? await getApproval(row.approvalRequestId, user) : null;
-  const teamView = !isOwner && !manage && (await isDirectReportOf(user.id, row.employeeId));
+  const teamView = !isOwner && !manage && (await isDirectReportOf(user, row.employeeId));
   if (!isOwner && !manage && !approval && !teamView) notFound();
 
   const today = istToday();

@@ -14,7 +14,7 @@ import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { LinkButton } from "@/components/LinkButton";
 import { requireModule } from "@/lib/auth/dal";
-import { canManageAttendance, cycleContaining, formatMinutes, istToday } from "@/modules/attendance/rules";
+import { canManageAttendance, canViewTeamAttendance, cycleContaining, formatMinutes, istToday } from "@/modules/attendance/rules";
 import { listMyDays, requireLinkedEmployee } from "@/modules/attendance/queries";
 import { isDirectReportOf, listEmployeeBriefs } from "@/modules/employees/queries";
 import { fullName } from "@/modules/employees/rules";
@@ -31,7 +31,7 @@ export default async function AttendanceHistoryPage({ searchParams }: PageProps<
   let member: { id: string; name: string } | null = null;
   if (requested !== undefined) {
     const parsed = idSchema.safeParse(requested);
-    if (!parsed.success || (!canManage && !(await isDirectReportOf(user.id, parsed.data)))) notFound();
+    if (!parsed.success || (!canManage && !(await isDirectReportOf(user, parsed.data)))) notFound();
     const [brief] = await listEmployeeBriefs([parsed.data]);
     if (!brief) notFound();
     member = { id: brief.id, name: fullName(brief) };
@@ -55,7 +55,7 @@ export default async function AttendanceHistoryPage({ searchParams }: PageProps<
         </Typography>
       </Box>
 
-      <AttendanceTabs active={member ? "team" : "history"} canManage={canManage} />
+      <AttendanceTabs active={member ? "team" : "history"} showTeam={canViewTeamAttendance(user.role)} />
 
       {!employee ? (
         <Alert severity="warning">

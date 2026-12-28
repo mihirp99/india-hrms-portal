@@ -10,7 +10,7 @@ const TABS = [
   { href: "/modules/regularisation", label: "Attendance regularisation", key: "regularisation" },
 ] as const;
 
-export default function AttendanceTabs({ active }: { active: (typeof TABS)[number]["key"]; canManage?: boolean }) {
+export default function AttendanceTabs({ active, showTeam }: { active: (typeof TABS)[number]["key"]; showTeam: boolean }) {
   return (
     <Box
       sx={{
@@ -24,7 +24,7 @@ export default function AttendanceTabs({ active }: { active: (typeof TABS)[numbe
       }}
     >
       <Stack direction="row" spacing={0.5} sx={{ flexWrap: "wrap", gap: 0.5 }}>
-        {TABS.map((t) => {
+        {TABS.filter((t) => showTeam || t.key !== "team").map((t) => {
           const selected = active === t.key;
           return (
             <LinkButton
