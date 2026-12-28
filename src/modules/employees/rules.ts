@@ -1,4 +1,4 @@
-import { isAdminRole, ROLES, type Role } from "@/lib/rbac/roles";
+import { ROLES, type Role } from "@/lib/rbac/roles";
 import type { StepSpec } from "@/modules/approvals/rules";
 import { STATUS_LABELS, type EmployeeStatus } from "./schema";
 
