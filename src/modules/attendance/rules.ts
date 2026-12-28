@@ -292,6 +292,11 @@ export function canManageAttendance(role: string): boolean {
   return role === "HR" || role === "SUPER_ADMIN";
 }
 
+/** HR sees everyone's attendance and a Reporting Manager sees their direct reports. */
+export function canViewTeamAttendance(role: string): boolean {
+  return canManageAttendance(role) || role === "REPORTING_MANAGER";
+}
+
 export function parseCycleKey(key: string): CycleRange | null {
   const m = /^(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})$/.exec(key);
   if (!m || !isIsoDate(m[1]) || !isIsoDate(m[2])) return null;

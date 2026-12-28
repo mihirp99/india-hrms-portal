@@ -47,7 +47,7 @@ export async function raiseTicketAction(_prev: TicketActionResult, formData: For
 
 export async function closeTicketAction(_prev: TicketActionResult, formData: FormData): Promise<TicketActionResult> {
   const user = await requireModule("support-tickets");
-  if (!canManageTickets(user.role)) return { error: "Only IT Admin can close a support ticket." };
+  if (!canManageTickets(user.role)) return { error: "Only Technical Admin (IT) can close a support ticket." };
 
   const parsed = closeTicketSchema.safeParse({ ticketId: formData.get("ticketId"), note: formData.get("note") || undefined });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the closing note and try again." };

@@ -19,7 +19,7 @@ const PAGE = "/modules/settings";
 
 async function requireAdmin() {
   const user = await requireModule("settings");
-  if (!isTechnicalAdminRole(user.role)) return { user, error: "Only an Admin, Super Admin or IT Admin can change company settings." };
+  if (!isTechnicalAdminRole(user.role)) return { user, error: "Only an Admin, Super Admin or Technical Admin (IT) can change company settings." };
   return { user, error: null };
 }
 

@@ -13,7 +13,7 @@ import { assignableUserRoles, canAssignModules, canManageAccount, canManageUsers
 import { accessActionSchema, createUserSchema, roleSchema, userIdSchema } from "./schema";
 
 /**
- * User management for Admin, Super Admin and IT Admin. EVERY action starts with requireModule("users"), which only lets those roles through
+ * User management for Admin, Super Admin and Technical Admin (IT). EVERY action starts with requireModule("users"), which only lets those roles through
  * (the registry decides) - the buttons being hidden for other roles is not the security.
  */
 
@@ -41,7 +41,7 @@ async function requireAdminUsers() {
 
 export async function createUserAction(_prev: UserActionResult, formData: FormData): Promise<UserActionResult> {
   const admin = await requireAdminUsers();
-  if (!admin) return { error: "Only an Admin, Super Admin or IT Admin can create a portal user." };
+  if (!admin) return { error: "Only an Admin, Super Admin or Technical Admin (IT) can create a portal user." };
 
   const parsed = createUserSchema.safeParse({ name: formData.get("name"), email: formData.get("email"), role: formData.get("role") });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the details and try again." };
@@ -99,7 +99,7 @@ async function loadTargetAndCheck(actor: { id: string; role: Role }, userId: str
 
 export async function changeUserRoleAction(userId: string, role: string): Promise<UserActionResult> {
   const admin = await requireAdminUsers();
-  if (!admin) return { error: "Only an Admin, Super Admin or IT Admin can change a role." };
+  if (!admin) return { error: "Only an Admin, Super Admin or Technical Admin (IT) can change a role." };
   const parsedRole = roleSchema.safeParse(role);
   if (!parsedRole.success) return { error: "Choose a role." };
 
@@ -141,7 +141,7 @@ export async function setUserAccessAction(userId: string, action: string): Promi
   const actor = await requireModule("users");
   const parsed = accessActionSchema.safeParse(action);
   if (!parsed.success) return { error: "Unknown action." };
-  if (!canManageUsers(actor.role)) return { error: "Only an Admin, Super Admin or IT Admin can deactivate, delete or reactivate an account." };
+  if (!canManageUsers(actor.role)) return { error: "Only an Admin, Super Admin or Technical Admin (IT) can deactivate, delete or reactivate an account." };
   const admin = actor;
 
   if (parsed.data === "clear-lockout") {

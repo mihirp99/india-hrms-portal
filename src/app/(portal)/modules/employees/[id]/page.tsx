@@ -122,7 +122,7 @@ export default async function EmployeeDetailPage({ params, searchParams }: PageP
 
       {one("created") === "1" && (
         <Alert severity="success" variant="outlined">
-          {name} was added as {employee.employeeCode}. A Staff portal login was created so they can sign in and choose their own password. PAN, Aadhaar and UAN are added by the employee in My profile.
+          {name} was added as {employee.employeeCode}. An Employee portal login was created so they can sign in and choose their own password. PAN, Aadhaar and UAN are added by the employee in My profile.
           {one("login") === "failed" ? " The portal login could not be created. Use the Portal access tab to create or link one." : ""}
           {one("welcome") === "sent" ? " The welcome email was sent." : one("welcome") === "failed" ? " The welcome email could not be sent. You can send it again from New joiner." : ""}
         </Alert>

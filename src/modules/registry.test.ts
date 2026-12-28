@@ -28,7 +28,19 @@ describe("module registry", () => {
   });
 
   it("keeps Finance modules away from HR", () => {
-    assert.equal(canAccessModule("HR", "payroll"), false);
+    for (const key of ["payroll", "payslips", "expenses"]) {
+      assert.equal(canAccessModule("HR", key), false, `${key} must be closed to HR`);
+      assert.equal(canAccessModule("FINANCE", key), true, `${key} must be open to FINANCE`);
+    }
+  });
+
+  it("keeps attendance and WFH away from Finance", () => {
+    for (const key of ["attendance", "regularisation", "wfh"]) assert.equal(canAccessModule("FINANCE", key), false, `${key} must be closed to FINANCE`);
+  });
+
+  it("gives Reporting Managers the employee modules and no confidential ones", () => {
+    assert.deepEqual(modulesForRole("REPORTING_MANAGER").map((m) => m.key), modulesForRole("STAFF").map((m) => m.key));
+    for (const key of ["employees", "payroll", "users", "audit"]) assert.equal(canAccessModule("REPORTING_MANAGER", key), false);
   });
 
   it("lets Admin, Super Admin and IT Admin open user access, and keeps the audit trail for Admin roles", () => {

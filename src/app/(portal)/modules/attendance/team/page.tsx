@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
@@ -13,7 +14,7 @@ import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { LinkButton } from "@/components/LinkButton";
 import { requireModule } from "@/lib/auth/dal";
-import { canManageAttendance, istToday } from "@/modules/attendance/rules";
+import { canManageAttendance, canViewTeamAttendance, istToday } from "@/modules/attendance/rules";
 import { requireLinkedEmployee, teamToday } from "@/modules/attendance/queries";
 import AttendanceTabs from "../AttendanceTabs";
 
@@ -21,6 +22,7 @@ export const metadata: Metadata = { title: "Team attendance" };
 
 export default async function AttendanceTeamPage() {
   const user = await requireModule("attendance");
+  if (!canViewTeamAttendance(user.role)) redirect("/forbidden");
   const canManage = canManageAttendance(user.role);
   const me = await requireLinkedEmployee(user.id);
   const rows = await teamToday(me?.id ?? null, canManage);
@@ -39,7 +41,7 @@ export default async function AttendanceTeamPage() {
         </Typography>
       </Box>
 
-      <AttendanceTabs active="team" canManage={canManage} />
+      <AttendanceTabs active="team" showTeam={canViewTeamAttendance(user.role)} />
 
       {!canManage && !me ? (
         <Alert severity="warning">Your login is not linked to an employee record, so the portal cannot find your team.</Alert>

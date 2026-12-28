@@ -2,7 +2,7 @@
 
 Owner: Vaibhav. Screen: `/modules/settings`. Logic: `src/modules/settings/`. Table: `company_settings`.
 
-Super Admin, Admin and IT Admin may open the screen and change it. The screen is always open to those roles.
+Super Admin, Admin and Technical Admin (IT) may open the screen and change it. The screen is always open to those roles.
 
 ## What can be saved
 

@@ -325,7 +325,7 @@ erDiagram
 
 | Enum | Values | Used by |
 |---|---|---|
-| `Role` | `ADMIN`, `HR`, `FINANCE`, `STAFF`, `IT_ADMIN` | `users.role`, `approval_steps.approver_role` |
+| `Role` | `SUPER_ADMIN`, `ADMIN`, `HR`, `FINANCE`, `REPORTING_MANAGER`, `STAFF`, `IT_ADMIN` | `users.role`, `approval_steps.approver_role` |
 | `UserStatus` | `ACTIVE`, `LOCKED`, `DEACTIVATED` | `users.status` |
 | `EmailStatus` | `QUEUED`, `SENT`, `FAILED`, `SKIPPED` | `email_outbox.status` |
 | `ApprovalStatus` | `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED` | `approval_requests.status` |

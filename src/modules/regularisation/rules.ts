@@ -90,7 +90,7 @@ export function checkDateAllowed(input: { date: string; today: string; actorCanM
   if (input.date > input.today) return "You cannot regularise a future day.";
   if (!input.actorCanManage) {
     const earliest = addDays(input.today, -MAX_BACKDATE_DAYS);
-    if (input.date < earliest) return `Staff can only regularise the last ${MAX_BACKDATE_DAYS} days. Ask HR for older corrections.`;
+    if (input.date < earliest) return `Employees can only regularise the last ${MAX_BACKDATE_DAYS} days. Ask HR for older corrections.`;
   }
   return null;
 }

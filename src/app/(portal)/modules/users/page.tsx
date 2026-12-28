@@ -18,6 +18,7 @@ import { requireModule } from "@/lib/auth/dal";
 import { formatDateTimeIST } from "@/lib/format";
 import { isAdminRole, ROLES, ROLE_LABELS } from "@/lib/rbac/roles";
 import { canManageUsers } from "@/modules/users/rules";
+import { canAccessModule } from "@/modules/registry";
 import { listUsers, parseUserFilters, USERS_PAGE_SIZE, type UserFilters } from "@/modules/users/queries";
 import CreateUserButton from "./CreateUserButton";
 import UserRowActions from "./UserRowActions";
@@ -139,7 +140,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/modules/us
                   </TableCell>
                   <TableCell>
                     <Typography variant="body2">
-                      {u.moduleAccessRestricted ? `${u.moduleAccess.length} assigned` : "All modules for this role"}
+                      {u.moduleAccessRestricted ? `${u.moduleAccess.filter((row) => canAccessModule(u.role, row.moduleKey)).length} assigned` : "All modules for this role"}
                     </Typography>
                   </TableCell>
                   <TableCell>

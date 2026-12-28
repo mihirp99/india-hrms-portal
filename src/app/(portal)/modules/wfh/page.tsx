@@ -75,7 +75,7 @@ export default async function WfhPage() {
     employee ? listRequestsForEmployee(employee.id) : Promise.resolve([]),
     employee ? listBusyRanges(employee.id) : Promise.resolve([]),
     holidaysForWindow(today),
-    manage ? null : reportingManagerIdFor(user.id),
+    manage ? null : reportingManagerIdFor(user),
   ]);
 
   const dialogEmployee = employee

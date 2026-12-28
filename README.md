@@ -1,7 +1,7 @@
 # India HRMS Portal
 
 The internal HR portal for **SolidCAM India**: attendance, leave, onboarding, policies, payroll and more,
-for **Super Admin, Admin, IT Admin, HR, Finance and Staff**.
+for **Technical Admin (IT), HR Admin, Finance Admin, Reporting Manager and Employee**, plus Super Admin and Admin.
 
 This README is written so that you can set the project up and start working **without asking anyone**.
 If any step does not work, jump to [Troubleshooting](#troubleshooting).
@@ -229,10 +229,11 @@ Created by `npm run db:setup`. Password for **all** of them: `Test@12345`
 |---|---|---|---|
 | **Super Admin** | `superadmin@hrms.test` | `/admin` | Every portal module. PAN, Aadhaar and UAN stay hidden |
 | **Admin** | `admin@hrms.test` | `/admin` | Users, audit, company settings, plus Employee master. Can reveal PAN, Aadhaar and UAN |
-| **IT Admin** | `it@hrms.test` | `/it-admin` | User accounts (except Admin and Super Admin), company settings and support tickets. No employee records |
-| **HR** | `hr@hrms.test` | `/hr` | People records, onboarding, attendance, leave, WFH, holidays, policies, org masters, documents. No payroll |
-| **Finance** | `finance@hrms.test` | `/finance` | Reports, payroll, expenses (Phase 2), employment and statutory details in Employee master, plus the staff self-service modules |
-| **Staff** | `staff@hrms.test` | `/staff` | Self-service: attendance, leave, WFH, profile, holidays, policies, directory. Reporting managers also see their direct reports' attendance, leave and WFH |
+| **Technical Admin (IT)** | `it@hrms.test` | `/it-admin` | User accounts (except Admin and Super Admin), company settings and support tickets. No employee records |
+| **HR Admin** | `hr@hrms.test` | `/hr` | People records, onboarding, attendance, leave, WFH, holidays, policies, org masters, documents. No payroll, payslips or expenses |
+| **Finance Admin** | `finance@hrms.test` | `/finance` | Reports, payroll, payslips, expenses (Phase 2), employment and statutory details in Employee master, and own leave. No attendance or WFH |
+| **Reporting Manager** | `manager@hrms.test` | `/staff` | Employee self-service plus the attendance, leave and WFH of their direct reports |
+| **Employee** | `staff@hrms.test` | `/staff` | Self-service: attendance, leave, WFH, profile, holidays, policies, directory |
 
 On the login page, with `SHOW_TEST_LOGINS=true`, click a role chip to fill the form, then press **Sign in**.
 

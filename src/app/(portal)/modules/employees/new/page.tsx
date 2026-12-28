@@ -29,7 +29,7 @@ export default async function NewEmployeePage() {
           Add employee
         </Typography>
         <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-          Create the employee record. The employee code (for example SCI-0001) is generated automatically. A Staff portal login is created with the work email, and the temporary password is shown once. The employee adds PAN, Aadhaar and UAN later in My profile. You can edit the welcome email before it is sent.
+          Create the employee record. The employee code (for example SCI-0001) is generated automatically. An Employee portal login is created with the work email, and the temporary password is shown once. The employee adds PAN, Aadhaar and UAN later in My profile. You can edit the welcome email before it is sent.
         </Typography>
       </Box>
       {missing.length > 0 && (

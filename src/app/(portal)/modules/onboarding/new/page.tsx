@@ -5,7 +5,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { LinkButton } from "@/components/LinkButton";
 import { requireModule } from "@/lib/auth/dal";
-import { ROLE_DESCRIPTIONS, ROLE_LABELS } from "@/lib/rbac/roles";
+import { ROLE_LABELS } from "@/lib/rbac/roles";
 import { assignableLoginRoles } from "@/modules/employees/rules";
 import { listFormOptions, listManagerOptions } from "@/modules/employees/queries";
 import { listActiveTemplates, listEligibleEmployees } from "@/modules/onboarding/queries";
@@ -23,7 +23,7 @@ export default async function NewJoinerPage() {
   await ensureTemplateExists(user.id);
   const [options, managers, templates, eligible] = await Promise.all([listFormOptions(), listManagerOptions(), listActiveTemplates(), listEligibleEmployees()]);
   const missing = [options.departments.length === 0 && "department", options.designations.length === 0 && "designation", options.locations.length === 0 && "location"].filter(Boolean);
-  const loginRoles = assignableLoginRoles(user.role).map((r) => ({ value: r, label: `${ROLE_LABELS[r]} - ${ROLE_DESCRIPTIONS[r]}` }));
+  const loginRoles = assignableLoginRoles(user.role).map((r) => ({ value: r, label: ROLE_LABELS[r] }));
 
   return (
     <Stack spacing={3} sx={{ maxWidth: 920 }}>

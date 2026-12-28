@@ -21,7 +21,7 @@ export function canViewDocument(role: string, visibility: DocumentVisibility, is
 }
 
 export function rolesWhoCanDownload(visibility: DocumentVisibility): Role[] {
-  if (visibility === "EVERYONE") return ["SUPER_ADMIN", "ADMIN", "HR", "FINANCE", "STAFF"];
+  if (visibility === "EVERYONE") return ["SUPER_ADMIN", "ADMIN", "HR", "FINANCE", "REPORTING_MANAGER", "STAFF"];
   if (visibility === "ADMIN_HR_FINANCE") return ["SUPER_ADMIN", "ADMIN", "HR", "FINANCE"];
   return ["SUPER_ADMIN", "ADMIN", "HR"];
 }

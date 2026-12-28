@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  canViewTeamAttendance,
   classifyDay,
   computeWorkedMinutes,
   cycleContaining,
@@ -203,5 +204,12 @@ describe("attendance schemas", () => {
     assert.equal(selfPunchSchema.safeParse({ kind: "CHECK_IN" }).success, true);
     assert.equal(adminPunchSchema.safeParse({ employeeId: "not-a-uuid", kind: "CHECK_IN", note: "fix" }).success, false);
     assert.equal(cycleSettleSchema.safeParse({ employeeId: "11111111-1111-4111-8111-111111111111", cycleKey: "2026-11-25_2026-12-24" }).success, true);
+  });
+});
+
+describe("team attendance access", () => {
+  it("opens team attendance to HR and Reporting Managers only", () => {
+    for (const role of ["SUPER_ADMIN", "HR", "REPORTING_MANAGER"]) assert.equal(canViewTeamAttendance(role), true);
+    for (const role of ["STAFF", "FINANCE", "ADMIN", "IT_ADMIN"]) assert.equal(canViewTeamAttendance(role), false);
   });
 });

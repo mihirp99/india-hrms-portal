@@ -121,7 +121,7 @@ async function main() {
       if (approvalsOpen) check(`${role}: /modules/approvals?tab=${tab} is 200`, res.status === 200, `status ${res.status}`);
       else check(`${role}: /modules/approvals?tab=${tab} is blocked`, isRedirectTo(res, "/forbidden"), `status ${res.status} ${res.location}`);
     }
-    if (approvalsOpen || role === "STAFF") {
+    if (approvalsOpen || role === "STAFF" || role === "REPORTING_MANAGER") {
       check(`${role}: unknown approval request is 404`, (await get("/modules/approvals/00000000-0000-4000-8000-000000000000", cookie)).status === 404);
       check(`${role}: malformed approval id is 404`, (await get("/modules/approvals/not-an-id", cookie)).status === 404);
     }
@@ -190,8 +190,8 @@ async function main() {
     if (staffBlocked) check(`${role}: the sidebar has no link to the Admin/HR onboarding module`, !myTasks.text.includes('href="/modules/onboarding"'));
 
     // Leave: every people role opens the module and sees its own leave page. The management screens (team calendar, all requests,
-    // balances, leave types) are Super Admin and HR only. The seeded Finance and Staff users have no direct reports, so the
-    // reporting-manager views stay closed to them. A leave request id that is unknown (or not yours) is a 404, never a leak.
+    // balances, leave types) are Super Admin and HR only. The seeded Reporting Manager has no linked employee, so the
+    // team views stay closed to them. A leave request id that is unknown (or not yours) is a 404, never a leak.
     const leavePages: Array<[string, number]> = [
       ["/modules/leave/calendar?month=2026-12", 200],
       ["/modules/leave/calendar?month=zzz", 200],
@@ -203,7 +203,7 @@ async function main() {
       [`/modules/leave/balances/${unknownEmployee}`, 404],
       ["/modules/leave/balances/not-an-id", 404],
     ];
-    const leaveOpen = role === "SUPER_ADMIN" || role === "HR" || role === "FINANCE" || role === "STAFF";
+    const leaveOpen = role === "SUPER_ADMIN" || role === "HR" || role === "FINANCE" || role === "REPORTING_MANAGER" || role === "STAFF";
     const leaveManage = role === "HR" || role === "SUPER_ADMIN";
     for (const [path, allowedStatus] of leavePages) {
       const res = await get(path, cookie);
@@ -254,7 +254,7 @@ async function main() {
       check(`${role}: unknown document file is 404`, (await get("/api/documents/00000000-0000-4000-8000-000000000000/file", cookie)).status === 404);
     }
 
-    const peopleAttendance = role === "SUPER_ADMIN" || role === "HR" || role === "FINANCE" || role === "STAFF";
+    const peopleAttendance = role === "SUPER_ADMIN" || role === "HR" || role === "REPORTING_MANAGER" || role === "STAFF";
     const regHome = await getBody("/modules/regularisation", cookie);
     if (!peopleAttendance) check(`${role}: /modules/regularisation is blocked`, isRedirectTo(await get("/modules/regularisation", cookie), "/forbidden"));
     else {
@@ -268,6 +268,9 @@ async function main() {
     }
 
     if (peopleAttendance) {
+      const team = await get("/modules/attendance/team", cookie);
+      if (role === "STAFF") check(`${role}: /modules/attendance/team is blocked`, isRedirectTo(team, "/forbidden"), `status ${team.status}`);
+      else check(`${role}: /modules/attendance/team is 200`, team.status === 200, `status ${team.status}`);
       check(`${role}: unknown team member attendance history is 404`, (await get(`/modules/attendance/history?employee=${unknownEmployee}`, cookie)).status === 404);
       check(`${role}: malformed team member attendance history is 404`, (await get("/modules/attendance/history?employee=nope", cookie)).status === 404);
     }

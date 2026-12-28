@@ -17,7 +17,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { LinkButton } from "@/components/LinkButton";
 import { requireModule } from "@/lib/auth/dal";
-import { canManageAttendance, istToday } from "@/modules/attendance/rules";
+import { canViewTeamAttendance, istToday } from "@/modules/attendance/rules";
 import { listAllRequests, listEmployeesForPicker } from "@/modules/regularisation/queries";
 import { STATUS_LABELS, canManageRegularisation } from "@/modules/regularisation/rules";
 import AttendanceTabs from "../../attendance/AttendanceTabs";
@@ -62,7 +62,7 @@ export default async function RegularisationRequestsPage({
         <ApplyRegularisationDialog today={today} canApplyForOthers employees={employees} />
       </Box>
 
-      <AttendanceTabs active="regularisation" canManage={canManageAttendance(user.role)} />
+      <AttendanceTabs active="regularisation" showTeam={canViewTeamAttendance(user.role)} />
       <RegularisationTabs showManage />
 
       <Box component="form" method="get" sx={{ display: "flex", flexWrap: "wrap", gap: 2, alignItems: "center" }}>

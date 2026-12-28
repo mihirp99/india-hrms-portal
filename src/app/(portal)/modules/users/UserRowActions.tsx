@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
@@ -144,7 +145,7 @@ export default function UserRowActions({ user, isSelf, actorRole }: { user: RowU
         </MenuItem>
       </Menu>
 
-      <Dialog open={pending !== null} onClose={() => !busy && setPending(null)} fullWidth maxWidth="xs">
+      <Dialog open={pending !== null} onClose={() => !busy && setPending(null)} fullWidth maxWidth={pending === "role" ? "sm" : "xs"}>
         {pending === "modules" ? (
           <>
             <DialogTitle>Modules for {user.name}</DialogTitle>
@@ -163,6 +164,9 @@ export default function UserRowActions({ user, isSelf, actorRole }: { user: RowU
                   </MenuItem>
                 ))}
               </TextField>
+              <Box sx={{ mt: 2 }}>
+                <ModuleChecklist role={role} selected={defaultModuleKeys(role)} readOnly />
+              </Box>
               <Alert severity="info" variant="outlined" sx={{ mt: 2 }}>
                 The new role controls which modules this person can open from their next page load.
               </Alert>
