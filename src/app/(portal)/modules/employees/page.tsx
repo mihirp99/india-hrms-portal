@@ -20,7 +20,7 @@ import { LinkButton, LinkCardActionArea } from "@/components/LinkButton";
 import { requireModule } from "@/lib/auth/dal";
 import { EMPLOYEES_PAGE_SIZE, employeesHref, hasActiveFilters, parseEmployeeFilters } from "@/modules/employees/filters";
 import { listEmployees, listFormOptions, listManagerOptions } from "@/modules/employees/queries";
-import { canManageEmployees, canViewSensitive, fullName } from "@/modules/employees/rules";
+import { canManageEmployees, canViewPersonalDetails, canViewSensitive, fullName } from "@/modules/employees/rules";
 import { EMPLOYMENT_TYPE_LABELS, EMPLOYEE_STATUSES, STATUS_LABELS, formatCalendarDate } from "@/modules/employees/schema";
 import { PersonAvatar, StatusChip } from "./EmployeeParts";
 
@@ -31,8 +31,9 @@ const selectProps = { select: { native: true }, inputLabel: { shrink: true } } a
 export default async function EmployeesPage({ searchParams }: PageProps<"/modules/employees">) {
   const viewer = await requireModule("employees");
   const canManage = canManageEmployees(viewer.role);
+  const canViewPersonal = canViewPersonalDetails(viewer.role);
   const filters = parseEmployeeFilters(await searchParams);
-  const [{ rows, total, pages, byStatus, all }, options, managers] = await Promise.all([listEmployees(filters), listFormOptions(), listManagerOptions(undefined, { withCode: false })]);
+  const [{ rows, total, pages, byStatus, all }, options, managers] = await Promise.all([listEmployees(filters, canViewPersonal), listFormOptions(), listManagerOptions(undefined, { withCode: false })]);
   const page = Math.min(filters.page, pages);
   const filtered = hasActiveFilters(filters);
   const mastersMissing = canManage && (options.departments.length === 0 || options.designations.length === 0 || options.locations.length === 0);
@@ -45,7 +46,9 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/module
             Employee master
           </Typography>
           <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 680 }}>
-            {canViewSensitive(viewer.role)
+            {!canViewPersonal
+              ? "Every person who works, or worked, at the company. Finance can review employment details and the statutory PAN, Aadhaar and UAN details. Personal details stay with HR."
+              : canViewSensitive(viewer.role)
               ? "Every person who works, or worked, at the company: job details, contact, reporting manager and portal login. Admin and HR can add and edit records. PAN, Aadhaar and UAN are encrypted, shown masked, and updated by the employee in My profile."
               : "Every person who works, or worked, at the company: job details, contact, reporting manager and portal login. Super Admin can add and edit records. PAN, Aadhaar and UAN stay hidden for this role."}
           </Typography>
@@ -73,7 +76,7 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/module
 
       <Paper variant="outlined" sx={{ p: 2 }}>
         <Box component="form" method="get" action="/modules/employees" aria-label="Filter employees" sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", lg: "2fr repeat(5, 1fr)" }, alignItems: "end" }}>
-          <TextField name="q" label="Search name, email or phone" defaultValue={filters.q} size="small" />
+          <TextField name="q" label={canViewPersonal ? "Search name, email or phone" : "Search name, email or code"} defaultValue={filters.q} size="small" />
           <TextField name="department" label="Department" select defaultValue={filters.departmentId} size="small" slotProps={selectProps}>
             <option value="">All departments</option>
             {options.departments.map((o) => (
@@ -191,7 +194,7 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/module
                     <TableCell>
                       <Stack direction="row" sx={{ flexWrap: "wrap", gap: 0.5 }}>
                         <StatusChip status={e.status} />
-                        {e.userId && <Chip size="small" variant="outlined" label="Portal login" />}
+                        {canViewPersonal && e.userId && <Chip size="small" variant="outlined" label="Portal login" />}
                       </Stack>
                     </TableCell>
                   </TableRow>

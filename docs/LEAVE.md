@@ -11,9 +11,9 @@ type is a row Admin or HR can edit, and the policy is loaded with one button. Wh
 | Screen | Who | What it does |
 |---|---|---|
 | `/modules/leave` (My leave) | every signed-in role | Balance cards per leave type, your requests with status chips, the **Apply for leave** dialog (plain-English rules of the chosen type, a live preview "this will use 2 days, balance after 8", the extra questions the type needs), cancel buttons, year selector |
-| `/modules/leave/<id>` | the owner, Admin, HR and the approvers of that request (everyone else gets a 404) | Request detail (event dates, relationship, proof declaration, HR exception and who applied), approval timeline, approve / reject for the current approver, ledger entries, cancel |
-| `/modules/leave/calendar` | Admin, HR | Month grid (list on phones): who is away, holidays and weekly offs (Sundays and 2nd/4th Saturdays) shaded, approved leave solid, pending outlined |
-| `/modules/leave/requests` | Admin, HR | Every request with filters (status, type, employee, dates) and pagination |
+| `/modules/leave/<id>` | the owner, HR, the reporting manager and the approvers of that request (everyone else gets a 404) | Request detail (event dates, relationship, proof declaration, HR exception for HR and the owner, and who applied), approval timeline, approve / reject for the current approver, ledger entries, cancel |
+| `/modules/leave/calendar` | HR for everyone, reporting managers for their direct reports | Month grid (list on phones): who is away, holidays and weekly offs (Sundays and 2nd/4th Saturdays) shaded, approved leave solid, pending outlined |
+| `/modules/leave/requests` | HR for everyone, reporting managers for their direct reports | Every request with filters (status, type, employee, dates) and pagination |
 | `/modules/leave/balances` and `/balances/<employeeId>` | Admin, HR | Employee x leave type balance table, **Adjust** (mandatory reason), the full **ledger** per person, **Run monthly accrual**, "Run yearly grant for <year>", "Carry forward balances from <year-1>", and **Apply on behalf** (the dialog with the HR exception box) |
 | `/modules/leave/types` | Admin, HR | Create, edit, deactivate leave types (delete only when unused); every type shows its rules in plain English; the button **Load SolidCAM policy leave types** |
 | `/modules/holidays` | everyone reads, Admin and HR edit | Interim holiday calendar, see [HANDOFF_HOLIDAYS.md](HANDOFF_HOLIDAYS.md) |
@@ -210,6 +210,7 @@ The policy leaves these open. Each is one field or one constant, so it is easy t
 14. **LOP** can be taken by interns and anyone else, with no limit.
 15. **Intern Leave** allows half days, and an intern's balance carries over without limit during training.
 16. **The attendance cycle (25th to 24th)** is only a constant here. Leave stays on calendar months. Attendance settlement writes AL adjustments into this ledger.
+17. **Reporting managers** see the leave of their active direct reports on the calendar and request list. Balances and the HR exception reason stay with HR.
 
 ## Policy questions still open
 

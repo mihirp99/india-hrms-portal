@@ -6,14 +6,14 @@ import { hashPassword } from "@/lib/auth/password";
 import { generateTempPassword } from "@/lib/auth/password-policy";
 import { logAudit } from "@/lib/audit";
 import { db } from "@/lib/db";
-import { isAdminRole, ROLE_LABELS, type Role } from "@/lib/rbac/roles";
+import { ROLE_LABELS, type Role } from "@/lib/rbac/roles";
 import { prepareNewUser } from "./provision";
 import { defaultModuleKeys, sanitizeModuleKeys } from "./modules";
-import { canAssignModules, checkUserChange, type AccountStatus, type UserChange } from "./rules";
+import { assignableUserRoles, canAssignModules, canManageAccount, canManageUsers, checkUserChange, type AccountStatus, type UserChange } from "./rules";
 import { accessActionSchema, createUserSchema, roleSchema, userIdSchema } from "./schema";
 
 /**
- * Admin user management. EVERY action starts with requireModule("users"), which only lets Admins through
+ * User management for Admin, Super Admin and IT Admin. EVERY action starts with requireModule("users"), which only lets those roles through
  * (the registry decides) - the buttons being hidden for other roles is not the security.
  */
 
@@ -35,18 +35,19 @@ function isUniqueViolation(error: unknown): boolean {
 
 async function requireAdminUsers() {
   const user = await requireModule("users");
-  if (!isAdminRole(user.role)) return null;
+  if (!canManageUsers(user.role)) return null;
   return user;
 }
 
 export async function createUserAction(_prev: UserActionResult, formData: FormData): Promise<UserActionResult> {
   const admin = await requireAdminUsers();
-  if (!admin) return { error: "Only an Admin or Super Admin can create a portal user." };
+  if (!admin) return { error: "Only an Admin, Super Admin or IT Admin can create a portal user." };
 
   const parsed = createUserSchema.safeParse({ name: formData.get("name"), email: formData.get("email"), role: formData.get("role") });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the details and try again." };
 
   if (parsed.data.role === "SUPER_ADMIN" && admin.role !== "SUPER_ADMIN") return { error: "Only a Super Admin can create a Super Admin account." };
+  if (!assignableUserRoles(admin.role).includes(parsed.data.role)) return { error: `Your role cannot create a ${ROLE_LABELS[parsed.data.role]} account. Ask an Admin.` };
   const modules = canAssignModules(admin.role)
     ? sanitizeModuleKeys(parsed.data.role, formData.getAll("modules").map(String))
     : defaultModuleKeys(parsed.data.role);
@@ -88,6 +89,8 @@ async function loadTargetAndCheck(actor: { id: string; role: Role }, userId: str
   if (!target) return { error: "This user no longer exists." };
   if (target.role === "SUPER_ADMIN" && actor.role !== "SUPER_ADMIN") return { error: "Only a Super Admin can change a Super Admin account." };
   if (change.type === "role" && change.role === "SUPER_ADMIN" && actor.role !== "SUPER_ADMIN") return { error: "Only a Super Admin can give the Super Admin role." };
+  if (!canManageAccount(actor.role, target.role)) return { error: `Your role cannot change a ${ROLE_LABELS[target.role]} account. Ask an Admin.` };
+  if (change.type === "role" && !assignableUserRoles(actor.role).includes(change.role)) return { error: `Your role cannot give the ${ROLE_LABELS[change.role]} role. Ask an Admin.` };
 
   const otherActiveAdmins = await db.user.count({ where: { role: "ADMIN", status: "ACTIVE", id: { not: target.id } } });
   const problem = checkUserChange({ actorId: adminId, target, change, otherActiveAdmins });
@@ -96,7 +99,7 @@ async function loadTargetAndCheck(actor: { id: string; role: Role }, userId: str
 
 export async function changeUserRoleAction(userId: string, role: string): Promise<UserActionResult> {
   const admin = await requireAdminUsers();
-  if (!admin) return { error: "Only an Admin or Super Admin can change a role." };
+  if (!admin) return { error: "Only an Admin, Super Admin or IT Admin can change a role." };
   const parsedRole = roleSchema.safeParse(role);
   if (!parsedRole.success) return { error: "Choose a role." };
 
@@ -138,7 +141,7 @@ export async function setUserAccessAction(userId: string, action: string): Promi
   const actor = await requireModule("users");
   const parsed = accessActionSchema.safeParse(action);
   if (!parsed.success) return { error: "Unknown action." };
-  if (parsed.data !== "clear-lockout" && !isAdminRole(actor.role)) return { error: "Only an Admin or Super Admin can deactivate, delete or reactivate an account." };
+  if (!canManageUsers(actor.role)) return { error: "Only an Admin, Super Admin or IT Admin can deactivate, delete or reactivate an account." };
   const admin = actor;
 
   if (parsed.data === "clear-lockout") {
@@ -173,7 +176,7 @@ export async function setUserAccessAction(userId: string, action: string): Promi
 
 export async function resetUserPasswordAction(userId: string): Promise<UserActionResult> {
   const admin = await requireModule("users");
-  if (!isAdminRole(admin.role) && admin.role !== "IT_ADMIN") return { error: "Not allowed." };
+  if (!canManageUsers(admin.role)) return { error: "Not allowed." };
   const checked = await loadTargetAndCheck(admin, userId, { type: "reset-password" });
   if ("error" in checked) return { error: checked.error };
 

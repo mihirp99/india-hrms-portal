@@ -11,7 +11,8 @@ import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import PersonAdd from "@mui/icons-material/PersonAdd";
-import { ROLES, ROLE_DESCRIPTIONS, ROLE_LABELS, type Role } from "@/lib/rbac/roles";
+import { ROLE_DESCRIPTIONS, ROLE_LABELS, type Role } from "@/lib/rbac/roles";
+import { assignableUserRoles } from "@/modules/users/rules";
 import { createUserAction, type UserActionResult } from "@/modules/users/actions";
 import { defaultModuleKeys } from "@/modules/users/modules";
 import ModuleChecklist from "./ModuleChecklist";
@@ -67,7 +68,7 @@ function CreateUserDialog({ actorRole, onClose }: { actorRole: Role; onClose: ()
                 setModules(defaultModuleKeys(next));
               }}
             >
-              {ROLES.filter((r) => actorRole === "SUPER_ADMIN" || r !== "SUPER_ADMIN").map((r) => (
+              {assignableUserRoles(actorRole).map((r) => (
                 <MenuItem key={r} value={r}>
                   {ROLE_LABELS[r]} - {ROLE_DESCRIPTIONS[r]}
                 </MenuItem>

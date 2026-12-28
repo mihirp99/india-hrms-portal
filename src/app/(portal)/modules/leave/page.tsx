@@ -13,6 +13,7 @@ import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { LinkButton } from "@/components/LinkButton";
 import { requireModule } from "@/lib/auth/dal";
+import { reportingManagerIdFor } from "@/modules/employees/queries";
 import { canOpenModule } from "@/modules/registry";
 import { formatDateTimeIST } from "@/lib/format";
 import { countPendingFor, listPendingFor } from "@/modules/approvals/service";
@@ -82,7 +83,7 @@ export default async function LeavePage({ searchParams }: PageProps<"/modules/le
   }
 
   const context = await loadApplyContext(employee, today);
-  const [cards, requests] = await Promise.all([getBalanceCards(employee.id, year, employee), listRequestsForEmployee(employee.id)]);
+  const [cards, requests, managerId] = await Promise.all([getBalanceCards(employee.id, year, employee), listRequestsForEmployee(employee.id), manage ? null : reportingManagerIdFor(user.id)]);
   const noTypes = allTypes.filter((t) => t.isActive).length === 0;
   const canGoBack = year > yearOf(employee.dateOfJoining);
 
@@ -95,7 +96,7 @@ export default async function LeavePage({ searchParams }: PageProps<"/modules/le
           disabledReason={noTypes ? "No leave types have been set up yet." : employee.status === "EXITED" ? "Employees who have left cannot apply." : undefined}
         />
       </Box>
-      <LeaveTabs showManage={manage} />
+      <LeaveTabs showManage={manage} showTeam={managerId !== null} />
 
       {canUseApprovals && approvalsWaiting > 0 && (
         <Alert severity="warning" variant="outlined" action={<LinkButton href="/modules/approvals" color="inherit" size="small">Review</LinkButton>}>

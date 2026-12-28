@@ -25,7 +25,7 @@ export default async function ItAdminDashboardPage() {
           IT Admin
         </Typography>
         <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 680 }}>
-          Help people who cannot sign in, and close support tickets. PAN and Aadhaar stay masked on this role.
+          Manage user accounts and company settings, and close support tickets. Employee records are not available to this role.
         </Typography>
       </Box>
       <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
@@ -45,6 +45,15 @@ export default async function ItAdminDashboardPage() {
           </Typography>
           <LinkButton href="/modules/users" size="small">
             User access
+          </LinkButton>
+        </Paper>
+        <Paper variant="outlined" sx={{ p: 2.5 }}>
+          <Typography color="text.secondary">Company settings</Typography>
+          <Typography variant="body2" sx={{ my: 1 }}>
+            Update the company profile and logo.
+          </Typography>
+          <LinkButton href="/modules/settings" size="small">
+            Open settings
           </LinkButton>
         </Paper>
       </Box>

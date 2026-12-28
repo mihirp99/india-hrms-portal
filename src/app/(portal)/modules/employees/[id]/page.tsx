@@ -15,7 +15,7 @@ import { formatDateTimeIST } from "@/lib/format";
 import { ROLE_LABELS, type Role } from "@/lib/rbac/roles";
 import { describeActivity } from "@/modules/employees/activity";
 import { ACTIVITY_LIMIT, getEmployee, listEmployeeActivity, listEmployeeBriefs, listLinkableUsers, listManagerOptions, loadManagerMap, type EmployeeDetail } from "@/modules/employees/queries";
-import { assignableLoginRoles, canManageEmployees, canRevealSensitive, canViewSensitive, fullName, managerChain } from "@/modules/employees/rules";
+import { assignableLoginRoles, canManageEmployees, canRevealSensitive, canViewPersonalDetails, canViewSensitive, fullName, managerChain } from "@/modules/employees/rules";
 import { EMPLOYMENT_TYPE_LABELS, GENDER_LABELS, WORK_MODE_LABELS, formatCalendarDate, formatIndianMobile, idSchema } from "@/modules/employees/schema";
 import { isEncryptionConfigured, readSensitiveView, storedFields } from "@/modules/employees/sensitive";
 import { getProfileDetails } from "@/modules/my-profile/queries";
@@ -23,7 +23,7 @@ import { DOCUMENT_KIND_LABELS, formatByteSize } from "@/modules/my-profile/rules
 import { SENSITIVE_FIELDS, SENSITIVE_LABELS } from "@/modules/employees/sensitive-fields";
 import ChangeManagerButton from "../ChangeManagerButton";
 import EmployeeTabs from "../EmployeeTabs";
-import { EMPLOYEE_TABS, type EmployeeTab } from "../tabs";
+import { EMPLOYEE_TABS, employeeTabsFor, type EmployeeTab } from "../tabs";
 import { Field, PersonAvatar, StatusChip } from "../EmployeeParts";
 import PortalAccessActions from "../PortalAccessActions";
 import SensitivePanel, { type SensitiveRow } from "../SensitivePanel";
@@ -69,6 +69,7 @@ const dash = <Typography component="span" variant="body2" color="text.secondary"
 export default async function EmployeeDetailPage({ params, searchParams }: PageProps<"/modules/employees/[id]">) {
   const viewer = await requireModule("employees");
   const canManage = canManageEmployees(viewer.role);
+  const canViewPersonal = canViewPersonalDetails(viewer.role);
   const { id } = await params;
   if (!idSchema.safeParse(id).success) notFound();
   const employee = await getEmployee(id);
@@ -76,7 +77,9 @@ export default async function EmployeeDetailPage({ params, searchParams }: PageP
 
   const query = await searchParams;
   const one = (key: string) => (Array.isArray(query[key]) ? query[key]?.[0] : (query[key] as string | undefined));
-  const tab: EmployeeTab = EMPLOYEE_TABS.some((t) => t.value === one("tab")) ? (one("tab") as EmployeeTab) : "overview";
+  const requested: EmployeeTab = EMPLOYEE_TABS.some((t) => t.value === one("tab")) ? (one("tab") as EmployeeTab) : "overview";
+  const allowedTabs = employeeTabsFor({ personal: canViewPersonal, sensitive: true });
+  const tab: EmployeeTab = allowedTabs.some((t) => t.value === requested) ? requested : "overview";
   const name = fullName(employee);
 
   return (
@@ -130,9 +133,9 @@ export default async function EmployeeDetailPage({ params, searchParams }: PageP
         </Alert>
       )}
 
-      <EmployeeTabs employeeId={employee.id} active={tab} hideSensitive={!canViewSensitive(viewer.role)} />
+      <EmployeeTabs employeeId={employee.id} active={tab} hideSensitive={!canViewSensitive(viewer.role)} hidePersonal={!canViewPersonal} />
 
-      {tab === "overview" && <Overview employee={employee} />}
+      {tab === "overview" && <Overview employee={employee} showPersonal={canViewPersonal} />}
       {tab === "employment" && <EmploymentTab employee={employee} />}
       {tab === "contact" && <ContactTab employee={employee} />}
       {tab === "sensitive" && (canViewSensitive(viewer.role) ? <SensitiveTab employee={employee} canReveal={canRevealSensitive(viewer.role)} /> : (
@@ -147,19 +150,19 @@ export default async function EmployeeDetailPage({ params, searchParams }: PageP
   );
 }
 
-function Overview({ employee: e }: { employee: EmployeeDetail }) {
+function Overview({ employee: e, showPersonal }: { employee: EmployeeDetail; showPersonal: boolean }) {
   return (
     <PanelCard title="Overview">
       <Field label="Employee code">{e.employeeCode}</Field>
       <Field label="Work email">{e.workEmail}</Field>
-      <Field label="Mobile">{formatIndianMobile(e.phone)}</Field>
+      {showPersonal && <Field label="Mobile">{formatIndianMobile(e.phone)}</Field>}
       <Field label="Department">{e.department.name}</Field>
       <Field label="Designation">{e.designation.name}</Field>
       <Field label="Location">{e.location.name}</Field>
       <Field label="Employment type">{EMPLOYMENT_TYPE_LABELS[e.employmentType]}</Field>
       <Field label="Date of joining">{formatCalendarDate(e.dateOfJoining)}</Field>
       <Field label="Reports to">{e.reportingManager ? <EmployeeLink e={e.reportingManager} /> : dash}</Field>
-      <Field label="Portal login">{e.user ? <Chip size="small" color="success" variant="outlined" label={`${e.user.email} (${ROLE_LABELS[e.user.role]})`} /> : <Chip size="small" variant="outlined" label="No login linked" />}</Field>
+      {showPersonal && <Field label="Portal login">{e.user ? <Chip size="small" color="success" variant="outlined" label={`${e.user.email} (${ROLE_LABELS[e.user.role]})`} /> : <Chip size="small" variant="outlined" label="No login linked" />}</Field>}
       <Field label="Record created">{formatDateTimeIST(e.createdAt)}{e.createdBy ? ` by ${e.createdBy.name}` : ""}</Field>
     </PanelCard>
   );

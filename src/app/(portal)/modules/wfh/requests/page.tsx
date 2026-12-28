@@ -15,7 +15,7 @@ import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import { LinkButton } from "@/components/LinkButton";
 import { formatDateTimeIST } from "@/lib/format";
-import { requireWfhManager } from "@/modules/wfh/access";
+import { requireWfhTeamView } from "@/modules/wfh/access";
 import { WFH_STATUSES, hasWfhFilters, parseWfhFilters, wfhListHref } from "@/modules/wfh/filters";
 import { listAllRequests } from "@/modules/wfh/queries";
 import { WFH_STATUS_LABELS, formatDateRange } from "@/modules/wfh/rules";
@@ -27,9 +27,10 @@ export const metadata: Metadata = { title: "All requests - Work from home" };
 const selectProps = { select: { native: true }, inputLabel: { shrink: true } } as const;
 
 export default async function AllWfhRequestsPage({ searchParams }: PageProps<"/modules/wfh/requests">) {
-  await requireWfhManager();
+  const { managerId } = await requireWfhTeamView();
+  const manage = managerId === null;
   const filters = parseWfhFilters(await searchParams);
-  const { rows, total, pages, byStatus } = await listAllRequests(filters);
+  const { rows, total, pages, byStatus } = await listAllRequests(filters, managerId);
   const page = Math.min(filters.page, pages);
   const filtered = hasWfhFilters(filters);
 
@@ -40,10 +41,12 @@ export default async function AllWfhRequestsPage({ searchParams }: PageProps<"/m
           Work from home
         </Typography>
         <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 700 }}>
-          Every work-from-home request, newest first. Open one to see its approval steps or to cancel it on the employee&apos;s behalf.
+          {manage
+            ? "Every work-from-home request, newest first. Open one to see its approval steps or to cancel it on the employee's behalf."
+            : "Work-from-home requests from the people who report to you, newest first. Open one to see its details."}
         </Typography>
       </Box>
-      <WfhTabs showManage />
+      <WfhTabs showManage={manage} showTeam />
 
       <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1 }}>
         {WFH_STATUSES.map((s) => (
@@ -92,9 +95,9 @@ export default async function AllWfhRequestsPage({ searchParams }: PageProps<"/m
 
       {rows.length === 0 ? (
         <Paper variant="outlined" sx={{ py: 6, px: 2, textAlign: "center" }}>
-          <Typography sx={{ fontWeight: 600 }}>{filtered ? "No requests match these filters." : "Nobody has requested work from home yet."}</Typography>
+          <Typography sx={{ fontWeight: 600 }}>{filtered ? "No requests match these filters." : (manage ? "Nobody has requested work from home yet." : "Nobody in your team has requested work from home yet.")}</Typography>
           <Typography variant="body2" color="text.secondary">
-            {filtered ? "Try removing a filter." : "Requests appear here as soon as an employee asks."}
+            {filtered ? "Try removing a filter." : (manage ? "Requests appear here as soon as an employee asks." : "Requests appear here as soon as someone who reports to you asks.")}
           </Typography>
         </Paper>
       ) : (

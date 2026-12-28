@@ -25,6 +25,11 @@ export function canRevealSensitive(role: Role): boolean {
   return canViewSensitive(role);
 }
 
+/** Personal and family details, portal access and the activity history stay with the roles that manage records. */
+export function canViewPersonalDetails(role: Role): boolean {
+  return canManageEmployees(role);
+}
+
 /** Roles a person may give to a portal login they create for an employee. HR can only create ordinary Staff logins. */
 export function assignableLoginRoles(actorRole: Role): readonly Role[] {
   if (actorRole === "SUPER_ADMIN") return ["STAFF", "HR", "FINANCE", "IT_ADMIN", "ADMIN", "SUPER_ADMIN"];

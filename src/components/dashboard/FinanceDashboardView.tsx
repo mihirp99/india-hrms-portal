@@ -185,7 +185,7 @@ export default function FinanceDashboardView({ data, openModules }: { data: Fina
           )}
         </Panel>
 
-        <Panel title="Recent activity" subtitle="Latest portal events">
+        <Panel title="Recent activity" subtitle="Your latest portal activity">
           {data.activity.length === 0 ? (
             <EmptyLine text="No activity recorded yet." />
           ) : (

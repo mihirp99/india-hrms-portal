@@ -21,7 +21,7 @@ const listSelect = {
   sensitive: { select: { id: true } },
 } satisfies Prisma.EmployeeSelect;
 
-export function buildEmployeeWhere(filters: EmployeeFilters): Prisma.EmployeeWhereInput {
+export function buildEmployeeWhere(filters: EmployeeFilters, searchPhone = true): Prisma.EmployeeWhereInput {
   const terms = searchTerms(filters.q);
   return {
     ...(filters.departmentId ? { departmentId: filters.departmentId } : {}),
@@ -37,7 +37,7 @@ export function buildEmployeeWhere(filters: EmployeeFilters): Prisma.EmployeeWhe
               { lastName: { contains: term, mode: "insensitive" as const } },
               { workEmail: { contains: term, mode: "insensitive" as const } },
               { employeeCode: { contains: term, mode: "insensitive" as const } },
-              { phone: { contains: term.replace(/[\s-]/g, "") } },
+              ...(searchPhone ? [{ phone: { contains: term.replace(/[\s-]/g, "") } }] : []),
             ],
           })),
         }
@@ -45,8 +45,8 @@ export function buildEmployeeWhere(filters: EmployeeFilters): Prisma.EmployeeWhe
   };
 }
 
-export async function listEmployees(filters: EmployeeFilters) {
-  const where = buildEmployeeWhere(filters);
+export async function listEmployees(filters: EmployeeFilters, searchPhone = true) {
+  const where = buildEmployeeWhere(filters, searchPhone);
   const [total, rows, totals] = await Promise.all([
     db.employee.count({ where }),
     db.employee.findMany({
@@ -152,4 +152,29 @@ export async function listEmployeeBriefs(ids: readonly string[]) {
   const rows = await db.employee.findMany({ where: { id: { in: [...ids] } }, select: { id: true, firstName: true, lastName: true, employeeCode: true } });
   const byId = new Map(rows.map((r) => [r.id, r]));
   return ids.map((id) => byId.get(id)).filter((r): r is NonNullable<typeof r> => r !== undefined);
+}
+
+const ACTIVE_EMPLOYEES: ("ACTIVE" | "ON_NOTICE")[] = ["ACTIVE", "ON_NOTICE"];
+
+/** The signed-in person's employee id when at least one active employee reports to them, otherwise null. */
+export async function reportingManagerIdFor(userId: string): Promise<string | null> {
+  const me = await db.employee.findFirst({
+    where: { userId, status: { in: ACTIVE_EMPLOYEES }, directReports: { some: { status: { in: ACTIVE_EMPLOYEES } } } },
+    select: { id: true },
+  });
+  return me?.id ?? null;
+}
+
+/** True when `employeeId` reports directly to the signed-in person. */
+export async function isDirectReportOf(userId: string, employeeId: string): Promise<boolean> {
+  const found = await db.employee.findFirst({
+    where: { id: employeeId, status: { in: ACTIVE_EMPLOYEES }, reportingManager: { userId, status: { in: ACTIVE_EMPLOYEES } } },
+    select: { id: true },
+  });
+  return found !== null;
+}
+
+/** Limits a request list to the active direct reports of `managerId`. Null means no limit. */
+export function teamScope(managerId: string | null): { employee?: Prisma.EmployeeWhereInput } {
+  return managerId ? { employee: { reportingManagerId: managerId, status: { in: ACTIVE_EMPLOYEES } } } : {};
 }

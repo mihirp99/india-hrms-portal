@@ -11,6 +11,7 @@ import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
+import { LinkButton } from "@/components/LinkButton";
 import { requireModule } from "@/lib/auth/dal";
 import { canManageAttendance, istToday } from "@/modules/attendance/rules";
 import { requireLinkedEmployee, teamToday } from "@/modules/attendance/queries";
@@ -53,6 +54,7 @@ export default async function AttendanceTeamPage() {
                 <TableCell>Status</TableCell>
                 <TableCell>Check in</TableCell>
                 <TableCell align="right">Worked</TableCell>
+                <TableCell />
               </TableRow>
             </TableHead>
             <TableBody>
@@ -71,6 +73,11 @@ export default async function AttendanceTeamPage() {
                   </TableCell>
                   <TableCell sx={{ whiteSpace: "nowrap" }}>{r.checkInAt ?? "—"}</TableCell>
                   <TableCell align="right">{r.workedLabel}</TableCell>
+                  <TableCell align="right">
+                    <LinkButton href={`/modules/attendance/history?employee=${r.employeeId}`} size="small" variant="text" aria-label={`Attendance history for ${r.name}`}>
+                      History
+                    </LinkButton>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

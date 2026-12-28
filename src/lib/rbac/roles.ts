@@ -17,10 +17,10 @@ export const ROLE_LABELS: Record<Role, string> = {
 export const ROLE_DESCRIPTIONS: Record<Role, string> = {
   SUPER_ADMIN: "Opens every portal module. Sensitive employee details such as PAN and Aadhaar stay hidden.",
   ADMIN: "Controls access, roles and company setup.",
-  HR: "Owns people records, onboarding, holidays and policies.",
-  FINANCE: "Owns money steps: payroll inputs, claims and reimbursements.",
-  STAFF: "Uses their own profile, attendance, leave and requests.",
-  IT_ADMIN: "Helps with portal sign-in problems and closes support tickets.",
+  HR: "Owns employee records, onboarding, attendance, leave, WFH, holidays and policies. No payroll access.",
+  FINANCE: "Owns payroll, claims and reimbursements, and reviews employment and statutory details.",
+  STAFF: "Uses their own profile, attendance, leave and requests. Reporting managers also see their team.",
+  IT_ADMIN: "Manages user accounts, company settings and support tickets. No access to employee records.",
 };
 
 /** Where each role lands after login. Each path has its own guarded page. */
@@ -40,4 +40,9 @@ export function isRole(value: unknown): value is Role {
 /** Admin and Super Admin share portal-control powers. Sensitive-data viewing is decided separately. */
 export function isAdminRole(role: Role): boolean {
   return role === "ADMIN" || role === "SUPER_ADMIN";
+}
+
+/** Roles that run user accounts and company settings. IT Admin gets these without any employee data. */
+export function isTechnicalAdminRole(role: Role): boolean {
+  return isAdminRole(role) || role === "IT_ADMIN";
 }

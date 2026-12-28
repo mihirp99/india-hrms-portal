@@ -86,7 +86,7 @@ async function main() {
 
     check(`${role}: /change-password is reachable when signed in`, (await get("/change-password", cookie)).status === 200);
     check(`${role}: /api/me is 200`, (await get("/api/me", cookie)).status === 200);
-    const adminApi = role === "ADMIN" || role === "SUPER_ADMIN";
+    const adminApi = role === "ADMIN" || role === "SUPER_ADMIN" || role === "IT_ADMIN";
     check(
       `${role}: /api/admin/users is ${adminApi ? "200" : "403"}`,
       (await get("/api/admin/users", cookie)).status === (adminApi ? 200 : 403),
@@ -157,6 +157,15 @@ async function main() {
       else check(`${role}: ${path} is ${allowedStatus}`, res.status === allowedStatus, `status ${res.status}`);
     }
 
+    if (canViewEmployees) {
+      const list = await getBody("/modules/employees", cookie);
+      const found = list.text.match(/href="\/modules\/employees\/([0-9a-f-]{36})"/)?.[1];
+      if (found) {
+        const contact = await getBody(`/modules/employees/${found}?tab=contact`, cookie);
+        check(`${role}: personal contact details are ${canManageEmployees ? "shown" : "hidden"}`, contact.status === 200 && contact.text.includes("Personal email") === canManageEmployees, `status ${contact.status}`);
+      }
+    }
+
     // Onboarding: the module (dashboard, wizard, joiner page, templates) is Admin and HR only. "My onboarding tasks" is the
     // one page every signed-in role can open, so a reporting manager with the Staff role can finish their own tasks; it
     // lists only the tasks assigned to that person (the filter is in the database query, see scripts/onboarding-integration.ts).
@@ -180,8 +189,9 @@ async function main() {
     check(`${role}: my-tasks shows its heading and no template controls`, myTasks.text.includes("My onboarding tasks") && !myTasks.text.includes("Create default Day-1 template"));
     if (staffBlocked) check(`${role}: the sidebar has no link to the Admin/HR onboarding module`, !myTasks.text.includes('href="/modules/onboarding"'));
 
-    // Leave: every role opens the module and sees its own leave page. The management screens (team calendar, all requests,
-    // balances, leave types) are Admin and HR only. A leave request id that is unknown (or not yours) is a 404, never a leak.
+    // Leave: every people role opens the module and sees its own leave page. The management screens (team calendar, all requests,
+    // balances, leave types) are Super Admin and HR only. The seeded Finance and Staff users have no direct reports, so the
+    // reporting-manager views stay closed to them. A leave request id that is unknown (or not yours) is a 404, never a leak.
     const leavePages: Array<[string, number]> = [
       ["/modules/leave/calendar?month=2026-12", 200],
       ["/modules/leave/calendar?month=zzz", 200],
@@ -257,6 +267,11 @@ async function main() {
       check(`${role}: malformed regularisation id is 404`, (await get("/modules/regularisation/not-an-id", cookie)).status === 404);
     }
 
+    if (peopleAttendance) {
+      check(`${role}: unknown team member attendance history is 404`, (await get(`/modules/attendance/history?employee=${unknownEmployee}`, cookie)).status === 404);
+      check(`${role}: malformed team member attendance history is 404`, (await get("/modules/attendance/history?employee=nope", cookie)).status === 404);
+    }
+
     const wfhHome = await getBody("/modules/wfh", cookie);
     if (!peopleAttendance) check(`${role}: /modules/wfh is blocked`, isRedirectTo(await get("/modules/wfh", cookie), "/forbidden"));
     else {
@@ -290,8 +305,10 @@ async function main() {
       check(`${role}: /modules/directory?department=nope is 200`, (await get("/modules/directory?department=nope&page=abc", cookie)).status === 200);
     }
 
+    if (adminApi) check(`${role}: /modules/users offers Add user`, (await getBody("/modules/users", cookie)).text.includes("Add user"));
+
     const settingsPage = await get("/modules/settings", cookie);
-    if (role === "ADMIN" || role === "SUPER_ADMIN") check(`${role}: /modules/settings is 200`, settingsPage.status === 200, `status ${settingsPage.status}`);
+    if (adminApi) check(`${role}: /modules/settings is 200`, settingsPage.status === 200, `status ${settingsPage.status}`);
     else check(`${role}: /modules/settings is blocked`, isRedirectTo(settingsPage, "/forbidden"), `status ${settingsPage.status} ${settingsPage.location}`);
 
     const announcements = await getBody("/modules/announcements", cookie);

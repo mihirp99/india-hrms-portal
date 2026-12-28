@@ -17,6 +17,7 @@ import { LinkButton } from "@/components/LinkButton";
 import { requireModule } from "@/lib/auth/dal";
 import { formatDateTimeIST } from "@/lib/format";
 import { isAdminRole, ROLES, ROLE_LABELS } from "@/lib/rbac/roles";
+import { canManageUsers } from "@/modules/users/rules";
 import { listUsers, parseUserFilters, USERS_PAGE_SIZE, type UserFilters } from "@/modules/users/queries";
 import CreateUserButton from "./CreateUserButton";
 import UserRowActions from "./UserRowActions";
@@ -52,13 +53,13 @@ export default async function UsersPage({ searchParams }: PageProps<"/modules/us
           </Typography>
           <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 640 }}>
             {admin.role === "IT_ADMIN"
-              ? "Find a portal account, unlock a sign-in after too many wrong passwords, or reset a password. Role and account status stay with Admin. Module assignment stays with Super Admin."
+              ? "Create portal accounts, set roles, reset passwords, unlock sign-ins, and deactivate or delete access. Admin and Super Admin accounts stay with those roles, and a Super Admin assigns modules. Every change is written to the audit trail."
               : admin.role === "SUPER_ADMIN"
                 ? "Create portal accounts, set each person's role and modules, and deactivate or delete access. Delete revokes sign-in and keeps the records. Every change is written to the audit trail."
                 : "Create portal accounts, set each person's role, and deactivate or delete access. A Super Admin assigns modules. Delete revokes sign-in and keeps the records. Every change is written to the audit trail."}
           </Typography>
         </Box>
-        {isAdminRole(admin.role) && <CreateUserButton actorRole={admin.role} />}
+        {canManageUsers(admin.role) && <CreateUserButton actorRole={admin.role} />}
       </Box>
 
       <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1 }}>
@@ -153,7 +154,6 @@ export default async function UsersPage({ searchParams }: PageProps<"/modules/us
                     <UserRowActions
                       user={{ id: u.id, name: u.name, email: u.email, role: u.role, status: u.status, lockedNow, modules: u.moduleAccessRestricted ? u.moduleAccess.map((row) => row.moduleKey) : null }}
                       isSelf={u.id === admin.id}
-                      helpDesk={admin.role === "IT_ADMIN"}
                       actorRole={admin.role}
                     />
                   </TableCell>

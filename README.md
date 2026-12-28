@@ -1,7 +1,7 @@
 # India HRMS Portal
 
 The internal HR portal for **SolidCAM India**: attendance, leave, onboarding, policies, payroll and more,
-for four kinds of people - **Admin, HR, Finance and Staff**.
+for **Super Admin, Admin, IT Admin, HR, Finance and Staff**.
 
 This README is written so that you can set the project up and start working **without asking anyone**.
 If any step does not work, jump to [Troubleshooting](#troubleshooting).
@@ -9,24 +9,24 @@ If any step does not work, jump to [Troubleshooting](#troubleshooting).
 > **Status: foundation, shared engines, the Employee master and New joiner onboarding.** Login, roles and role-based access, the database, an empty
 > dashboard per role, User management, the Audit trail, the two engines other modules plug into -
 > **Notifications & email** (the bell, `/modules/notifications`) and **Approvals** (`/modules/approvals`) - and the
-> **Employee master** (`/modules/employees`, Admin, HR and Finance can open employee records; Admin and HR add and edit them. Encrypted and masked
+> **Employee master** (`/modules/employees`, Admin, HR and Finance can open employee records, Finance sees employment and statutory details only; Admin and HR add and edit them. Encrypted and masked
 > PAN / Aadhaar / UAN with an audited "Reveal" for Admin, HR and Finance, portal logins, and "reporting manager, then HR" approvals) are done.
 > **New joiner & Day-1 onboarding** (`/modules/onboarding`, Admin and HR: a wizard that registers the joiner, a Day-1 checklist with due dates and owners,
 > an optional portal login with a one-time temporary password, a welcome message, and "My onboarding tasks" for reporting managers) is live too.
 > It comes with an interim **Organisation masters** screen (`/modules/org-masters`: departments, designations, locations),
 > which Vaibhav takes over - see [docs/HANDOFF_ORG_MASTERS.md](docs/HANDOFF_ORG_MASTERS.md).
-> **Attendance** (`/modules/attendance`, all roles; Admin and HR also settle the 25th–24th cycle) is live: server-time check-in / out and breaks in IST, history for the current cycle, team today, and rotational hour deficits charged to Annual Leave. See [docs/ATTENDANCE.md](docs/ATTENDANCE.md).
+> **Attendance** (`/modules/attendance`, all roles; Admin and HR also settle the 25th–24th cycle) is live: server-time check-in / out and breaks in IST, history for the current cycle, team today with each team member's history, and rotational hour deficits charged to Annual Leave. See [docs/ATTENDANCE.md](docs/ATTENDANCE.md).
 >
-> **Leave management** (`/modules/leave`, all roles; Admin and HR also get the team calendar, all requests, balances and leave types) is live: leave types are
+> **Leave management** (`/modules/leave`, all roles; HR also gets the team calendar, all requests, balances and leave types; reporting managers see their team's calendar and requests) is live: leave types are
 > data (nothing is pre-loaded; one Admin/HR button loads the SolidCAM Leave and Attendance Policy types), balances are an append-only ledger with monthly accruals (Annual Leave 1.25 a month), upfront yearly grants (Casual Leave), event leave and HR exceptions with an audited reason; requests go to the reporting manager and then HR.
 > It ships with an interim **Holiday calendar** (`/modules/holidays`) that Vaibhav takes over - see [docs/LEAVE.md](docs/LEAVE.md) and [docs/HANDOFF_HOLIDAYS.md](docs/HANDOFF_HOLIDAYS.md).
 > **Policies & acknowledgment** (`/modules/policies`, all roles; Admin and HR publish PDF versions) is live: every active login acknowledges the latest published version - see [docs/POLICIES.md](docs/POLICIES.md).
 > **HR document library** (`/modules/documents`, all roles; Admin and HR upload) is live: forms and HR files with simple download rules - see [docs/DOCUMENTS.md](docs/DOCUMENTS.md).
-> **Work from home** (`/modules/wfh`, all roles; Admin and HR also see every request) is live: employees request working days, and the reporting manager then HR approve - see [docs/WFH.md](docs/WFH.md).
+> **Work from home** (`/modules/wfh`, all roles; HR also sees every request; reporting managers see their team's requests) is live: employees request working days, and the reporting manager then HR approve - see [docs/WFH.md](docs/WFH.md).
 > **My profile** (`/modules/my-profile`, all roles) is live: each person sees their own employee details and can update personal, family, address, emergency and statutory fields - see [docs/MY_PROFILE.md](docs/MY_PROFILE.md).
 > **Employee directory** (`/modules/directory`, all roles) is live: a searchable, read-only list of colleagues - see [docs/DIRECTORY.md](docs/DIRECTORY.md).
 > **Announcements** (`/modules/announcements`, all roles; Admin and HR post) is live: company notices everyone can read - see [docs/ANNOUNCEMENTS.md](docs/ANNOUNCEMENTS.md).
-> **Company settings** (`/modules/settings`, Admin only) is live: company profile and logo - see [docs/SETTINGS.md](docs/SETTINGS.md).
+> **Company settings** (`/modules/settings`, Super Admin, Admin and IT Admin) is live: company profile and logo - see [docs/SETTINGS.md](docs/SETTINGS.md).
 > The remaining HR modules are built one by one - see [docs/MODULES.md](docs/MODULES.md) for who builds what, and
 > [docs/ENGINES.md](docs/ENGINES.md) for how leave, WFH and attendance corrections use the two engines.
 > Every table is described in [docs/DATABASE.md](docs/DATABASE.md).
@@ -229,14 +229,14 @@ Created by `npm run db:setup`. Password for **all** of them: `Test@12345`
 |---|---|---|---|
 | **Super Admin** | `superadmin@hrms.test` | `/admin` | Every portal module. PAN, Aadhaar and UAN stay hidden |
 | **Admin** | `admin@hrms.test` | `/admin` | Users, audit, company settings, plus Employee master. Can reveal PAN, Aadhaar and UAN |
-| **IT Admin** | `it@hrms.test` | `/it-admin` | Unlock a sign-in, reset a password, and close support tickets |
-| **HR** | `hr@hrms.test` | `/hr` | People records, onboarding, holidays, policies, org masters, documents |
-| **Finance** | `finance@hrms.test` | `/finance` | Reports, payroll, expenses (Phase 2) plus the staff self-service modules |
-| **Staff** | `staff@hrms.test` | `/staff` | Self-service: attendance, leave, profile, holidays, policies, directory |
+| **IT Admin** | `it@hrms.test` | `/it-admin` | User accounts (except Admin and Super Admin), company settings and support tickets. No employee records |
+| **HR** | `hr@hrms.test` | `/hr` | People records, onboarding, attendance, leave, WFH, holidays, policies, org masters, documents. No payroll |
+| **Finance** | `finance@hrms.test` | `/finance` | Reports, payroll, expenses (Phase 2), employment and statutory details in Employee master, plus the staff self-service modules |
+| **Staff** | `staff@hrms.test` | `/staff` | Self-service: attendance, leave, WFH, profile, holidays, policies, directory. Reporting managers also see their direct reports' attendance, leave and WFH |
 
 On the login page, with `SHOW_TEST_LOGINS=true`, click a role chip to fill the form, then press **Sign in**.
 
-**Forgot password.** The sign-in page has **Forgot password?**. The person enters their work email. An active account receives a one-time link that expires in 1 hour. The reply on screen is the same whether or not the email belongs to an account. Mail must be configured (`SMTP_HOST` and the other `SMTP_` settings) before those emails can be delivered. In development, when mail is not configured, the forgot-password page shows the reset link so the flow can be tested. An Admin can still reset a password from *User & access management*.
+**Forgot password.** The sign-in page has **Forgot password?**. The person enters their work email. An active account receives a one-time link that expires in 1 hour. The reply on screen is the same whether or not the email belongs to an account. Mail must be configured (`SMTP_HOST` and the other `SMTP_` settings) before those emails can be delivered. In development, when mail is not configured, the forgot-password page shows the reset link so the flow can be tested. An Admin or IT Admin can still reset a password from *User & access management*.
 Each dashboard shows the modules that role can open and an **access matrix** (generated from the registry).
 Try opening a page your role should not see (for example log in as HR and visit `/finance`) - you land on
 "You do not have access", and the attempt is recorded in the audit log.
