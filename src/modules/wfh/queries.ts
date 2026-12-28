@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
+import { teamScope } from "@/modules/employees/queries";
 import { getOffDays } from "@/modules/leave/calendar";
 import { WFH_PAGE_SIZE, type WfhFilters } from "./filters";
 import { addDays, dbDateToIso, isoToDbDate, yearOf, type BusyRange, type EmployeeStatus, type WfhStatus } from "./rules";
@@ -154,9 +155,12 @@ export async function holidaysForWindow(today: string): Promise<string[]> {
   return [...(await getOffDays(from, to))];
 }
 
-export async function listAllRequests(filters: WfhFilters) {
+/** `managerId` limits the list and the status counts to that person's direct reports. */
+export async function listAllRequests(filters: WfhFilters, managerId: string | null = null) {
+  const scope = teamScope(managerId);
   const terms = filters.q.split(" ").filter(Boolean).slice(0, 6);
   const where: Prisma.WfhRequestWhereInput = {
+    ...scope,
     ...(filters.status ? { status: filters.status } : {}),
     ...(filters.from ? { endDate: { gte: isoToDbDate(filters.from) } } : {}),
     ...(filters.to ? { startDate: { lte: isoToDbDate(filters.to) } } : {}),
@@ -177,7 +181,7 @@ export async function listAllRequests(filters: WfhFilters) {
   const [total, rows, counts] = await Promise.all([
     db.wfhRequest.count({ where }),
     db.wfhRequest.findMany({ where, include: requestInclude, orderBy: { createdAt: "desc" }, skip: (filters.page - 1) * WFH_PAGE_SIZE, take: WFH_PAGE_SIZE }),
-    db.wfhRequest.groupBy({ by: ["status"], _count: { _all: true } }),
+    db.wfhRequest.groupBy({ by: ["status"], where: scope, _count: { _all: true } }),
   ]);
   const byStatus: Record<WfhStatus, number> = { PENDING: 0, APPROVED: 0, REJECTED: 0, CANCELLED: 0 };
   for (const c of counts) byStatus[c.status] = c._count._all;

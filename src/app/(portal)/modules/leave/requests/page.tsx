@@ -15,7 +15,7 @@ import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import { LinkButton } from "@/components/LinkButton";
 import { formatDateTimeIST } from "@/lib/format";
-import { requireLeaveManager } from "@/modules/leave/access";
+import { requireLeaveTeamView } from "@/modules/leave/access";
 import { LEAVE_STATUSES, hasLeaveFilters, leaveListHref, parseLeaveFilters } from "@/modules/leave/filters";
 import { listAllRequests, listLeaveTypes } from "@/modules/leave/queries";
 import { STATUS_LABELS, formatDays } from "@/modules/leave/rules";
@@ -27,9 +27,10 @@ export const metadata: Metadata = { title: "All requests - Leave" };
 const selectProps = { select: { native: true }, inputLabel: { shrink: true } } as const;
 
 export default async function AllRequestsPage({ searchParams }: PageProps<"/modules/leave/requests">) {
-  await requireLeaveManager();
+  const { managerId } = await requireLeaveTeamView();
+  const manage = managerId === null;
   const filters = parseLeaveFilters(await searchParams);
-  const [{ rows, total, pages, byStatus }, types] = await Promise.all([listAllRequests(filters), listLeaveTypes()]);
+  const [{ rows, total, pages, byStatus }, types] = await Promise.all([listAllRequests(filters, managerId), listLeaveTypes()]);
   const page = Math.min(filters.page, pages);
   const filtered = hasLeaveFilters(filters);
 
@@ -40,10 +41,12 @@ export default async function AllRequestsPage({ searchParams }: PageProps<"/modu
           Leave
         </Typography>
         <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 700 }}>
-          Every leave request in the company, newest first. Open one to see its approval steps or to cancel it on the employee&apos;s behalf.
+          {manage
+            ? "Every leave request in the company, newest first. Open one to see its approval steps or to cancel it on the employee's behalf."
+            : "Leave requests from the people who report to you, newest first. Open one to see its details."}
         </Typography>
       </Box>
-      <LeaveTabs showManage />
+      <LeaveTabs showManage={manage} showTeam />
 
       <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1 }}>
         {LEAVE_STATUSES.map((s) => (
@@ -95,9 +98,9 @@ export default async function AllRequestsPage({ searchParams }: PageProps<"/modu
 
       {rows.length === 0 ? (
         <Paper variant="outlined" sx={{ py: 6, px: 2, textAlign: "center" }}>
-          <Typography sx={{ fontWeight: 600 }}>{filtered ? "No leave requests match these filters." : "Nobody has applied for leave yet."}</Typography>
+          <Typography sx={{ fontWeight: 600 }}>{filtered ? "No leave requests match these filters." : (manage ? "Nobody has applied for leave yet." : "Nobody in your team has applied for leave yet.")}</Typography>
           <Typography variant="body2" color="text.secondary">
-            {filtered ? "Try removing a filter." : "Requests appear here as soon as an employee applies."}
+            {filtered ? "Try removing a filter." : (manage ? "Requests appear here as soon as an employee applies." : "Requests appear here as soon as someone who reports to you applies.")}
           </Typography>
         </Paper>
       ) : (

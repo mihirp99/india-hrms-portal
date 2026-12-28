@@ -13,6 +13,7 @@ import { requireModule } from "@/lib/auth/dal";
 import { formatDateTimeIST } from "@/lib/format";
 import { currentStepOf } from "@/modules/approvals/rules";
 import { get as getApproval } from "@/modules/approvals/service";
+import { isDirectReportOf } from "@/modules/employees/queries";
 import { getRequestDetail } from "@/modules/wfh/queries";
 import { canManageWfh, checkCancel, formatDateRange, formatWfhDays, istToday } from "@/modules/wfh/rules";
 import { DecisionButtons } from "../../approvals/DecisionButtons";
@@ -47,7 +48,8 @@ export default async function WfhDetailPage({ params }: PageProps<"/modules/wfh/
   const isOwner = row.ownerUserId === user.id;
   const manage = canManageWfh(user.role);
   const approval = row.approvalRequestId ? await getApproval(row.approvalRequestId, user) : null;
-  if (!isOwner && !manage && !approval) notFound();
+  const teamView = !isOwner && !manage && (await isDirectReportOf(user.id, row.employeeId));
+  if (!isOwner && !manage && !approval && !teamView) notFound();
 
   const today = istToday();
   const range = formatDateRange(row.startDate, row.endDate);
@@ -57,7 +59,7 @@ export default async function WfhDetailPage({ params }: PageProps<"/modules/wfh/
   return (
     <Stack spacing={3} sx={{ maxWidth: 860 }}>
       <Box>
-        <LinkButton href="/modules/wfh" variant="text" color="secondary" size="small" sx={{ ml: -1, mb: 1 }}>
+        <LinkButton href={teamView ? "/modules/wfh/requests" : "/modules/wfh"} variant="text" color="secondary" size="small" sx={{ ml: -1, mb: 1 }}>
           &larr; Back to work from home
         </LinkButton>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>

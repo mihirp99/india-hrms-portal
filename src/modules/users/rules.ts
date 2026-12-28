@@ -1,4 +1,4 @@
-import type { Role } from "@/lib/rbac/roles";
+import { isAdminRole, isTechnicalAdminRole, ROLES, type Role } from "@/lib/rbac/roles";
 
 export type AccountStatus = "ACTIVE" | "LOCKED" | "DEACTIVATED" | "DELETED";
 
@@ -9,6 +9,24 @@ export interface RuleTarget {
 }
 
 export type UserChange = { type: "role"; role: Role } | { type: "status"; status: AccountStatus } | { type: "reset-password" };
+
+/** Super Admin, Admin and IT Admin manage portal accounts. */
+export function canManageUsers(role: Role): boolean {
+  return isTechnicalAdminRole(role);
+}
+
+/** Roles this actor may give to an account. IT Admin cannot create or promote Admin or Super Admin accounts. */
+export function assignableUserRoles(actorRole: Role): readonly Role[] {
+  if (actorRole === "SUPER_ADMIN") return ROLES;
+  if (actorRole === "ADMIN") return ROLES.filter((role) => role !== "SUPER_ADMIN");
+  if (actorRole === "IT_ADMIN") return ROLES.filter((role) => !isAdminRole(role));
+  return [];
+}
+
+/** Whether this actor may change an account that currently has `targetRole`. */
+export function canManageAccount(actorRole: Role, targetRole: Role): boolean {
+  return assignableUserRoles(actorRole).includes(targetRole);
+}
 
 /** Only a Super Admin chooses which modules an account can open. */
 export function canAssignModules(role: Role): boolean {

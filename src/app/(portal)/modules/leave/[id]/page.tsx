@@ -19,6 +19,7 @@ import { requireModule } from "@/lib/auth/dal";
 import { formatDateTimeIST } from "@/lib/format";
 import { currentStepOf } from "@/modules/approvals/rules";
 import { get as getApproval } from "@/modules/approvals/service";
+import { isDirectReportOf } from "@/modules/employees/queries";
 import { getAllTypeBalances, getRequestDetail } from "@/modules/leave/queries";
 import { ENTRY_KIND_LABELS, RELATIONSHIPS, canManageLeave, checkCancel, formatDays, formatIsoDate, formatNumber, istToday, yearOf, type RelationshipKey } from "@/modules/leave/rules";
 import { DecisionButtons } from "../../approvals/DecisionButtons";
@@ -39,9 +40,10 @@ export default async function LeaveDetailPage({ params }: PageProps<"/modules/le
 
   const isOwner = leave.ownerUserId === user.id;
   const manage = canManageLeave(user.role);
-  // The approval engine decides whether an approver may see it; owner, HR and Admin always may. Everyone else gets a 404.
+  // The approval engine decides whether an approver may see it; owner, HR and the reporting manager always may. Everyone else gets a 404.
   const approval = leave.approvalRequestId ? await getApproval(leave.approvalRequestId, user) : null;
-  if (!isOwner && !manage && !approval) notFound();
+  const teamView = !isOwner && !manage && (await isDirectReportOf(user.id, leave.employeeId));
+  if (!isOwner && !manage && !approval && !teamView) notFound();
 
   const today = istToday();
   const when = describeRange(leave);
@@ -56,7 +58,7 @@ export default async function LeaveDetailPage({ params }: PageProps<"/modules/le
   return (
     <Stack spacing={3} sx={{ maxWidth: 860 }}>
       <Box>
-        <LinkButton href="/modules/leave" variant="text" color="secondary" size="small" sx={{ ml: -1, mb: 1 }}>
+        <LinkButton href={teamView ? "/modules/leave/requests" : "/modules/leave"} variant="text" color="secondary" size="small" sx={{ ml: -1, mb: 1 }}>
           &larr; Back to leave
         </LinkButton>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
@@ -123,7 +125,7 @@ export default async function LeaveDetailPage({ params }: PageProps<"/modules/le
             {leave.relationship && <Row label="Relationship">{RELATIONSHIPS[leave.relationship as RelationshipKey] ?? leave.relationship}</Row>}
             {leave.proofDeclared && <Row label="Proof">The employee declares they hold it. HR verifies it.</Row>}
             {leave.appliedByOther && leave.appliedByName && <Row label="Applied by">{leave.appliedByName}, on the employee&apos;s behalf</Row>}
-            {leave.overrideReason && <Row label="HR exception">{leave.overrideReason}</Row>}
+            {showLedger && leave.overrideReason && <Row label="HR exception">{leave.overrideReason}</Row>}
             <Row label="Requested on">{formatDateTimeIST(leave.createdAt)} IST</Row>
             {leave.decidedAt && <Row label="Decided on">{formatDateTimeIST(leave.decidedAt)} IST</Row>}
             {leave.cancelledAt && <Row label="Cancelled on">{formatDateTimeIST(leave.cancelledAt)} IST</Row>}

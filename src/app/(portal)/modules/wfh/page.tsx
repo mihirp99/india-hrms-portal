@@ -13,6 +13,7 @@ import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { LinkButton } from "@/components/LinkButton";
 import { requireModule } from "@/lib/auth/dal";
+import { reportingManagerIdFor } from "@/modules/employees/queries";
 import { canOpenModule } from "@/modules/registry";
 import { formatDateTimeIST } from "@/lib/format";
 import { countPendingFor, listPendingFor } from "@/modules/approvals/service";
@@ -70,10 +71,11 @@ export default async function WfhPage() {
     );
   }
 
-  const [requests, existing, holidays] = await Promise.all([
+  const [requests, existing, holidays, managerId] = await Promise.all([
     employee ? listRequestsForEmployee(employee.id) : Promise.resolve([]),
     employee ? listBusyRanges(employee.id) : Promise.resolve([]),
     holidaysForWindow(today),
+    manage ? null : reportingManagerIdFor(user.id),
   ]);
 
   const dialogEmployee = employee
@@ -102,7 +104,7 @@ export default async function WfhPage() {
           />
         )}
       </Box>
-      <WfhTabs showManage={manage} />
+      <WfhTabs showManage={manage} showTeam={managerId !== null} />
 
       {!employee && (
         <Alert

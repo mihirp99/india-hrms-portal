@@ -16,7 +16,8 @@ import Snackbar from "@mui/material/Snackbar";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import MoreVert from "@mui/icons-material/MoreVert";
-import { ROLES, ROLE_LABELS, type Role } from "@/lib/rbac/roles";
+import { ROLE_LABELS, type Role } from "@/lib/rbac/roles";
+import { assignableUserRoles, canManageAccount } from "@/modules/users/rules";
 import { changeUserRoleAction, resetUserPasswordAction, setUserAccessAction, updateUserModulesAction, type UserActionResult } from "@/modules/users/actions";
 import { defaultModuleKeys } from "@/modules/users/modules";
 import ModuleChecklist from "./ModuleChecklist";
@@ -43,7 +44,7 @@ const COPY: Record<ConfirmKind, { title: string; body: (name: string) => string;
   reset: { title: "Reset the password?", body: (n) => `A new temporary password is created for ${n}. The old password stops working and they must choose a new one at next sign-in.`, confirm: "Reset password", danger: true },
 };
 
-export default function UserRowActions({ user, isSelf, helpDesk = false, actorRole }: { user: RowUser; isSelf: boolean; helpDesk?: boolean; actorRole: Role }) {
+export default function UserRowActions({ user, isSelf, actorRole }: { user: RowUser; isSelf: boolean; actorRole: Role }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [role, setRole] = useState<Role>(user.role);
@@ -52,10 +53,10 @@ export default function UserRowActions({ user, isSelf, helpDesk = false, actorRo
   const [toast, setToast] = useState<{ severity: "success" | "error"; text: string } | null>(null);
   const [credentials, setCredentials] = useState<UserActionResult | null>(null);
 
-  if (user.role === "SUPER_ADMIN" && actorRole !== "SUPER_ADMIN") {
+  if (!canManageAccount(actorRole, user.role)) {
     return (
       <Typography variant="caption" color="text.secondary">
-        Super Admin
+        {ROLE_LABELS[user.role]}
       </Typography>
     );
   }
@@ -107,12 +108,10 @@ export default function UserRowActions({ user, isSelf, helpDesk = false, actorRo
         <MoreVert fontSize="small" />
       </IconButton>
       <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}>
-        {!helpDesk && (
-          <MenuItem onClick={() => open("role")}>
-            <ListItemText>Change role</ListItemText>
-          </MenuItem>
-        )}
-        {!helpDesk && actorRole === "SUPER_ADMIN" && (
+        <MenuItem onClick={() => open("role")}>
+          <ListItemText>Change role</ListItemText>
+        </MenuItem>
+        {actorRole === "SUPER_ADMIN" && (
           <MenuItem
             onClick={() => {
               setModules(user.modules ?? defaultModuleKeys(user.role));
@@ -130,21 +129,19 @@ export default function UserRowActions({ user, isSelf, helpDesk = false, actorRo
             <ListItemText>Unlock sign-in</ListItemText>
           </MenuItem>
         )}
-        {!helpDesk && user.status === "ACTIVE" && (
+        {user.status === "ACTIVE" && (
           <MenuItem onClick={() => open("deactivate")}>
             <ListItemText>Deactivate account</ListItemText>
           </MenuItem>
         )}
-        {!helpDesk && (user.status === "LOCKED" || user.status === "DEACTIVATED") && (
+        {(user.status === "LOCKED" || user.status === "DEACTIVATED") && (
           <MenuItem onClick={() => open("activate")}>
             <ListItemText>Reactivate</ListItemText>
           </MenuItem>
         )}
-        {!helpDesk && (
-          <MenuItem onClick={() => open("delete")}>
-            <ListItemText>Delete user</ListItemText>
-          </MenuItem>
-        )}
+        <MenuItem onClick={() => open("delete")}>
+          <ListItemText>Delete user</ListItemText>
+        </MenuItem>
       </Menu>
 
       <Dialog open={pending !== null} onClose={() => !busy && setPending(null)} fullWidth maxWidth="xs">
@@ -160,7 +157,7 @@ export default function UserRowActions({ user, isSelf, helpDesk = false, actorRo
             <DialogTitle>Change role for {user.name}</DialogTitle>
             <DialogContent>
               <TextField label="Role" select value={role} onChange={(e) => setRole(e.target.value as Role)} fullWidth sx={{ mt: 1 }}>
-                {ROLES.filter((r) => actorRole === "SUPER_ADMIN" || r !== "SUPER_ADMIN").map((r) => (
+                {assignableUserRoles(actorRole).map((r) => (
                   <MenuItem key={r} value={r}>
                     {ROLE_LABELS[r]}
                   </MenuItem>

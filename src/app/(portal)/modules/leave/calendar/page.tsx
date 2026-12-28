@@ -7,7 +7,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { LinkButton } from "@/components/LinkButton";
 import { getHolidays } from "@/modules/leave/calendar";
-import { requireLeaveManager } from "@/modules/leave/access";
+import { requireLeaveTeamView } from "@/modules/leave/access";
 import { listCalendarEntries, type CalendarEntry } from "@/modules/leave/queries";
 import { dayShare, formatIsoDate, isWeeklyOff, formatIsoWeekday, istToday, monthGrid, monthKey, monthRange, parseMonth, shiftMonth, yearOf } from "@/modules/leave/rules";
 import LeaveTabs from "../LeaveTabs";
@@ -35,7 +35,7 @@ function EntryChip({ entry, date }: { entry: CalendarEntry; date: string }) {
 }
 
 export default async function TeamCalendarPage({ searchParams }: PageProps<"/modules/leave/calendar">) {
-  await requireLeaveManager();
+  const { managerId } = await requireLeaveTeamView();
   const params = await searchParams;
   const today = istToday();
   const monthParam = Array.isArray(params.month) ? params.month[0] : params.month;
@@ -45,7 +45,7 @@ export default async function TeamCalendarPage({ searchParams }: PageProps<"/mod
   const weeks = monthGrid(year, month);
   const gridFirst = weeks[0][0].date;
   const gridLast = weeks[weeks.length - 1][6].date;
-  const [entries, holidays] = await Promise.all([listCalendarEntries(gridFirst, gridLast), getHolidays(gridFirst, gridLast)]);
+  const [entries, holidays] = await Promise.all([listCalendarEntries(gridFirst, gridLast, managerId), getHolidays(gridFirst, gridLast)]);
   const holidayByDate = new Map(holidays.map((h) => [h.date, h]));
   const onDay = (date: string) => entries.filter((e) => dayShare(e, date) > 0);
   const prev = shiftMonth(year, month, -1);
@@ -61,10 +61,10 @@ export default async function TeamCalendarPage({ searchParams }: PageProps<"/mod
           Leave
         </Typography>
         <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 700 }}>
-          Who is away, month by month. Green is approved leave, outlined orange is waiting for approval, blue days are company holidays and grey days are weekly offs.
+          {managerId ? "Who in your team is away" : "Who is away"}, month by month. Green is approved leave, outlined orange is waiting for approval, blue days are company holidays and grey days are weekly offs.
         </Typography>
       </Box>
-      <LeaveTabs showManage />
+      <LeaveTabs showManage={managerId === null} showTeam />
 
       <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", gap: 1 }}>
         <LinkButton href={`/modules/leave/calendar?month=${monthKey(prev.year, prev.month)}`} variant="outlined" color="secondary" size="small">

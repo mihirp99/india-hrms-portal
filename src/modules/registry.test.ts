@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { ROLES } from "@/lib/rbac/roles";
-import { canAccessModule, MODULES, modulesForRole } from "@/modules/registry";
+import { canAccessModule, canOpenModule, MODULES, modulesForRole } from "@/modules/registry";
 
 describe("module registry", () => {
   it("has unique, URL-safe keys", () => {
@@ -67,6 +67,14 @@ describe("module registry", () => {
     assert.equal(canAccessModule("STAFF", "employees"), false);
     assert.equal(canAccessModule("FINANCE", "onboarding"), false);
     assert.equal(canAccessModule("FINANCE", "org-masters"), false);
+  });
+
+  it("gives IT Admin system configuration and keeps employee data closed", () => {
+    for (const key of ["users", "settings", "microsoft", "support-tickets"]) assert.equal(canAccessModule("IT_ADMIN", key), true, `${key} must be open to IT_ADMIN`);
+    for (const key of ["employees", "onboarding", "payroll", "payslips", "expenses", "exit", "documents", "reports"]) {
+      assert.equal(canAccessModule("IT_ADMIN", key), false, `${key} must be closed to IT_ADMIN`);
+    }
+    assert.equal(canOpenModule("IT_ADMIN", "settings", ["users"]), true);
   });
 
   it("lists modules per role", () => {

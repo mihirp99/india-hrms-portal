@@ -2,9 +2,9 @@
 
 Owner: Vaibhav. Screen: `/modules/settings`. Logic: `src/modules/settings/`. Table: `company_settings`.
 
-Only Admin may open the screen or change anything. The registry roles stay Admin only.
+Super Admin, Admin and IT Admin may open the screen and change it. The screen is always open to those roles.
 
-## What Admin can save
+## What can be saved
 
 - Company name, and optionally legal name, address, city, state, PIN code, phone, email and website.
 - A logo: PNG, JPG or WebP, 1 MB at most. The file is stored under the uploads folder, not in `public/`. The sign-in page and the top bar show it. Removing the logo brings back the built-in SolidCAM logo.

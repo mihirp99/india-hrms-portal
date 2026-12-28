@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { canAssignModules, checkUserChange, type RuleTarget } from "./rules";
+import { assignableUserRoles, canAssignModules, canManageAccount, canManageUsers, checkUserChange, type RuleTarget } from "./rules";
 import { createUserSchema, accessActionSchema } from "./schema";
 
 const staff: RuleTarget = { id: "u-staff", role: "STAFF", status: "ACTIVE" };
@@ -61,5 +61,28 @@ describe("canAssignModules", () => {
     assert.equal(canAssignModules("ADMIN"), false);
     assert.equal(canAssignModules("IT_ADMIN"), false);
     assert.equal(canAssignModules("HR"), false);
+  });
+});
+
+describe("who manages portal accounts", () => {
+  it("lets Super Admin, Admin and IT Admin manage accounts", () => {
+    for (const role of ["SUPER_ADMIN", "ADMIN", "IT_ADMIN"] as const) assert.equal(canManageUsers(role), true);
+    for (const role of ["HR", "FINANCE", "STAFF"] as const) {
+      assert.equal(canManageUsers(role), false);
+      assert.deepEqual(assignableUserRoles(role), []);
+    }
+  });
+
+  it("keeps Admin and Super Admin accounts away from IT Admin", () => {
+    assert.deepEqual([...assignableUserRoles("IT_ADMIN")], ["HR", "FINANCE", "STAFF", "IT_ADMIN"]);
+    assert.equal(canManageAccount("IT_ADMIN", "ADMIN"), false);
+    assert.equal(canManageAccount("IT_ADMIN", "SUPER_ADMIN"), false);
+    assert.equal(canManageAccount("IT_ADMIN", "STAFF"), true);
+  });
+
+  it("keeps Super Admin accounts for Super Admin", () => {
+    assert.equal(canManageAccount("ADMIN", "SUPER_ADMIN"), false);
+    assert.equal(canManageAccount("ADMIN", "ADMIN"), true);
+    assert.equal(canManageAccount("SUPER_ADMIN", "SUPER_ADMIN"), true);
   });
 });

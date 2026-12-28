@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
@@ -15,28 +16,46 @@ import { LinkButton } from "@/components/LinkButton";
 import { requireModule } from "@/lib/auth/dal";
 import { canManageAttendance, cycleContaining, formatMinutes, istToday } from "@/modules/attendance/rules";
 import { listMyDays, requireLinkedEmployee } from "@/modules/attendance/queries";
+import { isDirectReportOf, listEmployeeBriefs } from "@/modules/employees/queries";
+import { fullName } from "@/modules/employees/rules";
+import { idSchema } from "@/modules/employees/schema";
 import AttendanceTabs from "../AttendanceTabs";
 
 export const metadata: Metadata = { title: "My attendance history" };
 
-export default async function AttendanceHistoryPage() {
+export default async function AttendanceHistoryPage({ searchParams }: PageProps<"/modules/attendance/history">) {
   const user = await requireModule("attendance");
   const canManage = canManageAttendance(user.role);
-  const employee = await requireLinkedEmployee(user.id);
+  const { employee: requested } = await searchParams;
+  // HR may open anyone's history and a reporting manager their direct reports'. Everyone else sees only their own.
+  let member: { id: string; name: string } | null = null;
+  if (requested !== undefined) {
+    const parsed = idSchema.safeParse(requested);
+    if (!parsed.success || (!canManage && !(await isDirectReportOf(user.id, parsed.data)))) notFound();
+    const [brief] = await listEmployeeBriefs([parsed.data]);
+    if (!brief) notFound();
+    member = { id: brief.id, name: fullName(brief) };
+  }
+  const employee = member ?? (await requireLinkedEmployee(user.id));
   const cycle = cycleContaining(istToday());
 
   return (
     <Stack spacing={3}>
       <Box>
-        <Typography variant="h4" component="h1">
-          My attendance history
+        {member && (
+          <LinkButton href="/modules/attendance/team" variant="text" color="secondary" size="small" sx={{ ml: -1, mb: 1 }}>
+            &larr; Back to team
+          </LinkButton>
+        )}
+        <Typography variant="h4" component="h1" sx={{ overflowWrap: "anywhere" }}>
+          {member ? `Attendance history: ${member.name}` : "My attendance history"}
         </Typography>
         <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 720 }}>
-          Days in the current attendance cycle ({cycle.label}). Weekly offs and holidays are marked even when you did not punch.
+          Days in the current attendance cycle ({cycle.label}). Weekly offs and holidays are marked even when {member ? "there was no punch" : "you did not punch"}.
         </Typography>
       </Box>
 
-      <AttendanceTabs active="history" canManage={canManage} />
+      <AttendanceTabs active={member ? "team" : "history"} canManage={canManage} />
 
       {!employee ? (
         <Alert severity="warning">

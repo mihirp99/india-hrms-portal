@@ -4,10 +4,10 @@ import Link from "next/link";
 import Box from "@mui/material/Box";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
-import { EMPLOYEE_TABS, type EmployeeTab } from "./tabs";
+import { employeeTabsFor, type EmployeeTab } from "./tabs";
 
-export default function EmployeeTabs({ employeeId, active, hideSensitive = false }: { employeeId: string; active: EmployeeTab; hideSensitive?: boolean }) {
-  const tabs = hideSensitive ? EMPLOYEE_TABS.filter((t) => t.value !== "sensitive") : EMPLOYEE_TABS;
+export default function EmployeeTabs({ employeeId, active, hideSensitive = false, hidePersonal = false }: { employeeId: string; active: EmployeeTab; hideSensitive?: boolean; hidePersonal?: boolean }) {
+  const tabs = employeeTabsFor({ personal: !hidePersonal, sensitive: !hideSensitive });
   const selected = tabs.some((t) => t.value === active) ? active : "overview";
   return (
     <Box sx={{ borderBottom: 1, borderColor: "divider" }}>

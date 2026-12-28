@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireModule } from "@/lib/auth/dal";
 import { logAudit } from "@/lib/audit";
 import { db } from "@/lib/db";
-import { isAdminRole } from "@/lib/rbac/roles";
+import { isTechnicalAdminRole } from "@/lib/rbac/roles";
 import { companyProfileSchema } from "./schema";
 import { COMPANY_TIME_ZONE, logoFileMeta, SETTINGS_ROW_ID, validateLogoUpload } from "./rules";
 import { deleteLogoFile, saveLogoFile } from "./storage";
@@ -19,7 +19,7 @@ const PAGE = "/modules/settings";
 
 async function requireAdmin() {
   const user = await requireModule("settings");
-  if (!isAdminRole(user.role)) return { user, error: "Only an Admin or Super Admin can change company settings." };
+  if (!isTechnicalAdminRole(user.role)) return { user, error: "Only an Admin, Super Admin or IT Admin can change company settings." };
   return { user, error: null };
 }
 

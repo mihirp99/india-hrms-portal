@@ -9,3 +9,10 @@ export const EMPLOYEE_TABS = [
 ] as const;
 
 export type EmployeeTab = (typeof EMPLOYEE_TABS)[number]["value"];
+
+/** Finance reviews employment and statutory details only. */
+const FINANCE_TABS: readonly EmployeeTab[] = ["overview", "employment", "sensitive", "reporting"];
+
+export function employeeTabsFor(opts: { personal: boolean; sensitive: boolean }) {
+  return EMPLOYEE_TABS.filter((tab) => (opts.sensitive || tab.value !== "sensitive") && (opts.personal || FINANCE_TABS.includes(tab.value)));
+}

@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
+import { teamScope } from "@/modules/employees/queries";
 import { LEAVE_PAGE_SIZE, type LeaveFilters } from "./filters";
 import { balancesForYear, parseDaysByYear, typeAppliesTo } from "./ledger";
 import { dbDateToIso, isoToDbDate, roundDays, summariseLedger, type AccrualMode, type BalanceSummary, type EmploymentTypeValue, type EntryKind, type GenderValue, type LeaveHalf, type LeaveStatus, type RequestFact } from "./rules";
@@ -337,9 +338,12 @@ export async function listRequestFacts(employeeId: string): Promise<RequestFact[
   }));
 }
 
-export async function listAllRequests(filters: LeaveFilters) {
+/** `managerId` limits the list and the status counts to that person's direct reports. */
+export async function listAllRequests(filters: LeaveFilters, managerId: string | null = null) {
+  const scope = teamScope(managerId);
   const terms = filters.q.split(" ").filter(Boolean).slice(0, 6);
   const where: Prisma.LeaveRequestWhereInput = {
+    ...scope,
     ...(filters.status ? { status: filters.status } : {}),
     ...(filters.typeId ? { leaveTypeId: filters.typeId } : {}),
     // Overlap with the chosen date range: the leave touches at least one day of it.
@@ -362,7 +366,7 @@ export async function listAllRequests(filters: LeaveFilters) {
   const [total, rows, counts] = await Promise.all([
     db.leaveRequest.count({ where }),
     db.leaveRequest.findMany({ where, include: requestInclude, orderBy: [{ createdAt: "desc" }], skip: (filters.page - 1) * LEAVE_PAGE_SIZE, take: LEAVE_PAGE_SIZE }),
-    db.leaveRequest.groupBy({ by: ["status"], _count: { _all: true } }),
+    db.leaveRequest.groupBy({ by: ["status"], where: scope, _count: { _all: true } }),
   ]);
   const byStatus: Record<LeaveStatus, number> = { PENDING: 0, APPROVED: 0, REJECTED: 0, CANCELLED: 0 };
   for (const c of counts) byStatus[c.status] = c._count._all;
@@ -418,9 +422,9 @@ export interface CalendarEntry {
   endHalf: LeaveHalf;
 }
 
-export async function listCalendarEntries(from: string, to: string): Promise<CalendarEntry[]> {
+export async function listCalendarEntries(from: string, to: string, managerId: string | null = null): Promise<CalendarEntry[]> {
   const rows = await db.leaveRequest.findMany({
-    where: { status: { in: ["PENDING", "APPROVED"] }, startDate: { lte: isoToDbDate(to) }, endDate: { gte: isoToDbDate(from) } },
+    where: { ...teamScope(managerId), status: { in: ["PENDING", "APPROVED"] }, startDate: { lte: isoToDbDate(to) }, endDate: { gte: isoToDbDate(from) } },
     include: requestInclude,
     orderBy: [{ startDate: "asc" }, { createdAt: "asc" }],
     take: 1000,

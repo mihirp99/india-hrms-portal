@@ -5,6 +5,7 @@ import {
   buildApprovalSteps,
   canManageEmployees,
   canRevealSensitive,
+  canViewPersonalDetails,
   canViewSensitive,
   changedFieldNames,
   checkManagerEligible,
@@ -24,6 +25,10 @@ describe("roles", () => {
     assert.equal(canManageEmployees("HR"), true);
     assert.equal(canManageEmployees("FINANCE"), false);
     assert.equal(canManageEmployees("STAFF"), false);
+    assert.equal(canViewPersonalDetails("HR"), true);
+    assert.equal(canViewPersonalDetails("ADMIN"), true);
+    assert.equal(canViewPersonalDetails("FINANCE"), false);
+    assert.equal(canViewPersonalDetails("IT_ADMIN"), false);
   });
 
   it("lets Admin, HR and Finance view sensitive details and hides them from Super Admin", () => {

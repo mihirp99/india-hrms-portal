@@ -458,6 +458,7 @@ export async function loadFinanceHome(user: CurrentUser): Promise<FinanceHomeDat
       },
     }).catch(() => 0),
     db.auditLog.findMany({
+      where: { userId: user.id },
       orderBy: { createdAt: "desc" },
       take: 6,
       select: { action: true, createdAt: true },

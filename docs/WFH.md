@@ -2,15 +2,15 @@
 
 Owner: Vaibhav. Screens live under `/modules/wfh`. Logic is in `src/modules/wfh/`. The table is `wfh_requests` in `prisma/schema/wfh.prisma`.
 
-Everyone may open the module. A request needs a linked employee record. Admin and HR also see every request and can request on behalf of an employee who has a portal login.
+Everyone may open the module. A request needs a linked employee record. HR also sees every request and can request on behalf of an employee who has a portal login. Reporting managers see their direct reports' requests.
 
 ## What is built
 
 | Screen | Who | What it does |
 |---|---|---|
 | `/modules/wfh` | every signed-in role | Own requests, status chips, request dialog, cancel |
-| `/modules/wfh/<id>` | the owner, Admin, HR, and the approvers of that request (everyone else gets a 404) | Details, approval timeline, approve / reject for the current approver, cancel |
-| `/modules/wfh/requests` | Admin, HR | Every request with status, employee search and date filters |
+| `/modules/wfh/<id>` | the owner, HR, the reporting manager and the approvers of that request (everyone else gets a 404) | Details, approval timeline, approve / reject for the current approver, cancel |
+| `/modules/wfh/requests` | HR for everyone, reporting managers for their direct reports | Every request with status, employee search and date filters |
 
 Approval uses the shared engine with type key `wfh`. The Employee master already routes that type to the reporting manager, then HR. The handler is registered in `src/modules/approvals/register.ts`.
 
