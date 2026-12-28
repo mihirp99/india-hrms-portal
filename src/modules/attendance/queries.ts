@@ -201,7 +201,7 @@ export async function teamToday(managerEmployeeId: string | null, asAdmin: boole
     ? { status: { in: active } }
     : managerEmployeeId
       ? { status: { in: active }, reportingManagerId: managerEmployeeId }
-      : { id: "__none__" };
+      : { id: { in: [] as string[] } };
 
   const people = await db.employee.findMany({
     where,
