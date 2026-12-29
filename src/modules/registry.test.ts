@@ -28,14 +28,18 @@ describe("module registry", () => {
   });
 
   it("keeps Finance modules away from HR", () => {
-    for (const key of ["payroll", "payslips", "expenses"]) {
+    for (const key of ["payroll", "payslips"]) {
       assert.equal(canAccessModule("HR", key), false, `${key} must be closed to HR`);
       assert.equal(canAccessModule("FINANCE", key), true, `${key} must be open to FINANCE`);
     }
   });
 
-  it("keeps attendance and WFH away from Finance", () => {
-    for (const key of ["attendance", "regularisation", "wfh"]) assert.equal(canAccessModule("FINANCE", key), false, `${key} must be closed to FINANCE`);
+  it("opens expense claims to everyone except IT Admin", () => {
+    for (const r of ROLES) assert.equal(canAccessModule(r, "expenses"), r !== "IT_ADMIN", `expenses for ${r}`);
+  });
+
+  it("lets Finance use their own attendance, regularisation, WFH and leave", () => {
+    for (const key of ["attendance", "regularisation", "wfh", "leave"]) assert.equal(canAccessModule("FINANCE", key), true, `${key} must be open to FINANCE`);
   });
 
   it("gives Reporting Managers the employee modules and no confidential ones", () => {

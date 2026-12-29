@@ -18,11 +18,11 @@ export const ROLE_LABELS: Record<Role, string> = {
 export const ROLE_DESCRIPTIONS: Record<Role, string> = {
   SUPER_ADMIN: "Opens every portal module. Sensitive employee details such as PAN and Aadhaar stay hidden.",
   ADMIN: "Controls access, roles and company setup.",
-  HR: "Employee records, onboarding, attendance, leave, WFH, holidays, documents and policies. No payroll, payslips or expenses.",
-  FINANCE: "Payroll, payslips, expenses and employment details. No attendance or WFH records.",
+  HR: "Employee records, onboarding, attendance, leave, WFH, holidays, documents, policies and own expense claims. No payroll or payslips.",
+  FINANCE: "Payroll, payslips, expenses and employment details, plus own attendance, leave and WFH. No access to other people's attendance or WFH.",
   REPORTING_MANAGER: "Own self-service plus the attendance, leave and WFH of their direct reports. No salary or confidential HR records.",
   STAFF: "Own profile, attendance, leave, WFH, payslips, expense claims and personal documents.",
-  IT_ADMIN: "User accounts, integrations and system configuration. No access to confidential employee data.",
+  IT_ADMIN: "Employee, Reporting Manager and IT accounts, integrations and system configuration. No access to confidential employee data.",
 };
 
 /** Where each role lands after login. Each path has its own guarded page. */

@@ -254,7 +254,7 @@ async function main() {
       check(`${role}: unknown document file is 404`, (await get("/api/documents/00000000-0000-4000-8000-000000000000/file", cookie)).status === 404);
     }
 
-    const peopleAttendance = role === "SUPER_ADMIN" || role === "HR" || role === "REPORTING_MANAGER" || role === "STAFF";
+    const peopleAttendance = role === "SUPER_ADMIN" || role === "HR" || role === "FINANCE" || role === "REPORTING_MANAGER" || role === "STAFF";
     const regHome = await getBody("/modules/regularisation", cookie);
     if (!peopleAttendance) check(`${role}: /modules/regularisation is blocked`, isRedirectTo(await get("/modules/regularisation", cookie), "/forbidden"));
     else {
@@ -269,7 +269,7 @@ async function main() {
 
     if (peopleAttendance) {
       const team = await get("/modules/attendance/team", cookie);
-      if (role === "STAFF") check(`${role}: /modules/attendance/team is blocked`, isRedirectTo(team, "/forbidden"), `status ${team.status}`);
+      if (role === "STAFF" || role === "FINANCE") check(`${role}: /modules/attendance/team is blocked`, isRedirectTo(team, "/forbidden"), `status ${team.status}`);
       else check(`${role}: /modules/attendance/team is 200`, team.status === 200, `status ${team.status}`);
       check(`${role}: unknown team member attendance history is 404`, (await get(`/modules/attendance/history?employee=${unknownEmployee}`, cookie)).status === 404);
       check(`${role}: malformed team member attendance history is 404`, (await get("/modules/attendance/history?employee=nope", cookie)).status === 404);
