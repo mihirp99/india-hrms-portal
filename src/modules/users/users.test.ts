@@ -73,10 +73,9 @@ describe("who manages portal accounts", () => {
     }
   });
 
-  it("keeps Admin and Super Admin accounts away from IT Admin", () => {
-    assert.deepEqual([...assignableUserRoles("IT_ADMIN")], ["IT_ADMIN", "HR", "FINANCE", "REPORTING_MANAGER", "STAFF"]);
-    assert.equal(canManageAccount("IT_ADMIN", "ADMIN"), false);
-    assert.equal(canManageAccount("IT_ADMIN", "SUPER_ADMIN"), false);
+  it("limits IT Admin to Employee, Reporting Manager and IT accounts", () => {
+    assert.deepEqual([...assignableUserRoles("IT_ADMIN")], ["IT_ADMIN", "REPORTING_MANAGER", "STAFF"]);
+    for (const role of ["ADMIN", "SUPER_ADMIN", "HR", "FINANCE"] as const) assert.equal(canManageAccount("IT_ADMIN", role), false, role);
     assert.equal(canManageAccount("IT_ADMIN", "STAFF"), true);
   });
 

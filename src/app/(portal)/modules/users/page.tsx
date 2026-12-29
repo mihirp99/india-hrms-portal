@@ -54,7 +54,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/modules/us
           </Typography>
           <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 640 }}>
             {admin.role === "IT_ADMIN"
-              ? "Create portal accounts, set roles, reset passwords, unlock sign-ins, and deactivate or delete access. Admin and Super Admin accounts stay with those roles, and a Super Admin assigns modules. Every change is written to the audit trail."
+              ? "Create and manage Employee, Reporting Manager and Technical Admin (IT) accounts: set roles, reset passwords, unlock sign-ins, and deactivate or delete access. An Admin manages HR and Finance accounts, and a Super Admin assigns modules. Every change is written to the audit trail."
               : admin.role === "SUPER_ADMIN"
                 ? "Create portal accounts, set each person's role and modules, and deactivate or delete access. Delete revokes sign-in and keeps the records. Every change is written to the audit trail."
                 : "Create portal accounts, set each person's role, and deactivate or delete access. A Super Admin assigns modules. Delete revokes sign-in and keeps the records. Every change is written to the audit trail."}

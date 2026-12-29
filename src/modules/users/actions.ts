@@ -147,8 +147,9 @@ export async function setUserAccessAction(userId: string, action: string): Promi
   if (parsed.data === "clear-lockout") {
     const id = userIdSchema.safeParse(userId);
     if (!id.success) return { error: "Unknown user." };
-    const target = await db.user.findUnique({ where: { id: id.data }, select: { id: true, name: true, email: true } });
+    const target = await db.user.findUnique({ where: { id: id.data }, select: { id: true, name: true, email: true, role: true } });
     if (!target) return { error: "This user no longer exists." };
+    if (!canManageAccount(actor.role, target.role)) return { error: `Your role cannot change a ${ROLE_LABELS[target.role]} account. Ask an Admin.` };
     await db.user.update({ where: { id: target.id }, data: { failedLoginCount: 0, lockedUntil: null } });
     await logAudit({ userId: admin.id, action: "user.lockout_cleared", entity: "user", entityId: target.id, detail: { email: target.email } });
     revalidatePath(PAGE);

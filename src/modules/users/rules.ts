@@ -1,4 +1,4 @@
-import { isAdminRole, isTechnicalAdminRole, ROLES, type Role } from "@/lib/rbac/roles";
+import { isTechnicalAdminRole, ROLES, type Role } from "@/lib/rbac/roles";
 
 export type AccountStatus = "ACTIVE" | "LOCKED" | "DEACTIVATED" | "DELETED";
 
@@ -15,11 +15,14 @@ export function canManageUsers(role: Role): boolean {
   return isTechnicalAdminRole(role);
 }
 
-/** Roles this actor may give to an account. IT Admin cannot create or promote Admin or Super Admin accounts. */
+/** HR and Finance can reveal PAN and Aadhaar, so IT Admin must not be able to create or take over those logins. */
+const IT_MANAGED_ROLES: readonly Role[] = ["IT_ADMIN", "REPORTING_MANAGER", "STAFF"];
+
+/** Roles this actor may give to an account. */
 export function assignableUserRoles(actorRole: Role): readonly Role[] {
   if (actorRole === "SUPER_ADMIN") return ROLES;
   if (actorRole === "ADMIN") return ROLES.filter((role) => role !== "SUPER_ADMIN");
-  if (actorRole === "IT_ADMIN") return ROLES.filter((role) => !isAdminRole(role));
+  if (actorRole === "IT_ADMIN") return IT_MANAGED_ROLES;
   return [];
 }
 
