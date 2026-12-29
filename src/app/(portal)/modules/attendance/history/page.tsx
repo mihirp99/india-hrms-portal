@@ -14,8 +14,8 @@ import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { LinkButton } from "@/components/LinkButton";
 import { requireModule } from "@/lib/auth/dal";
-import { canManageAttendance, canViewTeamAttendance, cycleContaining, formatMinutes, istToday } from "@/modules/attendance/rules";
-import { listMyDays, requireLinkedEmployee } from "@/modules/attendance/queries";
+import { canManageAttendance, cycleContaining, formatMinutes, istToday } from "@/modules/attendance/rules";
+import { canOpenTeamAttendance, listMyDays, requireLinkedEmployee } from "@/modules/attendance/queries";
 import { isDirectReportOf, listEmployeeBriefs } from "@/modules/employees/queries";
 import { fullName } from "@/modules/employees/rules";
 import { idSchema } from "@/modules/employees/schema";
@@ -25,6 +25,7 @@ export const metadata: Metadata = { title: "My attendance history" };
 
 export default async function AttendanceHistoryPage({ searchParams }: PageProps<"/modules/attendance/history">) {
   const user = await requireModule("attendance");
+  const showTeam = await canOpenTeamAttendance(user);
   const canManage = canManageAttendance(user.role);
   const { employee: requested } = await searchParams;
   // HR may open anyone's history and a reporting manager their direct reports'. Everyone else sees only their own.
@@ -55,7 +56,7 @@ export default async function AttendanceHistoryPage({ searchParams }: PageProps<
         </Typography>
       </Box>
 
-      <AttendanceTabs active={member ? "team" : "history"} showTeam={canViewTeamAttendance(user.role)} />
+      <AttendanceTabs active={member ? "team" : "history"} showTeam={showTeam} />
 
       {!employee ? (
         <Alert severity="warning">

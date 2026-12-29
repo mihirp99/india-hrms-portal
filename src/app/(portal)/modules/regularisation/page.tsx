@@ -15,7 +15,8 @@ import { LinkButton } from "@/components/LinkButton";
 import { requireModule } from "@/lib/auth/dal";
 import { canOpenModule } from "@/modules/registry";
 import { listPendingFor } from "@/modules/approvals/service";
-import { canViewTeamAttendance, istToday } from "@/modules/attendance/rules";
+import { canOpenTeamAttendance } from "@/modules/attendance/queries";
+import { istToday } from "@/modules/attendance/rules";
 import PendingDecisions from "../approvals/PendingDecisions";
 import { getEmployeeByUser, listEmployeesForPicker, listRequestsForEmployee, NO_EMPLOYEE_MESSAGE } from "@/modules/regularisation/queries";
 import { canManageRegularisation, checkCancel } from "@/modules/regularisation/rules";
@@ -29,6 +30,7 @@ export const metadata: Metadata = { title: "Attendance regularisation" };
 
 export default async function RegularisationPage() {
   const user = await requireModule("regularisation");
+  const showTeam = await canOpenTeamAttendance(user);
   const manage = canManageRegularisation(user.role);
   const today = istToday();
   const employee = await getEmployeeByUser(user.id);
@@ -55,7 +57,7 @@ export default async function RegularisationPage() {
     return (
       <Stack spacing={3}>
         {header}
-        <AttendanceTabs active="regularisation" showTeam={canViewTeamAttendance(user.role)} />
+        <AttendanceTabs active="regularisation" showTeam={showTeam} />
         <RegularisationTabs showManage={manage} />
         <Alert
           severity="info"
@@ -92,7 +94,7 @@ export default async function RegularisationPage() {
   return (
     <Stack spacing={3}>
       {header}
-      <AttendanceTabs active="regularisation" showTeam={canViewTeamAttendance(user.role)} />
+      <AttendanceTabs active="regularisation" showTeam={showTeam} />
       <RegularisationTabs showManage={manage} />
       {!canUseApprovals && <PendingDecisions items={pendingDecisions} typeKey="regularisation" />}
 
