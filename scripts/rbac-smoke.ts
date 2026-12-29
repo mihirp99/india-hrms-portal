@@ -205,9 +205,13 @@ async function main() {
     ];
     const leaveOpen = role === "SUPER_ADMIN" || role === "HR" || role === "FINANCE" || role === "REPORTING_MANAGER" || role === "STAFF";
     const leaveManage = role === "HR" || role === "SUPER_ADMIN";
+    // Finance gets the team views only when someone reports to them, which depends on the data. The menu says which case
+    // this is, and every team page must agree with it.
+    const financeTeam = role === "FINANCE" && (await getBody("/modules/attendance", cookie)).text.includes('href="/modules/attendance/team"');
     for (const [path, allowedStatus] of leavePages) {
       const res = await get(path, cookie);
-      if (!leaveOpen || (!leaveManage && (path.includes("/types") || path.includes("/balances") || path.includes("/requests") || path.includes("/calendar")))) {
+      const teamPage = path.includes("/requests") || path.includes("/calendar");
+      if (!leaveOpen || (!leaveManage && !(financeTeam && teamPage) && (path.includes("/types") || path.includes("/balances") || path.includes("/requests") || path.includes("/calendar")))) {
         if (!leaveOpen || !leaveManage) check(`${role}: ${path} is blocked`, isRedirectTo(res, "/forbidden"), `status ${res.status} ${res.location}`);
         else check(`${role}: ${path} is ${allowedStatus}`, res.status === allowedStatus, `status ${res.status}`);
       } else check(`${role}: ${path} is ${allowedStatus}`, res.status === allowedStatus, `status ${res.status}`);
@@ -269,7 +273,7 @@ async function main() {
 
     if (peopleAttendance) {
       const team = await get("/modules/attendance/team", cookie);
-      if (role === "STAFF" || role === "FINANCE") check(`${role}: /modules/attendance/team is blocked`, isRedirectTo(team, "/forbidden"), `status ${team.status}`);
+      if (role === "STAFF" || (role === "FINANCE" && !financeTeam)) check(`${role}: /modules/attendance/team is blocked`, isRedirectTo(team, "/forbidden"), `status ${team.status}`);
       else check(`${role}: /modules/attendance/team is 200`, team.status === 200, `status ${team.status}`);
       check(`${role}: unknown team member attendance history is 404`, (await get(`/modules/attendance/history?employee=${unknownEmployee}`, cookie)).status === 404);
       check(`${role}: malformed team member attendance history is 404`, (await get("/modules/attendance/history?employee=nope", cookie)).status === 404);
@@ -280,7 +284,7 @@ async function main() {
     else {
       check(`${role}: /modules/wfh is 200`, wfhHome.status === 200, `status ${wfhHome.status}`);
       check(`${role}: /modules/wfh shows My requests`, wfhHome.text.includes("My requests"));
-      const wfhManage = role === "HR" || role === "SUPER_ADMIN";
+      const wfhManage = role === "HR" || role === "SUPER_ADMIN" || financeTeam;
       check(`${role}: WFH management tab is ${wfhManage ? "shown" : "hidden"}`, wfhManage ? wfhHome.text.includes("/modules/wfh/requests") : !wfhHome.text.includes("/modules/wfh/requests"));
       const wfhAll = await get("/modules/wfh/requests", cookie);
       if (!wfhManage) check(`${role}: /modules/wfh/requests is blocked`, isRedirectTo(wfhAll, "/forbidden"), `status ${wfhAll.status} ${wfhAll.location}`);

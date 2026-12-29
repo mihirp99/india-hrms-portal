@@ -8,7 +8,7 @@ import { requireUser, type CurrentUser } from "@/lib/auth/dal";
 import { ROLE_HOME, ROLE_LABELS } from "@/lib/rbac/roles";
 import { canOpenModule, modulesForRole, type HrmsModule } from "@/modules/registry";
 import { countPendingFor } from "@/modules/approvals/service";
-import { canViewTeamAttendance } from "@/modules/attendance/rules";
+import { canOpenTeamAttendance } from "@/modules/attendance/queries";
 import { countUnread } from "@/modules/notifications/service";
 import { countMyOpenTasks } from "@/modules/onboarding/queries";
 import { maybeSendDueReminders } from "@/modules/onboarding/service";
@@ -38,7 +38,7 @@ function screenItem(module: HrmsModule, badge?: number): NavItem {
   };
 }
 
-function buildNav(user: CurrentUser, pendingApprovals: number, myOnboardingTasks: number): NavItem[] {
+function buildNav(user: CurrentUser, pendingApprovals: number, myOnboardingTasks: number, showTeam: boolean): NavItem[] {
   const role = user.role;
   const screens = modulesForRole(role, { hasScreen: true, phase: 1 }).filter((entry) => canOpenModule(role, entry.key, user.assignedModules));
   const byKey = new Map(screens.map((entry) => [entry.key, entry]));
@@ -70,7 +70,7 @@ function buildNav(user: CurrentUser, pendingApprovals: number, myOnboardingTasks
         { key: "attendance-today", label: "Today", href: "/modules/attendance", status: "live" },
         { key: "attendance-history", label: "My History", href: "/modules/attendance/history", status: "live" },
       ];
-      if (canViewTeamAttendance(role)) children.push({ key: "attendance-team", label: "Team Today", href: "/modules/attendance/team", status: "live" });
+      if (showTeam) children.push({ key: "attendance-team", label: "Team Today", href: "/modules/attendance/team", status: "live" });
       const regularisation = byKey.get("regularisation");
       if (regularisation) children.push({ key: "regularisation", label: "Attendance Regularisation", href: "/modules/regularisation", status: regularisation.status });
       nav.push({ key: "attendance", label: "Attendance", href: "/modules/attendance", status: entry.status, children });
@@ -105,16 +105,17 @@ function buildNav(user: CurrentUser, pendingApprovals: number, myOnboardingTasks
 /** Every page inside (portal) requires a signed-in user and gets the menu + top bar. */
 export default async function PortalLayout({ children }: { children: ReactNode }) {
   const user = await requireUser();
-  const [unread, pendingApprovals, myOnboardingTasks, logoSrc] = await Promise.all([
+  const [unread, pendingApprovals, myOnboardingTasks, logoSrc, showTeam] = await Promise.all([
     safeCount(() => countUnread(user.id)),
     safeCount(() => countPendingFor(user)),
     safeCount(() => countMyOpenTasks(user)),
     companyLogoSrc(),
+    canOpenTeamAttendance(user).catch(() => false),
   ]);
   // Nothing runs on a schedule, so "task is due today" reminders are sent by whoever opens a page first (at most every 10 minutes).
   after(() => maybeSendDueReminders());
 
-  const nav = buildNav(user, pendingApprovals, myOnboardingTasks);
+  const nav = buildNav(user, pendingApprovals, myOnboardingTasks, showTeam);
 
   return (
     <AppShell
