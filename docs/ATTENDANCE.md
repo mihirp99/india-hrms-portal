@@ -11,8 +11,8 @@ Regularisation (correcting a wrong punch through approvals) is a **separate modu
 | Screen | Who | What it does |
 |---|---|---|
 | `/modules/attendance` (Today) | every signed-in role with a linked employee | Check in / out, start and end break. Status, worked time and today's punch list use the **server clock** (Asia/Kolkata). |
-| `/modules/attendance/history` | every signed-in role with a linked employee | Day-by-day view for the **current attendance cycle** (25th–24th). With `?employee=<id>`, HR can open anyone's history and a Reporting Manager a direct report's. Everyone else gets a 404. |
-| `/modules/attendance/team` | HR and Super Admin see everyone; the Reporting Manager role sees direct reports | Who has checked in today and current status, with a link to each person's history. |
+| `/modules/attendance/history` | every signed-in role with a linked employee | Day-by-day view for the **current attendance cycle** (25th–24th). With `?employee=<id>`, HR can open anyone's history and a Reporting Manager or Finance manager a direct report's. Everyone else gets a 404. |
+| `/modules/attendance/team` | HR and Super Admin see everyone; the Reporting Manager role, and Finance users who manage people, see direct reports | Who has checked in today and current status, with a link to each person's history. |
 
 A login with no linked employee can open the module but cannot punch. HR links the login in Employee master.
 

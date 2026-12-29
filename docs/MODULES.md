@@ -20,7 +20,7 @@ Role pickers show only the role name. The modules that role opens are listed und
 |---|---|
 | Technical Admin (IT) (`IT_ADMIN`) | Employee, Reporting Manager and Technical Admin (IT) accounts, company settings, support tickets and the planned Microsoft integration. Cannot manage HR, Finance, Admin or Super Admin accounts or assign modules. No employee records, attendance, leave, payroll or audit trail. |
 | HR Admin (`HR`) | Employee records and personal details, onboarding, full attendance, leave, WFH, holidays, documents and policies, plus own expense claims (Phase 2). No payroll, payslips or expense approval. |
-| Finance Admin (`FINANCE`) | Payroll, payslips and expenses (Phase 2). In Employee master only employment details, the reporting line and statutory PAN, Aadhaar and UAN details. Contact, portal access and activity tabs are hidden. Own attendance, regularisation, leave and WFH only, never another person's. |
+| Finance Admin (`FINANCE`) | Payroll, payslips and expenses (Phase 2). In Employee master only employment details, the reporting line and statutory PAN, Aadhaar and UAN details. Contact, portal access and activity tabs are hidden. Own attendance, regularisation, leave and WFH. A Finance user who manages people also sees attendance, leave and WFH for their active direct reports. |
 | Reporting Manager (`REPORTING_MANAGER`) | Everything an Employee has, plus attendance today and history, leave calendar and requests, and WFH requests for active direct reports. Cannot see balances, leave types, HR exceptions, statutory details or payroll. |
 | Employee (`STAFF`) | Own profile, attendance, leave, WFH and statutory documents, plus own payslips and expense claims once those ship. |
 
@@ -29,7 +29,7 @@ Super Admin and Admin keep their existing access.
 #### Decided by Mihir (29 December 2026)
 
 - Technical Admin (IT) manages only Employee, Reporting Manager and Technical Admin (IT) accounts. HR and Finance logins can reveal PAN and Aadhaar, so an Admin handles those.
-- Finance Admin keeps their own attendance, regularisation, leave and WFH.
+- Finance Admin keeps their own attendance, regularisation, leave and WFH. When people report to them, they also get the team views for those direct reports only.
 - HR Admin can submit their own expense claims. Expense approval stays with Finance.
 
 #### Assumptions to confirm
