@@ -2,6 +2,8 @@ import "server-only";
 
 import { db } from "@/lib/db";
 import { formatDateTimeIST } from "@/lib/format";
+import type { Role } from "@/lib/rbac/roles";
+import { reportingManagerIdFor } from "@/modules/employees/queries";
 import { getHolidays } from "@/modules/leave/calendar";
 import { dbDateToIso, isoToDbDate } from "@/modules/leave/rules";
 import {
@@ -10,6 +12,7 @@ import {
   DEFAULT_EXPECTED_MINUTES,
   PUNCH_KIND_LABELS,
   SCHEDULE_LABELS,
+  canViewTeamAttendance,
   classifyDay,
   computeWorkedMinutes,
   cycleContaining,
@@ -192,6 +195,11 @@ export async function listMyDays(employeeId: string, from: string, to: string) {
     });
   }
   return out;
+}
+
+/** Role access, plus Finance users who have direct reports. */
+export async function canOpenTeamAttendance(user: { id: string; role: Role }): Promise<boolean> {
+  return canViewTeamAttendance(user.role) || (await reportingManagerIdFor(user)) !== null;
 }
 
 export async function teamToday(managerEmployeeId: string | null, asAdmin: boolean, now = new Date()) {

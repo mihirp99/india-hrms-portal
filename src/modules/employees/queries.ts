@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
-import { isReportingManagerRole, type Role } from "@/lib/rbac/roles";
+import { canLeadTeam, isReportingManagerRole, type Role } from "@/lib/rbac/roles";
 import { EMPLOYEES_PAGE_SIZE, searchTerms, type EmployeeFilters } from "./filters";
 import type { ManagerMap } from "./rules";
 
@@ -157,16 +157,26 @@ export async function listEmployeeBriefs(ids: readonly string[]) {
 
 const ACTIVE_EMPLOYEES: ("ACTIVE" | "ON_NOTICE")[] = ["ACTIVE", "ON_NOTICE"];
 
-/** The employee id of a Reporting Manager whose login is linked to an active employee, otherwise null. */
+/**
+ * The employee id of a person who may see their team, otherwise null. The login must be linked to an active employee.
+ * A Finance user also needs at least one active direct report.
+ */
 export async function reportingManagerIdFor(user: { id: string; role: Role }): Promise<string | null> {
-  if (!isReportingManagerRole(user.role)) return null;
-  const me = await db.employee.findFirst({ where: { userId: user.id, status: { in: ACTIVE_EMPLOYEES } }, select: { id: true } });
+  if (!canLeadTeam(user.role)) return null;
+  const me = await db.employee.findFirst({
+    where: {
+      userId: user.id,
+      status: { in: ACTIVE_EMPLOYEES },
+      ...(isReportingManagerRole(user.role) ? {} : { directReports: { some: { status: { in: ACTIVE_EMPLOYEES } } } }),
+    },
+    select: { id: true },
+  });
   return me?.id ?? null;
 }
 
-/** True when `employeeId` reports directly to this Reporting Manager. */
+/** True when `employeeId` reports directly to this Reporting Manager or Finance user. */
 export async function isDirectReportOf(user: { id: string; role: Role }, employeeId: string): Promise<boolean> {
-  if (!isReportingManagerRole(user.role)) return false;
+  if (!canLeadTeam(user.role)) return false;
   const found = await db.employee.findFirst({
     where: { id: employeeId, status: { in: ACTIVE_EMPLOYEES }, reportingManager: { userId: user.id, status: { in: ACTIVE_EMPLOYEES } } },
     select: { id: true },

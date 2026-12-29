@@ -48,7 +48,7 @@ async function main() {
   const { resolveApprovers } = await import("../src/modules/approvals/resolver");
   const { findReportingManager } = await import("../src/modules/employees/reporting");
   const { encryptSensitive, getKeyring, readSensitiveValue, readSensitiveView, storedFields } = await import("../src/modules/employees/sensitive");
-  const { listEmployees, buildEmployeeWhere } = await import("../src/modules/employees/queries");
+  const { listEmployees, buildEmployeeWhere, isDirectReportOf, reportingManagerIdFor } = await import("../src/modules/employees/queries");
   const { parseEmployeeFilters } = await import("../src/modules/employees/filters");
 
   const hr = await db.user.findUniqueOrThrow({ where: { email: "hr@hrms.test" } });
@@ -212,6 +212,21 @@ async function main() {
       assert.ok((await approvals.listPendingFor({ id: hr.id, role: "HR" })).some((r) => r.id === id), "HR now has it");
       const last = await approvals.decide({ requestId: id, actorId: hr.id, decision: "APPROVE" });
       assert.equal(last.ok && last.status, "APPROVED");
+    });
+
+    await step("team views: Reporting Managers and Finance users with direct reports only, and only their own people", async () => {
+      for (const role of ["REPORTING_MANAGER", "FINANCE"] as const) {
+        assert.equal(await reportingManagerIdFor({ id: mgrUser.id, role }), manager.id, role);
+        assert.equal(await isDirectReportOf({ id: mgrUser.id, role }, requester.id), true, role);
+        assert.equal(await isDirectReportOf({ id: mgrUser.id, role }, manager.id), false, `${role}: not a direct report`);
+        assert.equal(await isDirectReportOf({ id: reqUser.id, role }, manager.id), false, `${role}: someone else's team`);
+      }
+      assert.equal(await reportingManagerIdFor({ id: reqUser.id, role: "FINANCE" }), null, "Finance without direct reports has no team view");
+      for (const role of ["STAFF", "ADMIN", "IT_ADMIN"] as const) assert.equal(await reportingManagerIdFor({ id: mgrUser.id, role }), null, role);
+
+      await db.employee.update({ where: { id: requester.id }, data: { status: "EXITED", dateOfLeaving: new Date("2026-12-01T00:00:00Z") } });
+      assert.equal(await reportingManagerIdFor({ id: mgrUser.id, role: "FINANCE" }), null, "a person who left is not a team");
+      await db.employee.update({ where: { id: requester.id }, data: { status: "ACTIVE", dateOfLeaving: null } });
     });
 
     await step("deleting an employee removes their encrypted row; a deleted portal user just unlinks", async () => {

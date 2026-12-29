@@ -19,7 +19,7 @@ export const ROLE_DESCRIPTIONS: Record<Role, string> = {
   SUPER_ADMIN: "Opens every portal module. Sensitive employee details such as PAN and Aadhaar stay hidden.",
   ADMIN: "Controls access, roles and company setup.",
   HR: "Employee records, onboarding, attendance, leave, WFH, holidays, documents, policies and own expense claims. No payroll or payslips.",
-  FINANCE: "Payroll, payslips, expenses and employment details, plus own attendance, leave and WFH. No access to other people's attendance or WFH.",
+  FINANCE: "Payroll, payslips, expenses and employment details, plus own attendance, leave and WFH. Finance users who manage people also see those of their direct reports.",
   REPORTING_MANAGER: "Own self-service plus the attendance, leave and WFH of their direct reports. No salary or confidential HR records.",
   STAFF: "Own profile, attendance, leave, WFH, payslips, expense claims and personal documents.",
   IT_ADMIN: "Employee, Reporting Manager and IT accounts, integrations and system configuration. No access to confidential employee data.",
@@ -53,4 +53,9 @@ export function isTechnicalAdminRole(role: Role): boolean {
 /** The Reporting Manager role sees the attendance, leave and WFH of their direct reports. */
 export function isReportingManagerRole(role: Role): boolean {
   return role === "REPORTING_MANAGER";
+}
+
+/** Finance users can also manage people. They see the same team views, but only when someone reports to them. */
+export function canLeadTeam(role: Role): boolean {
+  return isReportingManagerRole(role) || role === "FINANCE";
 }
