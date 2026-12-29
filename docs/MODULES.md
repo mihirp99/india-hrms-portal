@@ -18,20 +18,24 @@ Role pickers show only the role name. The modules that role opens are listed und
 
 | Role | Access |
 |---|---|
-| Technical Admin (IT) (`IT_ADMIN`) | User accounts, company settings, support tickets and the planned Microsoft integration. Cannot manage Admin or Super Admin accounts or assign modules. No employee records, attendance, leave, payroll or audit trail. |
-| HR Admin (`HR`) | Employee records and personal details, onboarding, full attendance, leave, WFH, holidays, documents and policies. No payroll, payslips or expenses. |
-| Finance Admin (`FINANCE`) | Payroll, payslips and expenses (Phase 2). In Employee master only employment details, the reporting line and statutory PAN, Aadhaar and UAN details. Contact, portal access and activity tabs are hidden. No attendance, regularisation or WFH. |
+| Technical Admin (IT) (`IT_ADMIN`) | Employee, Reporting Manager and Technical Admin (IT) accounts, company settings, support tickets and the planned Microsoft integration. Cannot manage HR, Finance, Admin or Super Admin accounts or assign modules. No employee records, attendance, leave, payroll or audit trail. |
+| HR Admin (`HR`) | Employee records and personal details, onboarding, full attendance, leave, WFH, holidays, documents and policies, plus own expense claims (Phase 2). No payroll, payslips or expense approval. |
+| Finance Admin (`FINANCE`) | Payroll, payslips and expenses (Phase 2). In Employee master only employment details, the reporting line and statutory PAN, Aadhaar and UAN details. Contact, portal access and activity tabs are hidden. Own attendance, regularisation, leave and WFH only, never another person's. |
 | Reporting Manager (`REPORTING_MANAGER`) | Everything an Employee has, plus attendance today and history, leave calendar and requests, and WFH requests for active direct reports. Cannot see balances, leave types, HR exceptions, statutory details or payroll. |
 | Employee (`STAFF`) | Own profile, attendance, leave, WFH and statutory documents, plus own payslips and expense claims once those ship. |
 
 Super Admin and Admin keep their existing access.
 
+#### Decided by Mihir (29 December 2026)
+
+- Technical Admin (IT) manages only Employee, Reporting Manager and Technical Admin (IT) accounts. HR and Finance logins can reveal PAN and Aadhaar, so an Admin handles those.
+- Finance Admin keeps their own attendance, regularisation, leave and WFH.
+- HR Admin can submit their own expense claims. Expense approval stays with Finance.
+
 #### Assumptions to confirm
 
 - Super Admin and Admin stay available so existing administrator accounts keep working and module assignment remains with Super Admin.
-- Technical Admin (IT) may create and manage HR Admin, Finance Admin, Reporting Manager, Employee and Technical Admin (IT) accounts. Admin and Super Admin accounts stay with those roles so IT cannot take over an Admin login.
 - Existing managers keep their current role until someone assigns them Reporting Manager. Approvals still go to the person named as reporting manager in Employee master, unless that person's role cannot open the module.
-- Finance Admin keeps their own leave, because the access table does not exclude it.
 - The HR exception reason on a leave request is treated as a confidential HR note and is shown only to HR and the employee.
 - Bank details, employment contracts, offer letters, grievances, medical documents, salary, bonuses and commissions have no screens yet. They were not added as new modules.
 - The only per-employee documents are PAN, Aadhaar and UAN files, so reporting managers do not get access to them.
@@ -46,12 +50,12 @@ Super Admin and Admin keep their existing access.
 |---|---|---|---|---|
 | 1 | Authentication & sessions (`auth`) | Login, logout, signed session cookie, lockout after 5 failed attempts | all | **Live** |
 | 2 | Roles & permissions (`rbac`) | Role checks on every page and API; module registry | all | **Live** |
-| 3 | User & access management (`users`) | Super Admin, Admin and IT Admin create users and assign roles. IT Admin cannot manage Admin or Super Admin accounts. Only Super Admin ticks the modules a person can open. Accounts can be deactivated or deleted. A person can open only the modules assigned to them. | Super Admin, Admin, IT Admin | **Live** |
+| 3 | User & access management (`users`) | Super Admin, Admin and IT Admin create users and assign roles. IT Admin manages only Employee, Reporting Manager and IT Admin accounts. Only Super Admin ticks the modules a person can open. Accounts can be deactivated or deleted. A person can open only the modules assigned to them. | Super Admin, Admin, IT Admin | **Live** |
 | 4 | Audit trail (`audit`) | Viewer for "who did what and when" (the log itself is already written) | Admin | **Live** |
 | 5 | Employee master (`employees`) | Employee records, reporting manager, sensitive fields protected (encrypted, masked, audited reveal). Finance can open employment details and reveal PAN, Aadhaar and UAN; personal details, portal access and activity stay with the managing roles. Adding and editing stay with Super Admin, Admin and HR. Sensitive details are view only in Employee master; the employee updates them in My profile. Super Admin cannot view them. Also resolves "reporting manager, then HR" for approvals. See [ENGINES.md](ENGINES.md) | Admin, HR, Finance | **Live** |
 | 6 | New joiner & Day-1 onboarding (`onboarding`) | Register a joiner (or pick an existing employee), Day-1 checklist with due dates and owners, optional portal login, welcome message, "My onboarding tasks" for managers. See [Onboarding](#onboarding-how-it-works) below | Admin, HR (My tasks: every signed-in role, own tasks only) | **Live** |
-| 7 | Attendance (`attendance`) | Check-in / check-out on server time (IST), breaks, weekly offs and holidays, team view. Office hours are fixed. Needs a linked employee to punch. See [ATTENDANCE.md](ATTENDANCE.md) | Super Admin, HR, Reporting Manager, Employee | **Live** |
-| 8 | Attendance regularisation (`regularisation`) | Correct a wrong or missing punch with approval (manager then HR); approved punches written as REGULARISATION. See [REGULARISATION.md](REGULARISATION.md) | Super Admin, HR, Reporting Manager, Employee (all-requests Super Admin, HR) | **Live** |
+| 7 | Attendance (`attendance`) | Check-in / check-out on server time (IST), breaks, weekly offs and holidays, team view. Office hours are fixed. Needs a linked employee to punch. See [ATTENDANCE.md](ATTENDANCE.md) | Super Admin, HR, Finance, Reporting Manager, Employee | **Live** |
+| 8 | Attendance regularisation (`regularisation`) | Correct a wrong or missing punch with approval (manager then HR); approved punches written as REGULARISATION. See [REGULARISATION.md](REGULARISATION.md) | Super Admin, HR, Finance, Reporting Manager, Employee (all-requests Super Admin, HR) | **Live** |
 | 9 | Leave management (`leave`) | Admin/HR create leave types; everyone applies (with a live "this uses N days" preview), sees balances and cancels; reporting manager then HR approve; implements the SolidCAM Leave and Attendance Policy (Annual Leave accrues 1.25 a month, Casual Leave 8 upfront with no clubbing, event leave for marriage, paternity, maternity family and bereavement, Intern Leave) through one button "Load SolidCAM policy leave types"; balances are an immutable ledger with monthly accruals, upfront grants, pro-rata for joiners, carry-forward and manual adjustments; HR can apply on behalf with an audited exception; HR gets a team calendar, all-requests list and balances view; reporting managers see the calendar and requests for their direct reports. Needs a linked employee record to apply. See [LEAVE.md](LEAVE.md) | Super Admin, HR, Finance, Reporting Manager, Employee (management screens Super Admin, HR) | **Live** |
 | 10 | Approval workflow engine (`approvals`) | Shared approve/reject chain used by leave, WFH, regularisation. Screens: To approve, My requests, All requests (HR). Staff decide from the leave, WFH or regularisation page. See [ENGINES.md](ENGINES.md) | HR, Finance (screens); engine for every request | **Live** |
 | 11 | Notifications & email (`notifications`) | In-portal alerts (the bell) and transactional email. Admin sees the email outbox. See [ENGINES.md](ENGINES.md) | all (engine + screens) | **Live** |
@@ -61,7 +65,7 @@ Super Admin and Admin keep their existing access.
 | # | Module (`key`) | What it does | Roles |
 |---|---|---|---|
 | 12 | Reports & Excel export (`reports`) | Attendance, leave and people reports | Admin, HR, Finance |
-| 13 | Expense claims (`expenses`) | Claim, approve, Finance pays or returns | all except HR and IT |
+| 13 | Expense claims (`expenses`) | Claim, approve, Finance pays or returns | all except IT Admin (HR: own claims only) |
 | 14 | Payroll (`payroll`) | Payroll period, calculate, review, lock | Admin, Finance |
 | 15 | Salary slips (`payslips`) | PDF slip; employees see only their own, Finance manages them | all except HR and IT |
 | 16 | Resignation & exit (`exit`) | Resignation, clearance checklist, access removal | all except IT Admin |
@@ -80,7 +84,7 @@ Super Admin and Admin keep their existing access.
 | 2 | Holiday calendar (`holidays`) | HR publishes holidays; everyone views the calendar. **Live as an interim version built by Mihir** so Leave could skip holidays: Admin/HR add, edit, delete; everyone reads. Vaibhav owns it from here, see [HANDOFF_HOLIDAYS.md](HANDOFF_HOLIDAYS.md) | all |
 | 3 | Policies & acknowledgment (`policies`) | HR publishes PDF policy versions; every active portal user reads and acknowledges the latest published version. See [POLICIES.md](POLICIES.md) | all | **Live** |
 | 4 | HR document library (`documents`) | Upload / download HR documents and forms with simple access rules. See [DOCUMENTS.md](DOCUMENTS.md) | all | **Live** |
-| 5 | Work-from-home requests (`wfh`) | Request WFH days; approval uses Mihir's approvals engine. Reporting managers see their team's requests. See [WFH.md](WFH.md) | Super Admin, HR, Reporting Manager, Employee | **Live** |
+| 5 | Work-from-home requests (`wfh`) | Request WFH days; approval uses Mihir's approvals engine. Reporting managers see their team's requests. See [WFH.md](WFH.md) | Super Admin, HR, Finance, Reporting Manager, Employee | **Live** |
 | 6 | My profile (`my-profile`) | Employee sees own details and edits personal, family, address, emergency and statutory fields. See [MY_PROFILE.md](MY_PROFILE.md) | all | **Live** |
 | 7 | Employee directory (`directory`) | Searchable, read-only colleague list: name, department, work contact. See [DIRECTORY.md](DIRECTORY.md) | all | **Live** |
 | 8 | Announcements (`announcements`) | HR posts notices; everyone reads. See [ANNOUNCEMENTS.md](ANNOUNCEMENTS.md) | all | **Live** |

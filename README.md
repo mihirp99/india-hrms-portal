@@ -229,15 +229,15 @@ Created by `npm run db:setup`. Password for **all** of them: `Test@12345`
 |---|---|---|---|
 | **Super Admin** | `superadmin@hrms.test` | `/admin` | Every portal module. PAN, Aadhaar and UAN stay hidden |
 | **Admin** | `admin@hrms.test` | `/admin` | Users, audit, company settings, plus Employee master. Can reveal PAN, Aadhaar and UAN |
-| **Technical Admin (IT)** | `it@hrms.test` | `/it-admin` | User accounts (except Admin and Super Admin), company settings and support tickets. No employee records |
-| **HR Admin** | `hr@hrms.test` | `/hr` | People records, onboarding, attendance, leave, WFH, holidays, policies, org masters, documents. No payroll, payslips or expenses |
-| **Finance Admin** | `finance@hrms.test` | `/finance` | Reports, payroll, payslips, expenses (Phase 2), employment and statutory details in Employee master, and own leave. No attendance or WFH |
+| **Technical Admin (IT)** | `it@hrms.test` | `/it-admin` | Employee, Reporting Manager and IT accounts, company settings and support tickets. No employee records |
+| **HR Admin** | `hr@hrms.test` | `/hr` | People records, onboarding, attendance, leave, WFH, holidays, policies, org masters, documents, and own expense claims (Phase 2). No payroll or payslips |
+| **Finance Admin** | `finance@hrms.test` | `/finance` | Reports, payroll, payslips, expenses (Phase 2), employment and statutory details in Employee master, and own attendance, leave and WFH |
 | **Reporting Manager** | `manager@hrms.test` | `/staff` | Employee self-service plus the attendance, leave and WFH of their direct reports |
 | **Employee** | `staff@hrms.test` | `/staff` | Self-service: attendance, leave, WFH, profile, holidays, policies, directory |
 
 On the login page, with `SHOW_TEST_LOGINS=true`, click a role chip to fill the form, then press **Sign in**.
 
-**Forgot password.** The sign-in page has **Forgot password?**. The person enters their work email. An active account receives a one-time link that expires in 1 hour. The reply on screen is the same whether or not the email belongs to an account. Mail must be configured (`SMTP_HOST` and the other `SMTP_` settings) before those emails can be delivered. In development, when mail is not configured, the forgot-password page shows the reset link so the flow can be tested. An Admin or IT Admin can still reset a password from *User & access management*.
+**Forgot password.** The sign-in page has **Forgot password?**. The person enters their work email. An active account receives a one-time link that expires in 1 hour. The reply on screen is the same whether or not the email belongs to an account. Mail must be configured (`SMTP_HOST` and the other `SMTP_` settings) before those emails can be delivered. In development, when mail is not configured, the forgot-password page shows the reset link so the flow can be tested. An Admin can still reset a password from *User & access management*. IT Admin can do so for Employee, Reporting Manager and IT accounts.
 Each dashboard shows the modules that role can open and an **access matrix** (generated from the registry).
 Try opening a page your role should not see (for example log in as HR and visit `/finance`) - you land on
 "You do not have access", and the attempt is recorded in the audit log.

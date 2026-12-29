@@ -27,7 +27,7 @@ export default async function AdminDashboardPage() {
         kpis: [
           { label: "Employees", value: String(employees), note: "Active and on notice", tone: "dark" },
           { label: "Active logins", value: String(activeLogins), note: "Portal accounts that can sign in", tone: "green" },
-          { label: "Sign-in locks", value: String(locked), note: locked ? "Technical Admin (IT) can unlock these" : "No one is locked out", tone: "gold" },
+          { label: "Sign-in locks", value: String(locked), note: locked ? "Unlock in User & access management" : "No one is locked out", tone: "gold" },
           { label: "Onboarding", value: String(onboarding), note: "Joiners still in progress", tone: "red" },
         ],
       }}
